@@ -22,6 +22,7 @@ object SettingsKeys {
     val SessionIntentions = stringPreferencesKey("session.offerIntentions")
     val SessionJourney = stringPreferencesKey("session.journeyState")
     val SessionSyncStamps = stringPreferencesKey("session.syncStamps")
+    val SessionCompletedSetsToday = stringPreferencesKey("session.completedSetsToday")
     val NextCompletionQuoteIndex = intPreferencesKey("rosary.completion.nextQuoteIndex")
     val LastCompletionQuoteId = stringPreferencesKey("rosary.completion.lastQuoteId")
     val DailyReminder = booleanPreferencesKey("settings.notifications.dailyReminder")
@@ -30,6 +31,8 @@ object SettingsKeys {
     val FeastAlertMinutes = intPreferencesKey("settings.notifications.feastAlertMinutes")
     val AppIcon = stringPreferencesKey("settings.appIcon")
     val RosaryConfig = stringPreferencesKey("settings.rosaryConfig")
+    val Language = stringPreferencesKey("settings.language")
+    val RosaryLanguage = stringPreferencesKey("settings.rosaryLanguage")
     val ReviewLastPromptedVersion = stringPreferencesKey("review.lastPromptedVersion")
 }
 

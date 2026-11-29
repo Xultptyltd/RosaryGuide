@@ -78,7 +78,7 @@ fun FeastsScreen(
     today: LocalDate,
     modifier: Modifier = Modifier,
     onPray: (MysterySetKind) -> Unit = {},
-    firstWeekday: Int = 2,
+    firstWeekday: Int = app.rosaryguide.core.data.calendar.WeekStart.firstWeekday(),
     locale: Locale = Locale.getDefault(),
     previewForceEmpty: Boolean = false,
     initialMarian: Boolean = false,

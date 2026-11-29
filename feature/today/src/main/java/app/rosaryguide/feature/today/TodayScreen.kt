@@ -125,6 +125,10 @@ fun TodayScreen(
     modifier: Modifier = Modifier,
     today: LocalDate = LocalDate.now(),
     resumableCta: String? = null,
+    /** Set of the resumable Rosary; the continue CTA shows only on that set (iOS `matchingResumableSession`). */
+    resumableSet: MysterySetKind? = null,
+    /** Sets finished today, keyed to the day each Rosary was credited (iOS `completedToday`). */
+    completedTodaySets: Set<MysterySetKind> = emptySet(),
     prayedDayKeys: Set<String> = emptySet(),
     hasAskedForNotifications: Boolean = true,
     onAskedForNotifications: () -> Unit = {},
@@ -189,9 +193,10 @@ fun TodayScreen(
     )
 
     val dateLabel = today.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.forLanguageTag("en-AU")))
+    val matchingResume = resumableCta != null && resumableSet == currentSet
     val ctaTitle = when {
-        isShowingTodayMysteries && resumableCta != null -> resumableCta
-        isShowingTodayMysteries && today.toString() in prayedDayKeys -> HomeCopy.PRAY_AGAIN
+        matchingResume -> resumableCta!!
+        currentSet in completedTodaySets -> HomeCopy.PRAY_AGAIN
         isShowingTodayMysteries -> HomeCopy.PRAY_TODAYS_MYSTERIES
         else -> HomeCopy.prayTheMysteries(currentSet)
     }
@@ -344,7 +349,7 @@ fun TodayScreen(
                 GuidePrimaryButton(
                     title = ctaTitle,
                     onClick = {
-                        if (isShowingTodayMysteries && resumableCta != null) onResumePray(currentSet) else onPray(currentSet)
+                        if (matchingResume) onResumePray(currentSet) else onPray(currentSet)
                     },
                 )
                 Spacer(Modifier.height(RosarySpace.xxl))

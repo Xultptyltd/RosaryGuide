@@ -6,6 +6,7 @@ import app.rosaryguide.core.data.notify.NotificationPlan
 import app.rosaryguide.core.data.notify.TimeOfDay
 import app.rosaryguide.core.model.AppIconOption
 import app.rosaryguide.core.model.AppearancePreference
+import app.rosaryguide.core.model.PrayerLanguage
 import app.rosaryguide.core.model.RosaryConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +21,10 @@ data class UserSettings(
     val feastAlertMinutes: Int = TimeOfDay.DEFAULT_REMINDER_MINUTES,
     val appIcon: AppIconOption = AppIconOption.Blue,
     val lastReviewPromptVersion: String? = null,
+    /** Prayer text language (iOS `settings.language`): the Rosary's chips set it. */
+    val language: PrayerLanguage = PrayerLanguage.English,
+    /** iOS `settings.rosaryLanguage`; follows [language] whenever that changes. */
+    val rosaryLanguage: PrayerLanguage = language,
 ) {
     val notificationPlanSettings: NotificationPlan.Settings
         get() = NotificationPlan.Settings(
@@ -74,6 +79,7 @@ class SettingsStore(
     }
 
     fun setAppearance(value: AppearancePreference) = update { it.copy(appearance = value) }
+    fun setLanguage(value: PrayerLanguage) = update { it.copy(language = value, rosaryLanguage = value) }
     fun setRosaryConfig(value: RosaryConfig) = update { it.copy(rosaryConfig = value) }
     fun resetRosaryConfig() = setRosaryConfig(RosaryConfig.default)
     fun setDailyReminderEnabled(value: Boolean) = update { it.copy(dailyReminderEnabled = value) }

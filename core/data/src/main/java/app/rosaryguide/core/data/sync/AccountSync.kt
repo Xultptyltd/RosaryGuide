@@ -442,6 +442,8 @@ class AccountSync(
         val s = settings.current
         return base.copy(
             appearance = s.appearance,
+            prayerLanguage = s.language,
+            rosaryLanguage = s.rosaryLanguage,
             includeSaintMichael = s.rosaryConfig.saintMichael,
             hideIntentionText = session.hideIntentionText,
             dailyReminderEnabled = s.dailyReminderEnabled,
@@ -460,6 +462,8 @@ class AccountSync(
             val config = value.rosaryConfig ?: it.rosaryConfig.copy(saintMichael = value.includeSaintMichael)
             it.copy(
                 appearance = value.appearance,
+                language = value.prayerLanguage,
+                rosaryLanguage = value.rosaryLanguage,
                 rosaryConfig = config,
                 dailyReminderEnabled = value.dailyReminderEnabled,
                 dailyReminderMinutes = value.dailyReminderMinutes,

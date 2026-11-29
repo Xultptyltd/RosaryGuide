@@ -432,8 +432,11 @@ fun IntentionDetailScreen(
     }
     var confirmDelete by remember { mutableStateOf(startConfirmDelete) }
     val prayedLabel = if (intention.timesCarried == 1) "Rosary prayed" else "Rosaries prayed"
-    // Android v1 has timesCarried but no lastCarriedAt timestamp yet.
-    val lastPrayed = if (intention.timesCarried == 0) "Not yet prayed" else "—"
+    val zoneNow = java.time.ZoneId.systemDefault()
+    val lastPrayed = app.rosaryguide.core.data.session.IntentionLastPrayed.relative(
+        intention.lastCarriedAtEpochMs, System.currentTimeMillis(), zoneNow,
+    )
+    val lastPrayedExact = app.rosaryguide.core.data.session.IntentionLastPrayed.exact(intention.lastCarriedAtEpochMs, zoneNow)
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -540,7 +543,7 @@ fun IntentionDetailScreen(
                 DetailFactRow("Category", intention.category.title)
                 HorizontalDivider(
                     thickness = Hairline.thickness, color = palette.hair)
-                DetailFactRow("Last prayed", lastPrayed)
+                DetailFactRow("Last prayed", lastPrayedExact)
                 HorizontalDivider(
                     thickness = Hairline.thickness, color = palette.hair)
                 DetailFactRow("Created", created)

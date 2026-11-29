@@ -46,3 +46,31 @@ object PopeIntentionCatalog {
         return stream.bufferedReader().use { it.readText() }
     }
 }
+
+/** Ported from iOS `PapalIntention` (IntentionSuggestions.swift). */
+object PapalIntention {
+    const val PREFIX = "pope-"
+
+    fun isPapal(id: String?): Boolean = id?.startsWith(PREFIX) == true
+
+    fun suggestionId(intention: PopeMonthIntention): String = PREFIX + intention.yearMonth
+
+    /**
+     * True when this month's Holy Father intention is already saved. A matching sourceId
+     * counts; a title match only counts for an untagged (hand-typed) intention, compared
+     * ignoring case and diacritics, so last month's tagged intention never hides this month's.
+     */
+    fun isAdded(
+        intention: PopeMonthIntention,
+        among: List<app.rosaryguide.core.data.session.OfferIntention>,
+    ): Boolean {
+        val id = suggestionId(intention)
+        val title = fold(intention.title)
+        return among.any { it.sourceId == id || (it.sourceId == null && fold(it.title) == title) }
+    }
+
+    private fun fold(text: String): String =
+        java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+            .lowercase(java.util.Locale.ROOT)
+}

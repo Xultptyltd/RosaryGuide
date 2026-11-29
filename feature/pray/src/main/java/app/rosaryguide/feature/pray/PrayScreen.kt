@@ -41,6 +41,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.rosaryguide.core.data.catalog.QuoteCatalog
+import app.rosaryguide.core.data.journey.PrayerTiming
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.delay
 import app.rosaryguide.core.data.sequence.RosaryHaptics
 import app.rosaryguide.core.data.sequence.RosarySequenceBuilder
 import app.rosaryguide.core.data.session.OfferIntention
@@ -77,6 +82,10 @@ data class PrayLaunch(
     val config: RosaryConfig = RosaryConfig.default,
     val seedIntentions: List<Pair<String, String>> = emptyList(),
     val completionQuoteId: String? = null,
+    /** Pre-selects this saved intention on the intention step (iOS `.fresh(set, intentionId:)`). */
+    val intentionId: String? = null,
+    /** Opens at this decade's mystery (iOS `.fresh(set, startingDecade:)`). */
+    val startingDecade: Int? = null,
     /** Scroll the mystery plate to the end so Fruit sits above the scroll circle. */
     val scrollPlateToEnd: Boolean = false,
 )
@@ -93,6 +102,9 @@ fun PrayScreen(
     settingsConfig: RosaryConfig = launch.config,
     onRosaryConfigChange: (RosaryConfig) -> Unit = {},
     onReadyForReview: () -> Unit = {},
+    /** Prayer language from Settings (iOS `settings.language`); the chips change it there. */
+    language: PrayerLanguage = PrayerLanguage.English,
+    onLanguageChange: (PrayerLanguage) -> Unit = {},
 ) {
     val palette = LocalThemePalette.current
     val context = LocalContext.current
@@ -107,7 +119,6 @@ fun PrayScreen(
     var showingCompletion by remember { mutableStateOf(launch.showCompletion || launch.showSaintMichael) }
     var showingMichael by remember { mutableStateOf(launch.showSaintMichael) }
     var celebrated by remember { mutableStateOf(setOf<Int>()) }
-    var language by remember { mutableStateOf(PrayerLanguage.English) }
     var selectedIds by remember { mutableStateOf(listOf<String>()) }
     var selectedTitles by remember { mutableStateOf(listOf<String>()) }
     var completionQuote by remember { mutableStateOf<CompletionQuote?>(null) }
@@ -124,6 +135,133 @@ fun PrayScreen(
     val scope = rememberCoroutineScope()
 
 
+    // Timing, ported from iOS PrayView (see PrayerTiming): runs while a prayer step is on
+    // screen and the app is in the foreground, banks time on every step change, autosaves
+    // every 10 s, keeps running through lock / background, and pauses on leaving.
+    val timing = remember(sessionStore) { PrayerTiming(sessionStore) }
+    var didConfigure by remember { mutableStateOf(false) }
+    var didRecordCarry by remember { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var isForeground by remember {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    // Debug screenshot launches open straight onto the finish screen; they never record a Rosary.
+    val isDebugFinishLaunch = launch.showCompletion || launch.showSaintMichael
+
+    fun canTime(): Boolean =
+        didConfigure && !showingCompletion && steps.getOrNull(index)?.isFinis != true && isForeground
+
+    fun playArrival(at: RosaryStep, from: RosaryStep?, viaCompleteDecade: Boolean = false) {
+        val arrival = RosaryHaptics.arrival(at, from, viaCompleteDecade, celebrated)
+        arrival.celebratedDecade?.let { decade -> celebrated = celebrated + decade }
+        haptics.play(arrival.kind, hapticEnabled)
+    }
+
+    fun intentionById(id: String): OfferIntention? = savedIntentions.firstOrNull { it.id == id }
+
+    /** A removed step that closed its decade (e.g. Fatima switched off while on it) still counts it. */
+    fun recordDecadeIfRemoved(step: RosaryStep?, rebuilt: List<RosaryStep>) {
+        val decade = step?.takeIf { it.closesDecade }?.decadeNumber ?: return
+        if (rebuilt.any { it.identity == step.identity }) return
+        sessionStore.recordCompletedDecadeIfNeeded(decade)
+    }
+
+    fun configureFresh() {
+        config = launch.config
+        steps = RosarySequenceBuilder.build(launch.mysterySet, launch.config)
+        index = launch.startStep?.coerceIn(0, steps.lastIndex)
+            ?: launch.startingDecade?.let { decade ->
+                steps.indexOfFirst { it.decadeNumber == decade && it.kind == RosaryStepKind.MysteryAnnouncement }
+                    .takeIf { it >= 0 }
+            }
+            ?: 0
+        // A launch from an intention pre-selects it on the intention step.
+        selectedIds = listOfNotNull(launch.intentionId?.takeIf { intentionById(it) != null })
+        selectedTitles = selectedIds.map { intentionById(it)?.title ?: "" }
+        showingIntentionStep = launch.showIntentions
+        val first = selectedIds.firstOrNull()?.let(::intentionById)
+        sessionStore.start(
+            launch.mysterySet,
+            language,
+            intentionIds = selectedIds,
+            intentionTitles = selectedTitles,
+            intentionCategory = first?.category,
+            intentionSourceId = first?.sourceId,
+            config = launch.config,
+        )
+        sessionStore.updateStep(index)
+        celebrated = emptySet()
+        didRecordCarry = false
+        completionQuote = null
+        showingCompletion = false
+        timing.reset()
+    }
+
+    fun configureResume(session: app.rosaryguide.core.data.session.PrayerSession) {
+        // Rebuild with the saved config, then carry the position into current Settings.
+        val saved = RosarySequenceBuilder.build(session.mysterySet, session.rosaryConfig)
+        val savedIndex = minOf(session.stepIndex, maxOf(saved.size - 1, 0))
+        config = launch.config
+        steps = RosarySequenceBuilder.build(session.mysterySet, config)
+        index = RosarySequenceBuilder.remap(savedIndex, saved, steps)
+        if (config != session.rosaryConfig) {
+            recordDecadeIfRemoved(saved.getOrNull(savedIndex), steps)
+            sessionStore.updateRosaryConfig(config)
+            sessionStore.updateStep(index)
+        }
+        sessionStore.updateSession { s ->
+            val id = s.intentionId
+            s.copy(
+                language = language,
+                intentionSourceId = s.intentionSourceId ?: id?.let { intentionById(it)?.sourceId },
+                intentionCategory = s.intentionCategory ?: id?.let { intentionById(it)?.category },
+            )
+        }
+        selectedIds = session.intentionIds
+        selectedTitles = session.intentionIds.mapIndexed { i, id ->
+            session.intentionTitles.getOrNull(i) ?: intentionById(id)?.title ?: ""
+        }
+        showingIntentionStep = false
+        didRecordCarry = false
+        completionQuote = null
+        showingCompletion = false
+        // Carry on the persisted clock (lock, background or a relaunch mid-Rosary).
+        timing.adoptSavedClock()
+    }
+
+    /** iOS `configure()`: set up the Rosary, then the arrival haptic and a timing checkpoint. */
+    fun configure(resume: app.rosaryguide.core.data.session.PrayerSession?) {
+        if (resume != null) configureResume(resume) else configureFresh()
+        steps.getOrNull(index)?.let { playArrival(it, null) }
+        timing.stepChange(canTime())
+    }
+
+    /** iOS `markRosaryCompletedIfNeeded`: timing stops and the Rosary is recorded once. */
+    fun markRosaryCompletedIfNeeded() {
+        timing.save(continueTiming = false)
+        if (!didRecordCarry && selectedIds.isNotEmpty()) {
+            selectedIds.forEach { sessionStore.recordCarry(it) }
+            didRecordCarry = true
+        }
+        if (sessionStore.current != null) sessionStore.complete()
+    }
+
+    fun finishRosary() {
+        if (!isDebugFinishLaunch) markRosaryCompletedIfNeeded()
+        onClose()
+    }
+
+    /** Close (X) or leaving the Rosary: banks the time and pauses the clock. */
+    fun closePrayerFlow() {
+        timing.save(continueTiming = false)
+        onClose()
+    }
+
+    fun showCompletionScreen() {
+        if (completionQuote == null) completionQuote = QuoteCatalog.freshCompletionQuote(quotePreferences)
+        showingCompletion = true
+    }
+
     LaunchedEffect(launch) {
         haptics.prepare(hapticEnabled)
         launch.seedIntentions.forEach { (id, title) ->
@@ -131,7 +269,8 @@ fun PrayScreen(
                 sessionStore.addIntention(title)
             }
         }
-        val existing = saved?.takeIf { it.isResumable(System.currentTimeMillis()) }
+        val existing = sessionStore.resumableSession()
+        didConfigure = true
         val shouldAsk = existing != null &&
             !launch.forceFresh &&
             !launch.isResume &&
@@ -145,31 +284,13 @@ fun PrayScreen(
             steps = RosarySequenceBuilder.build(launch.mysterySet, launch.config)
             index = 0
             confirmReplace = true
-            return@LaunchedEffect
-        }
-        if (launch.isResume && !launch.forceFresh && !launch.showCompletion && !launch.showSaintMichael && existing != null) {
-            config = existing.rosaryConfig
-            steps = RosarySequenceBuilder.build(existing.mysterySet, existing.rosaryConfig)
-            index = existing.stepIndex.coerceIn(0, steps.lastIndex)
-            selectedIds = existing.intentionIds
-            selectedTitles = existing.intentionTitles
-            language = existing.language
-            celebrated = existing.completedDecades
         } else {
-            config = launch.config
-            steps = RosarySequenceBuilder.build(launch.mysterySet, launch.config)
-            val started = sessionStore.start(launch.mysterySet, language, config = launch.config)
-            selectedIds = started.intentionIds
-            selectedTitles = started.intentionTitles
-            index = 0
-            celebrated = emptySet()
+            val resume = if (launch.isResume && !launch.forceFresh && !isDebugFinishLaunch) {
+                sessionStore.current?.takeIf { it.isResumable(System.currentTimeMillis()) }
+            } else null
+            configure(resume)
         }
-        if (launch.startStep != null) {
-            index = launch.startStep.coerceIn(0, steps.lastIndex)
-            sessionStore.updateStep(index)
-        }
-        showingIntentionStep = launch.showIntentions
-        if (launch.showCompletion || launch.showSaintMichael) {
+        if (isDebugFinishLaunch) {
             completionQuote = launch.completionQuoteId?.let { id ->
                 QuoteCatalog.all.firstOrNull { it.id == id }
             } ?: QuoteCatalog.freshCompletionQuote(quotePreferences)
@@ -177,10 +298,70 @@ fun PrayScreen(
         }
         showingMichael = launch.showSaintMichael
         showCustomise = launch.showCustomise
+        timing.startIfNeeded(canTime())
     }
 
-    DisposableEffect(Unit) {
-        onDispose { }
+    // Lock, the app switcher or another app keep the clock running (time banked, anchors saved);
+    // coming back counts as an interaction. Leaving the Rosary pauses it.
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> {
+                    isForeground = true
+                    if (didConfigure) timing.stepChange(canTime())
+                }
+                Lifecycle.Event.ON_PAUSE -> {
+                    isForeground = false
+                    timing.save(continueTiming = true)
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            timing.save(continueTiming = false)
+        }
+    }
+
+    // Autosave every 10 s while the app is in the foreground.
+    LaunchedEffect(isForeground) {
+        while (isForeground) {
+            delay(PrayerTiming.AUTOSAVE_INTERVAL_MS)
+            timing.save(continueTiming = true)
+        }
+    }
+
+    // The Rosary is recorded as complete on reaching the finish screen: timing stops here, so
+    // the finish screen and Saint Michael are not counted, and closing the app now keeps it.
+    LaunchedEffect(showingCompletion) {
+        if (showingCompletion && !isDebugFinishLaunch) {
+            timing.save(continueTiming = false)
+            markRosaryCompletedIfNeeded()
+        }
+    }
+
+    // Rosary settings changed while praying: rebuild from here on, keeping the place.
+    var appliedSettingsConfig by remember { mutableStateOf(settingsConfig) }
+    LaunchedEffect(settingsConfig) {
+        if (settingsConfig == appliedSettingsConfig) return@LaunchedEffect
+        appliedSettingsConfig = settingsConfig
+        val next = settingsConfig
+        if (!didConfigure || next == config || steps.isEmpty() || showingCompletion || showingMichael ||
+            steps.getOrNull(index)?.isFinis == true
+        ) return@LaunchedEffect
+        val rebuilt = RosarySequenceBuilder.build(launch.mysterySet, next)
+        val newIndex = RosarySequenceBuilder.remap(index, steps, rebuilt)
+        // Replace prompt still open: the session is created later with this config.
+        val ownsSession = !confirmReplace
+        if (ownsSession) recordDecadeIfRemoved(steps.getOrNull(index), rebuilt)
+        config = next
+        steps = rebuilt
+        index = newIndex
+        if (ownsSession) {
+            sessionStore.updateRosaryConfig(next)
+            sessionStore.updateStep(newIndex)
+        }
     }
 
     LaunchedEffect(index, showingIntentionStep, launch.scrollPlateToEnd) {
@@ -211,39 +392,35 @@ fun PrayScreen(
     }
 
 
-    fun playArrival(at: RosaryStep, from: RosaryStep?, viaCompleteDecade: Boolean = false) {
-        val arrival = RosaryHaptics.arrival(at, from, viaCompleteDecade, celebrated)
-        arrival.celebratedDecade?.let { decade ->
-            celebrated = celebrated + decade
-            sessionStore.recordCompletedDecade(decade)
-        }
-        haptics.play(arrival.kind, hapticEnabled)
+    fun move(target: Int, viaCompleteDecade: Boolean = false) {
+        val previous = steps.getOrNull(index)
+        timing.stepChange(canTime())
+        timing.persist()
+        val clamped = target.coerceIn(0, steps.lastIndex)
+        showingIntentionStep = false
+        index = clamped
+        if (clamped > 0) sessionStore.updateStep(clamped)
+        playArrival(steps[clamped], previous, viaCompleteDecade)
     }
 
-    fun goTo(target: Int, from: RosaryStep?, viaCompleteDecade: Boolean = false) {
-        if (from?.closesDecade == true) {
-            from.decadeNumber?.let { sessionStore.recordCompletedDecadeIfNeeded(it) }
-        }
-        val clamped = target.coerceIn(0, steps.lastIndex)
-        val dest = steps[clamped]
-        index = clamped
-        showingIntentionStep = false
-        sessionStore.updateStep(clamped)
-        playArrival(dest, from, viaCompleteDecade)
-        if (dest.kind == RosaryStepKind.Completion) {
-            if (completionQuote == null) completionQuote = QuoteCatalog.freshCompletionQuote(quotePreferences)
-            showingCompletion = true
-            sessionStore.complete()
-        }
+    /** Leaving a decade's closing prayer records the decade (iOS `recordCompletedDecadeIfNeeded`). */
+    fun recordCompletedDecadeIfNeeded() {
+        val current = steps.getOrNull(index) ?: return
+        if (!current.closesDecade) return
+        val decade = current.decadeNumber ?: return
+        timing.stepChange(canTime())
+        sessionStore.recordCompletedDecadeIfNeeded(decade)
     }
 
     fun advance() {
+        // A double tap on Next moves one step, not two.
         val now = System.currentTimeMillis()
         if (now - lastAdvanceAt <= 300) return
         lastAdvanceAt = now
         val current = steps.getOrNull(index)
         if (showingIntentionStep) {
-            goTo(index + 1, current)
+            // Intention is optional: Next always moves on to the next prayer.
+            move(index + 1)
             return
         }
         if (current?.kind == RosaryStepKind.SignOfTheCross &&
@@ -252,49 +429,58 @@ fun PrayScreen(
             index < steps.lastIndex
         ) {
             showingIntentionStep = true
-            haptics.play(current.haptic, hapticEnabled)
+            playArrival(current, null)
             return
         }
-        if (current?.kind == RosaryStepKind.Completion) {
-            if (current.closesDecade) current.decadeNumber?.let { sessionStore.recordCompletedDecadeIfNeeded(it) }
-            if (completionQuote == null) completionQuote = QuoteCatalog.freshCompletionQuote(quotePreferences)
-            showingCompletion = true
-            sessionStore.complete()
+        if (current?.isFinis == true) {
+            finishRosary()
             return
         }
         if (current?.isLastPrayer == true) {
-            if (current.closesDecade) current.decadeNumber?.let { sessionStore.recordCompletedDecadeIfNeeded(it) }
-            if (completionQuote == null) completionQuote = QuoteCatalog.freshCompletionQuote(quotePreferences)
-            showingCompletion = true
-            sessionStore.complete()
-            haptics.play(app.rosaryguide.core.model.HapticKind.Success, hapticEnabled)
+            // With the closing group off, the last prayer can also close decade five.
+            recordCompletedDecadeIfNeeded()
+            showCompletionScreen()
             return
         }
-        goTo(index + 1, current)
+        if (index >= steps.lastIndex) {
+            finishRosary()
+            return
+        }
+        recordCompletedDecadeIfNeeded()
+        move(index + 1)
     }
 
     fun goBack() {
+        if (showingCompletion) return
         if (showingIntentionStep) {
             showingIntentionStep = false
+            // Same haptic as every other step change.
+            steps.getOrNull(index)?.let { playArrival(it, null) }
             return
         }
-        if (index > 0) {
-            val from = steps.getOrNull(index)
-            goTo(index - 1, from)
+        if (index <= 0) return
+        val previous = index - 1
+        move(previous)
+        // Stepping back from the Creed lands on the intention step, not past it.
+        val landed = steps.getOrNull(previous)
+        if (config.intentionsStep && landed?.kind == RosaryStepKind.SignOfTheCross && landed.stage == PrayTrackStage.Opening) {
+            showingIntentionStep = true
         }
     }
 
+    /** Complete decade: on to this decade's Glory Be, celebrating the decade once. */
     fun completeDecade() {
         val current = steps.getOrNull(index) ?: return
         val decade = current.decadeNumber ?: return
-        val closing = steps.indexOfFirst { it.closesDecade && it.decadeNumber == decade }
-        if (closing < 0) return
-        goTo(closing, current, viaCompleteDecade = true)
+        val target = steps.indexOfFirst {
+            it.decadeNumber == decade && it.kind == RosaryStepKind.GloryBe && it.id > current.id
+        }
+        if (target >= 0) move(target, viaCompleteDecade = true)
     }
 
     fun jumpTo(stage: PrayTrackStage) {
         val target = steps.indexOfFirst { it.stage == stage }
-        if (target >= 0) goTo(target, steps.getOrNull(index))
+        if (target >= 0) move(target)
     }
 
     fun toggleIntention(intention: OfferIntention) {
@@ -388,7 +574,7 @@ fun PrayScreen(
                 tonalElevation = 0.dp,
                 onDismissRequest = {
                     confirmReplace = false
-                    onClose()
+                    closePrayerFlow()
                 },
                 title = { Text("Start a new rosary?") },
                 text = {
@@ -398,20 +584,14 @@ fun PrayScreen(
                     TextButton(
                         onClick = {
                             confirmReplace = false
-                            config = launch.config
-                            steps = RosarySequenceBuilder.build(launch.mysterySet, launch.config)
-                            val started = sessionStore.start(launch.mysterySet, language, config = launch.config)
-                            selectedIds = started.intentionIds
-                            selectedTitles = started.intentionTitles
-                            index = 0
-                            celebrated = emptySet()
+                            configure(null)
                         },
                     ) { Text("Replace saved place") }
                 },
                 dismissButton = {
                     TextButton(onClick = {
                         confirmReplace = false
-                        onClose()
+                        closePrayerFlow()
                     }) { Text("Cancel") }
                 },
             )
@@ -432,12 +612,10 @@ fun PrayScreen(
                     quote = completionQuote ?: QuoteCatalog.all.first(),
                     intentionTitles = selectedTitles,
                     includeSaintMichael = true,
-                    onDone = {
-                        sessionStore.discard()
-                        onClose()
-                    },
+                    onDone = { finishRosary() },
                     onMichael = { showingMichael = true },
-                    onReadyForReview = onReadyForReview,
+                    // iOS `isStillSettled: { !showingMichael }`: never ask over Saint Michael.
+                    onReadyForReview = { if (!showingMichael) onReadyForReview() },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -449,7 +627,7 @@ fun PrayScreen(
                             canRetreat = canRetreat,
                             onBack = { goBack() },
                             onSettings = { showCustomise = true },
-                            onClose = onClose,
+                            onClose = { closePrayerFlow() },
                         )
                         current?.stage?.let { stage ->
                             SevenStageTrack(current = stage, onJump = { jumpTo(it) })
@@ -471,7 +649,13 @@ fun PrayScreen(
                             language = language,
                             onNext = { advance() },
                             onCompleteDecade = { completeDecade() },
-                            onLanguageChange = { language = it },
+                            onLanguageChange = { next ->
+                                if (next != language) {
+                                    haptics.selection(hapticEnabled)
+                                    onLanguageChange(next)
+                                    sessionStore.updateSession { it.copy(language = next) }
+                                }
+                            },
                             modifier = Modifier.navigationBarsPadding(),
                             showScroll = showScrollCircle,
                             resetKey = index,
@@ -692,11 +876,8 @@ fun PrayScreen(
                     }
                     CustomiseRosaryScreen(
                         config = settingsConfig.copy(showBeads = config.showBeads),
-                        onConfigChange = { next ->
-                            onRosaryConfigChange(next)
-                            config = config.copy(showBeads = next.showBeads)
-                            sessionStore.updateRosaryConfig(config)
-                        },
+                        // Settings change; the flow rebuilds from here on (see settingsConfig above).
+                        onConfigChange = { next -> onRosaryConfigChange(next) },
                         onBack = { showCustomise = false },
                         showChrome = false,
                         modifier = Modifier

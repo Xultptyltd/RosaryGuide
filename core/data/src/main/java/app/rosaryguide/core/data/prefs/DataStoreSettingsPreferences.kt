@@ -7,8 +7,12 @@ import app.rosaryguide.core.data.SettingsKeys
 import app.rosaryguide.core.data.notify.TimeOfDay
 import app.rosaryguide.core.model.AppIconOption
 import app.rosaryguide.core.model.AppearancePreference
+import app.rosaryguide.core.model.PrayerLanguage
+import app.rosaryguide.core.data.sync.wire
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+
+private fun language(raw: String?): PrayerLanguage? = PrayerLanguage.entries.firstOrNull { it.wire == raw }
 
 class DataStoreSettingsPreferences(
     private val dataStore: DataStore<Preferences>,
@@ -27,6 +31,9 @@ class DataStoreSettingsPreferences(
             feastAlertMinutes = prefs[SettingsKeys.FeastAlertMinutes] ?: TimeOfDay.DEFAULT_REMINDER_MINUTES,
             appIcon = AppIconOption.fromStorage(prefs[SettingsKeys.AppIcon]),
             lastReviewPromptVersion = prefs[SettingsKeys.ReviewLastPromptedVersion],
+            language = language(prefs[SettingsKeys.Language]) ?: PrayerLanguage.English,
+            rosaryLanguage = language(prefs[SettingsKeys.RosaryLanguage])
+                ?: language(prefs[SettingsKeys.Language]) ?: PrayerLanguage.English,
         )
     }
 
@@ -40,6 +47,8 @@ class DataStoreSettingsPreferences(
                 prefs[SettingsKeys.FeastAlerts] = settings.feastAlertsEnabled
                 prefs[SettingsKeys.FeastAlertMinutes] = settings.feastAlertMinutes
                 prefs[SettingsKeys.AppIcon] = settings.appIcon.storageName
+                prefs[SettingsKeys.Language] = settings.language.wire
+                prefs[SettingsKeys.RosaryLanguage] = settings.rosaryLanguage.wire
                 val version = settings.lastReviewPromptVersion
                 if (version == null) prefs.remove(SettingsKeys.ReviewLastPromptedVersion)
                 else prefs[SettingsKeys.ReviewLastPromptedVersion] = version

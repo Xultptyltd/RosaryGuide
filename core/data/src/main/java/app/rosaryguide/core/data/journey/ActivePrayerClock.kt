@@ -47,6 +47,11 @@ data class ActivePrayerClock(
     companion object {
         const val IDLE_LIMIT_SECONDS = 10 * 60.0
         const val IDLE_LIMIT_MS = 10 * 60 * 1000L
+
+        /** iOS `init(runningSince:lastInteraction:)`: a paused clock has no interaction. */
+        fun of(runningSinceEpochMs: Long?, lastInteractionEpochMs: Long?): ActivePrayerClock =
+            if (runningSinceEpochMs == null) ActivePrayerClock()
+            else ActivePrayerClock(runningSinceEpochMs, lastInteractionEpochMs ?: runningSinceEpochMs)
     }
 }
 
@@ -71,7 +76,8 @@ object JourneyDuration {
 
     /** "Under a minute", "1 min", "18 mins", "1 hr", "1 hr 5 mins". */
     fun text(duration: Double): String {
-        val minutes = kotlin.math.round(duration / 60.0).toInt()
+        // Swift `.rounded()` rounds halves away from zero (150 s is 3 mins), unlike kotlin.math.round.
+        val minutes = kotlin.math.floor(duration / 60.0 + 0.5).toInt()
         if (minutes < 1) return "Under a minute"
         if (minutes < 60) return if (minutes == 1) "1 min" else "$minutes mins"
         val hours = minutes / 60

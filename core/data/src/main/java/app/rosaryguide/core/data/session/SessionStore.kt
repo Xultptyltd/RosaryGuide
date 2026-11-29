@@ -36,7 +36,17 @@ interface SessionPreferences {
     fun saveJourneyState(state: JourneyState)
     fun loadSyncStamps(): SessionSyncStamps = SessionSyncStamps()
     fun saveSyncStamps(stamps: SessionSyncStamps) {}
+    /** Device-only: mystery sets finished on one credited day (iOS `session.completedSetsToday`). */
+    fun loadCompletedSets(): CompletedSetsToday = CompletedSetsToday()
+    fun saveCompletedSets(value: CompletedSetsToday) {}
 }
+
+/** Mystery sets finished on [day] ("yyyy-MM-dd"). Device-only, never synced. */
+@kotlinx.serialization.Serializable
+data class CompletedSetsToday(
+    val day: String = "",
+    val sets: Set<MysterySetKind> = emptySet(),
+)
 
 /** Sync times kept with local progress (iOS `session.changedAt` / `session.historyResetAt`). */
 @kotlinx.serialization.Serializable
@@ -82,6 +92,7 @@ class InMemorySessionPreferences(
     )
     private var journeyState: JourneyState = journey
     private var stamps: SessionSyncStamps = SessionSyncStamps()
+    private var completedSets: CompletedSetsToday = CompletedSetsToday()
 
     override fun loadSession(): PrayerSession? = sessionJson?.let { decodePrayerSession(it) }
     override fun saveSession(session: PrayerSession?) {
@@ -105,6 +116,8 @@ class InMemorySessionPreferences(
     override fun saveJourneyState(state: JourneyState) { journeyState = state }
     override fun loadSyncStamps(): SessionSyncStamps = stamps
     override fun saveSyncStamps(stamps: SessionSyncStamps) { this.stamps = stamps }
+    override fun loadCompletedSets(): CompletedSetsToday = completedSets
+    override fun saveCompletedSets(value: CompletedSetsToday) { completedSets = value }
 }
 
 /**
@@ -117,7 +130,9 @@ class SessionStore(
     private val zone: ZoneId = ZoneId.systemDefault(),
     private val clock: () -> Long = { System.currentTimeMillis() },
 ) {
-    private val _session = MutableStateFlow(prefs.loadSession()?.normalized())
+    private val _session = MutableStateFlow(
+        prefs.loadSession()?.normalized()?.takeIf { it.isResumable(clock(), zone) },
+    )
     val session: StateFlow<PrayerSession?> = _session.asStateFlow()
 
     private val _completedSessions = MutableStateFlow(prefs.loadCompletedSessions())
@@ -132,10 +147,16 @@ class SessionStore(
     private val _journey = MutableStateFlow(prefs.loadJourneyState())
     val journey: StateFlow<JourneyState> = _journey.asStateFlow()
 
-    private var clockState: ActivePrayerClock = ActivePrayerClock()
+    private var completedSets: CompletedSetsToday = prefs.loadCompletedSets()
 
     private var stamps: SessionSyncStamps = prefs.loadSyncStamps()
     val syncStamps: SessionSyncStamps get() = stamps
+
+    init {
+        if (prefs.loadSession() != null && _session.value == null) prefs.saveSession(null)
+        pruneHistory()
+    }
+
 
     /** Account sync; told about user changes only. */
     var syncListener: SessionSyncListener? = null
@@ -171,30 +192,78 @@ class SessionStore(
             intentionSourceId = intentionSourceId,
             rosaryConfig = config,
         )
-        clockState = ActivePrayerClock().resume(nowEpochMs)
         publishSession(started)
         return started
     }
 
+    /** iOS `updateStep`: the place only; time is credited separately ([addActivePrayerTime]). */
     fun updateStep(index: Int, nowEpochMs: Long = clock()) {
         val current = _session.value ?: return
-        val (nextClock, credited) = clockState.step(nowEpochMs)
-        clockState = nextClock
+        publishSession(current.copy(stepIndex = index, updatedAtEpochMs = nowEpochMs))
+    }
+
+    /** Persists the running clock's anchors so timing survives lock, background and relaunch. */
+    fun updateTimingClock(clock: ActivePrayerClock) {
+        val current = _session.value ?: return
+        if (current.timingRunningSinceEpochMs == clock.runningSinceEpochMs &&
+            current.timingLastInteractionEpochMs == clock.lastInteractionEpochMs
+        ) return
         publishSession(
             current.copy(
-                stepIndex = index,
-                updatedAtEpochMs = nowEpochMs,
-                activeDuration = current.activeDuration + credited,
+                timingRunningSinceEpochMs = clock.runningSinceEpochMs,
+                timingLastInteractionEpochMs = clock.lastInteractionEpochMs,
             ),
         )
     }
 
-    fun touchClock(nowEpochMs: Long = clock()) {
-        clockState = clockState.touch(nowEpochMs)
+    /** The persisted clock of the in-progress Rosary (paused when none). */
+    val savedTimingClock: ActivePrayerClock
+        get() = ActivePrayerClock.of(
+            _session.value?.timingRunningSinceEpochMs,
+            _session.value?.timingLastInteractionEpochMs,
+        )
+
+    /**
+     * Active prayer time: added to the Rosary and to the day it was prayed on
+     * (iOS `addActivePrayerTime` / `recordPrayerTime`).
+     */
+    fun addActivePrayerTime(duration: Double, nowEpochMs: Long = clock()) {
+        val clamped = maxOf(0.0, duration)
+        val current = _session.value
+        if (clamped <= 0 || current == null) return
+        val key = SyncedProgress.dayKey(nowEpochMs, zone)
+        val times = _journey.value.prayerTimeByDay.toMutableMap()
+        times[key] = (times[key] ?: 0.0) + clamped
+        publishJourney(_journey.value.copy(prayerTimeByDay = times))
+        publishSession(
+            current.copy(activeDuration = current.activeDuration + clamped, updatedAtEpochMs = nowEpochMs),
+        )
     }
 
-    fun resumeClock(nowEpochMs: Long = clock()) {
-        clockState = clockState.resume(nowEpochMs)
+    /** A Rosary worth offering to resume: on the day (or overnight) and past its first moments. */
+    fun resumableSession(nowEpochMs: Long = clock()): PrayerSession? {
+        val s = _session.value ?: return null
+        if (!s.isResumable(nowEpochMs, zone)) return null
+        if (s.stepIndex <= 0 && s.activeDuration <= 0 && s.completedDecades.isEmpty()) return null
+        return s
+    }
+
+    /** True when this mystery set was finished today on this device. Resets the next day. */
+    fun completedToday(set: MysterySetKind, nowEpochMs: Long = clock()): Boolean =
+        completedSets.day == SyncedProgress.dayKey(nowEpochMs, zone) && set in completedSets.sets
+
+    /** Sets finished on the credited day [completedSetsDay]; device-only. */
+    val completedSetsToday: CompletedSetsToday get() = completedSets
+
+    private fun recordCompletedSet(set: MysterySetKind, dayKey: String) {
+        val base = if (completedSets.day != dayKey) CompletedSetsToday(day = dayKey) else completedSets
+        completedSets = base.copy(sets = base.sets + set)
+        prefs.saveCompletedSets(completedSets)
+    }
+
+    private fun clearCompletedSets() {
+        completedSets = CompletedSetsToday()
+        prefs.saveCompletedSets(completedSets)
     }
 
     fun updateIntentions(
@@ -218,38 +287,52 @@ class SessionStore(
         )
     }
 
-    fun updateRosaryConfig(config: RosaryConfig) {
+    fun updateRosaryConfig(config: RosaryConfig, nowEpochMs: Long = clock()) {
         val current = _session.value ?: return
-        publishSession(current.copy(rosaryConfig = config, includeSaintMichael = config.saintMichael))
+        if (current.rosaryConfig == config) return
+        publishSession(
+            current.copy(rosaryConfig = config, includeSaintMichael = config.saintMichael, updatedAtEpochMs = nowEpochMs),
+        )
     }
 
-    fun recordCompletedDecade(decade: Int) {
+    /** Resume: the prayer language now in Settings, and the first intention's category / source. */
+    fun updateSession(transform: (PrayerSession) -> PrayerSession) {
         val current = _session.value ?: return
-        publishSession(current.copy(completedDecades = current.completedDecades + decade))
+        val next = transform(current)
+        if (next != current) publishSession(next)
     }
 
     /**
-     * Records a standalone decade when its closing prayer is left, matching iOS
-     * `recordCompletedDecadeIfNeeded`. A later full-Rosary complete removes these
-     * partials via [removePartialDecades].
+     * A decade finished inside a Rosary (iOS `recordCompletedDecadeIfNeeded`). Its time is
+     * the active time since the last finished decade. A later finished Rosary removes these.
      */
     fun recordCompletedDecadeIfNeeded(decade: Int, nowEpochMs: Long = clock()) {
         val current = _session.value ?: return
         if (decade !in 1..5 || decade in current.completedDecades) return
-        val duration = (current.activeDuration).coerceAtLeast(0.0)
-        publishSession(current.copy(completedDecades = current.completedDecades + decade, updatedAtEpochMs = nowEpochMs))
-        recordStandaloneDecade(
-            CompletedDecadeSession(
-                id = java.util.UUID.randomUUID().toString(),
-                sessionId = current.id,
-                decade = decade,
-                mysterySet = current.mysterySet.name,
-                startedAtEpochMs = current.startedAtEpochMs,
-                completedAtEpochMs = nowEpochMs,
-                duration = duration,
-                intentionTitles = current.allIntentionTitles,
+        val duration = maxOf(0.0, current.activeDuration - current.lastCompletedDecadeActiveDuration)
+        val record = CompletedDecadeSession(
+            id = SyncIds.newId(),
+            sessionId = current.id,
+            decade = decade,
+            mysterySet = current.mysterySet.name,
+            startedAtEpochMs = current.startedAtEpochMs,
+            completedAtEpochMs = nowEpochMs,
+            duration = duration,
+            intentionTitles = current.allIntentionTitles,
+        )
+        publishJourney(
+            _journey.value.copy(
+                completedDecades = (_journey.value.completedDecades + record).sortedByDescending { it.completedAtEpochMs },
             ),
         )
+        publishSession(
+            current.copy(
+                completedDecades = current.completedDecades + decade,
+                lastCompletedDecadeActiveDuration = current.activeDuration,
+                updatedAtEpochMs = nowEpochMs,
+            ),
+        )
+        pruneHistory(nowEpochMs)
     }
 
     fun removePartialDecades(sessionId: String) {
@@ -262,7 +345,7 @@ class SessionStore(
 
 
     fun clearHistoryAndData() {
-        clockState = app.rosaryguide.core.data.journey.ActivePrayerClock()
+        clearCompletedSets()
         publishSession(null)
         _completedSessions.value = emptyList()
         _completedDayKeys.value = emptySet()
@@ -274,44 +357,43 @@ class SessionStore(
         publishIntentions(emptyList())
     }
 
+    /**
+     * Finishes the Rosary (iOS `complete`). The time is the active time already credited;
+     * the day is the day it was started, so a Rosary across midnight counts for the evening.
+     */
     fun complete(nowEpochMs: Long = clock()): CompletedPrayerSession? {
-        val current = _session.value ?: return null
-        val (nextClock, credited) = clockState.take(nowEpochMs, keepRunning = false)
-        clockState = nextClock
-        val timed = current.activeDuration + credited
-        val durationSeconds = if (timed > 0) {
-            timed
-        } else {
-            ((nowEpochMs - current.startedAtEpochMs).coerceAtLeast(0) / 1000.0)
+        val current = _session.value
+        val creditedDay = SyncedProgress.dayKey(current?.startedAtEpochMs ?: nowEpochMs, zone)
+        var record: CompletedPrayerSession? = null
+        if (current != null) {
+            recordCompletedSet(current.mysterySet, creditedDay)
+            removePartialDecades(current.id)
+            record = CompletedPrayerSession(
+                id = SyncIds.newId(),
+                sessionId = current.id,
+                mysterySet = current.mysterySet,
+                startedAtEpochMs = current.startedAtEpochMs,
+                completedAtEpochMs = nowEpochMs,
+                duration = maxOf(0.0, current.activeDuration),
+                intentionId = current.intentionId,
+                intentionTitle = current.intentionTitle,
+                intentionCategory = current.intentionCategory,
+                intentionSourceId = current.intentionSourceId,
+                intentionIds = current.intentionIds,
+                intentionTitles = current.intentionTitles,
+            )
+            _completedSessions.value = (_completedSessions.value + record).sortedByDescending { it.completedAtEpochMs }
+            prefs.saveCompletedSessions(_completedSessions.value)
+            pruneHistory(nowEpochMs)
         }
-        val record = CompletedPrayerSession(
-            id = SyncIds.newId(),
-            sessionId = current.id,
-            mysterySet = current.mysterySet,
-            startedAtEpochMs = current.startedAtEpochMs,
-            completedAtEpochMs = nowEpochMs,
-            duration = durationSeconds,
-            intentionId = current.intentionId,
-            intentionTitle = current.intentionTitle,
-            intentionCategory = current.intentionCategory,
-            intentionSourceId = current.intentionSourceId,
-            intentionIds = current.intentionIds,
-            intentionTitles = current.intentionTitles,
-        )
-        val day = LocalDate.ofInstant(Instant.ofEpochMilli(current.startedAtEpochMs), zone).toString()
-        _completedSessions.value = listOf(record) + _completedSessions.value
-        _completedDayKeys.value = _completedDayKeys.value + day
-        prefs.saveCompletedSessions(_completedSessions.value)
+        _completedDayKeys.value = _completedDayKeys.value + creditedDay
         prefs.saveCompletedDayKeys(_completedDayKeys.value)
-        creditDayTime(day, durationSeconds)
-        removePartialDecades(record.sessionId ?: current.id)
-        publishAwards()
+        preserveMilestones()
         publishSession(null)
         return record
     }
 
     fun discard() {
-        clockState = ActivePrayerClock()
         publishSession(null)
     }
 
@@ -350,6 +432,20 @@ class SessionStore(
         publishIntentions(_intentions.value.map { if (it.id == updated.id) updated else it })
     }
 
+    /**
+     * A Rosary was offered for this intention (iOS `OfferStore.recordCarry`): counted once per
+     * finished Rosary, skipping an expired intention.
+     */
+    fun recordCarry(id: String, nowEpochMs: Long = clock()) {
+        val target = _intentions.value.firstOrNull { it.id == id } ?: return
+        if (target.expiresAtEpochMs != null && target.expiresAtEpochMs < nowEpochMs) return
+        publishIntentions(
+            _intentions.value.map {
+                if (it.id == id) it.copy(timesCarried = it.timesCarried + 1, lastCarriedAtEpochMs = nowEpochMs) else it
+            },
+        )
+    }
+
     fun setPinned(id: String, pinned: Boolean) {
         publishIntentions(_intentions.value.map { if (it.id == id) it.copy(isPinned = pinned) else it })
     }
@@ -380,25 +476,6 @@ class SessionStore(
         if (changed) syncListener?.hideIntentionTextChanged(hidden)
     }
 
-    fun recordStandaloneDecade(
-        decade: CompletedDecadeSession,
-        dayKey: String? = null,
-    ) {
-        val day = dayKey ?: LocalDate.ofInstant(
-            Instant.ofEpochMilli(decade.startedAtEpochMs ?: decade.completedAtEpochMs),
-            zone,
-        ).toString()
-        val next = _journey.value.copy(
-            completedDecades = listOf(decade) + _journey.value.completedDecades,
-        )
-        publishJourney(next)
-        _completedDayKeys.value = _completedDayKeys.value + day
-        prefs.saveCompletedDayKeys(_completedDayKeys.value)
-        decade.duration?.let { creditDayTime(day, it) }
-        publishAwards()
-        syncListener?.progressChanged(true)
-    }
-
     fun prayedDayStarts(): Set<Long> =
         _completedDayKeys.value.mapNotNull { key ->
             runCatching { LocalDate.parse(key).atStartOfDay(zone).toEpochSecond() }.getOrNull()
@@ -413,79 +490,81 @@ class SessionStore(
             locale = locale,
         )
 
-    fun journeyMilestones(): JourneyMilestones = JourneyMilestones.from(
-        rosaryDatesEpochMs = _completedSessions.value.map { it.startedAtEpochMs },
-        prayerDatesEpochMs = prayerDates(),
-        mysteryDatesEpochMs = mysteryDates(),
-        offeringDatesEpochMs = offeringDates(),
-        awards = _journey.value.awards,
-        zone = zone,
-    )
-
-    private fun prayerDates(): List<Long> {
-        val fromSessions = _completedSessions.value.map { it.startedAtEpochMs }
-        val fromDecades = _journey.value.completedDecades.map { it.startedAtEpochMs ?: it.completedAtEpochMs }
-        val fromKeys = _completedDayKeys.value.mapNotNull { key ->
-            runCatching { LocalDate.parse(key).atStartOfDay(zone).toInstant().toEpochMilli() }.getOrNull()
+    /**
+     * Milestones from the retained record (iOS `journeyMilestones`): Rosaries by the time they
+     * were finished, plus prayed days saved before per-Rosary records; separate decades count
+     * as prayer days. Earned awards survive pruning.
+     */
+    fun journeyMilestones(): JourneyMilestones {
+        val sessions = _completedSessions.value
+        val recordedDays = sessions.map { SyncedProgress.dayKey(it.completedAtEpochMs, zone) }.toSet()
+        val legacy = _completedDayKeys.value
+            .filter { it !in recordedDays }
+            .mapNotNull { key -> runCatching { LocalDate.parse(key).atStartOfDay(zone).toInstant().toEpochMilli() }.getOrNull() }
+        val rosaryDates = sessions.map { it.completedAtEpochMs } + legacy
+        val mysteryDates = mutableMapOf<String, Long>()
+        val offeringDates = mutableMapOf<String, Long>()
+        fun earliest(map: MutableMap<String, Long>, key: String, value: Long) {
+            map[key] = minOf(map[key] ?: value, value)
         }
-        return fromSessions + fromDecades + fromKeys
-    }
-
-    private fun mysteryDates(): Map<String, Long> {
-        val first = mutableMapOf<String, Long>()
-        for (session in _completedSessions.value.sortedBy { it.startedAtEpochMs }) {
-            val key = session.mysterySet.name.lowercase()
-            if (key !in first) first[key] = session.startedAtEpochMs
+        for (record in sessions) {
+            earliest(mysteryDates, record.mysterySet.name.lowercase(), record.completedAtEpochMs)
+            if (record.intentionSourceId?.startsWith("pope-") == true) {
+                earliest(offeringDates, "papal", record.completedAtEpochMs)
+            }
+            record.intentionCategory?.let { earliest(offeringDates, it.name.lowercase(), record.completedAtEpochMs) }
         }
-        return first
+        return JourneyMilestones.from(
+            rosaryDatesEpochMs = rosaryDates,
+            prayerDatesEpochMs = rosaryDates + _journey.value.completedDecades.map { it.completedAtEpochMs },
+            mysteryDatesEpochMs = mysteryDates,
+            offeringDatesEpochMs = offeringDates,
+            awards = _journey.value.awards,
+            zone = zone,
+        )
     }
 
-    private fun offeringDates(): Map<String, Long> {
-        val first = mutableMapOf<String, Long>()
-        for (session in _completedSessions.value.sortedBy { it.startedAtEpochMs }) {
-            val keys = mutableSetOf<String>()
-            if (session.intentionSourceId?.startsWith("pope-") == true) keys += "papal"
-            val categories = listOfNotNull(session.intentionCategory) +
-                (session.intentionIds ?: emptyList()).mapNotNull { id -> _intentions.value.firstOrNull { it.id == id }?.category }
-            for (category in categories) {
-                when (category) {
-                    IntentionCategory.Someone -> keys += "someone"
-                    IntentionCategory.World -> keys += "world"
-                    IntentionCategory.Personal -> Unit
-                }
-            }
-            // Papal source also counts as church & world on iOS? The papal bucket is separate.
-            // A papal intention is World + sourceId. Still record papal separately.
-            if (session.intentionSourceId?.startsWith("pope-") == true) {
-                keys += "papal"
-            }
-            for (key in keys) {
-                if (key !in first) first[key] = session.startedAtEpochMs
-            }
-        }
-        return first
-    }
-
-    private fun creditDayTime(day: String, durationSeconds: Double) {
-        val credited = JourneyDuration.dayTotal(durationSeconds)
-        if (credited <= 0) return
-        val times = _journey.value.prayerTimeByDay.toMutableMap()
-        times[day] = JourneyDuration.dayTotal((times[day] ?: 0.0) + credited)
-        publishJourney(_journey.value.copy(prayerTimeByDay = times))
-    }
-
-    private fun publishAwards() {
-        val current = journeyMilestones()
+    /** Keeps each earned milestone at its earliest date (iOS `preserveMilestones`). */
+    private fun preserveMilestones() {
         val awards = _journey.value.awards.toMutableMap()
         var changed = false
-        for (item in current.items) {
+        for (item in journeyMilestones().items) {
             val earned = item.earnedAtEpochMs ?: continue
-            if (item.id !in awards) {
+            val saved = awards[item.id]
+            if (saved == null || earned < saved.dateEpochMs) {
                 awards[item.id] = JourneyAward(dateEpochMs = earned, detail = item.description)
                 changed = true
             }
         }
         if (changed) publishJourney(_journey.value.copy(awards = awards))
+    }
+
+    /**
+     * Keeps [SyncedProgress.HISTORY_WINDOW_DAYS] of prayed days, Rosaries, decades and prayer
+     * time (iOS `pruneHistory`), after saving any milestone they earned.
+     */
+    private fun pruneHistory(nowEpochMs: Long = clock()) {
+        preserveMilestones()
+        val cutoffKey = SyncedProgress.cutoffDayKey(nowEpochMs, zone)
+        val cutoff = LocalDate.parse(cutoffKey).atStartOfDay(zone).toInstant().toEpochMilli()
+        val days = _completedDayKeys.value.filter { key ->
+            runCatching { LocalDate.parse(key) }.isSuccess && key >= cutoffKey
+        }.toSet()
+        if (days.size != _completedDayKeys.value.size) {
+            _completedDayKeys.value = days
+            prefs.saveCompletedDayKeys(days)
+        }
+        val sessions = _completedSessions.value.filter { it.completedAtEpochMs >= cutoff }
+        if (sessions.size != _completedSessions.value.size) {
+            _completedSessions.value = sessions
+            prefs.saveCompletedSessions(sessions)
+        }
+        val journey = _journey.value
+        val decades = journey.completedDecades.filter { it.completedAtEpochMs >= cutoff }
+        val times = journey.prayerTimeByDay.filterKeys { it >= cutoffKey }
+        if (decades.size != journey.completedDecades.size || times.size != journey.prayerTimeByDay.size) {
+            publishJourney(journey.copy(completedDecades = decades, prayerTimeByDay = times))
+        }
     }
 
     private fun publishJourney(state: JourneyState) {
@@ -561,6 +640,12 @@ class SessionStore(
         _completedSessions.value = sessions
         prefs.saveCompletedSessions(sessions)
         publishJourney(journey)
+        // Another account's data, or history wiped elsewhere: the device-only set flags no
+        // longer apply. Match the credited day, not "today", so an overnight Rosary kept on the
+        // evening it started is not cleared by its own sync echo.
+        val setDay = completedSets.day.ifEmpty { SyncedProgress.dayKey(nowEpochMs, zone) }
+        if (setDay !in days) clearCompletedSets()
+        preserveMilestones()
         saveStamps(SessionSyncStamps(sessionChangedAt = progress.sessionChangedAt, historyResetAt = progress.historyResetAt))
 
         val incoming = progress.session?.takeIf { it.isResumable(nowEpochMs, zone) }
@@ -650,7 +735,7 @@ class SessionStore(
 
     /** Delete account: wipe progress, history, intentions and sync times on this device. */
     fun clearForAccountDeletion() {
-        clockState = ActivePrayerClock()
+        clearCompletedSets()
         _completedSessions.value = emptyList()
         _completedDayKeys.value = emptySet()
         prefs.saveCompletedSessions(emptyList())

@@ -61,13 +61,14 @@ object NotificationPlan {
             }
         }
         if (settings.feastEnabled) {
+            // iOS: group the next 60 feasts by day, drop days whose alert time has passed,
+            // then keep the first 30 days.
             val byDay = upcomingFeasts(now.toLocalDate())
             var index = 0
             for ((day, feasts) in byDay.toSortedMap()) {
                 if (index >= MAX_FEAST_DAYS) break
                 if (feasts.isEmpty()) continue
                 val at = TimeOfDay.atDate(day, settings.feastMinutes, zone)
-                if (!at.isAfter(now) && day == now.toLocalDate()) continue
                 if (!at.isAfter(now)) continue
                 items += ScheduledReminder(
                     id = FEAST_ID_BASE + index,
@@ -83,13 +84,10 @@ object NotificationPlan {
     }
 
     private fun defaultUpcoming(from: LocalDate): Map<LocalDate, List<Feast>> {
-        return FeastCatalog.upcoming(from, limit = 80)
+        return FeastCatalog.upcoming(from, limit = MAX_FEAST_DAYS * 2)
             .groupBy { it.date }
             .mapValues { (_, dated) -> dated.map { it.feast } }
             .toSortedMap()
-            .entries
-            .take(MAX_FEAST_DAYS)
-            .associate { it.key to it.value }
     }
 
     /**

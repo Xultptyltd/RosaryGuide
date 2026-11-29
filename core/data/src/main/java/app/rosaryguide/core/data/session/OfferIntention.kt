@@ -99,3 +99,37 @@ object IntentionPrivacy {
     fun displayTitle(intention: OfferIntention, hidden: Boolean): String =
         if (hides(intention, hidden)) MASKED_TEXT else intention.title
 }
+
+/** "Last prayed" on the intention detail screen (iOS `lastPrayedRelative` / `lastPrayedExact`). */
+object IntentionLastPrayed {
+    const val NOT_YET = "Not yet prayed"
+
+    fun relative(
+        lastCarriedAtEpochMs: Long?,
+        nowEpochMs: Long,
+        zone: java.time.ZoneId,
+        locale: java.util.Locale = java.util.Locale.getDefault(),
+    ): String {
+        val last = lastCarriedAtEpochMs ?: return NOT_YET
+        val date = java.time.Instant.ofEpochMilli(last).atZone(zone).toLocalDate()
+        val today = java.time.Instant.ofEpochMilli(nowEpochMs).atZone(zone).toLocalDate()
+        if (date == today) return "Today"
+        if (date == today.minusDays(1)) return "Yesterday"
+        val days = maxOf(0L, java.time.temporal.ChronoUnit.DAYS.between(date, today))
+        if (days in 2..6) return date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, locale)
+        if (days < 28) {
+            val weeks = maxOf(1L, days / 7)
+            return if (weeks == 1L) "1 week ago" else "$weeks weeks ago"
+        }
+        val period = java.time.Period.between(date, today)
+        if (period.years >= 1) return if (period.years == 1) "1 year ago" else "${period.years} years ago"
+        val months = maxOf(1, period.months)
+        return if (months == 1) "1 month ago" else "$months months ago"
+    }
+
+    fun exact(lastCarriedAtEpochMs: Long?, zone: java.time.ZoneId, locale: java.util.Locale = java.util.Locale.getDefault()): String {
+        val last = lastCarriedAtEpochMs ?: return NOT_YET
+        return java.time.Instant.ofEpochMilli(last).atZone(zone).toLocalDate()
+            .format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG).withLocale(locale))
+    }
+}

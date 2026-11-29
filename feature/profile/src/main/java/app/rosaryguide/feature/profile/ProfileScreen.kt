@@ -233,7 +233,7 @@ fun ProfileScreen(
             if (item == null) destination = ProfileDestination.Root
             else PapalIntentionScreen(
                 pope = item,
-                alreadyAdded = active.any { it.sourceId == "pope-${item.yearMonth}" },
+                alreadyAdded = app.rosaryguide.core.data.journey.PapalIntention.isAdded(item, active),
                 onBack = { destination = ProfileDestination.Root },
                 onAdd = {
                     sessionStore.addIntention(
@@ -390,7 +390,7 @@ private fun ProfileHome(
             GuideOutlineButton(title = "View all intentions", onClick = onOpenAll)
             }
         }
-        if (pope != null && active.none { it.sourceId == "pope-${pope.yearMonth}" }) {
+        if (pope != null && !app.rosaryguide.core.data.journey.PapalIntention.isAdded(pope, active)) {
             Column(modifier = gutter.fillMaxWidth()) {
             SectionBand(verticalSpacing = 0.dp)
             GuideSectionLabel(text = "Holy Father’s intention")

@@ -206,25 +206,23 @@ fun RosaryGuideApp(
             fromDebug: Boolean = false,
             isResume: Boolean = false,
             startingDecade: Int? = null,
+            intentionId: String? = null,
         ) {
             val base = viewModel.settingsStore.current.rosaryConfig
             val config = base.copy(
                 showBeads = if (debugLaunch.hideBeads) false else base.showBeads,
                 saintMichael = debugLaunch.includeSaintMichael || base.saintMichael,
             )
-            val decadeStep = startingDecade?.let { decade ->
-                RosarySequenceBuilder.build(set, config)
-                    .indexOfFirst { it.decadeNumber == decade }
-                    .takeIf { it >= 0 }
-            }
             prayLaunch = PrayLaunch(
                 mysterySet = set,
-                startStep = debugLaunch.prayStep ?: decadeStep,
+                startStep = debugLaunch.prayStep,
+                startingDecade = startingDecade,
+                intentionId = intentionId,
                 showIntentions = fromDebug && debugLaunch.showIntentions,
                 showCompletion = fromDebug && debugLaunch.showCompletion,
                 showSaintMichael = fromDebug && debugLaunch.showMichaelLayer,
                 showCustomise = fromDebug && debugLaunch.showCustomise,
-                forceFresh = startingDecade != null || (fromDebug && (
+                forceFresh = (fromDebug && (
                     debugLaunch.forceFreshPray ||
                         debugLaunch.showCompletion ||
                         debugLaunch.showIntentions ||
@@ -291,12 +289,11 @@ fun RosaryGuideApp(
                     onPrayDecade = { set, decade -> openPray(set, startingDecade = decade) },
                     onRemindMe = { viewModel.scheduleFeastReminder(it) },
                     onPrayWith = { intention ->
-                        val set = MysteryCalendar.assignment(today).set
-                        prayLaunch = PrayLaunch(
-                            mysterySet = set,
-                            seedIntentions = listOf(intention.id to intention.title),
-                            config = viewModel.settingsStore.current.rosaryConfig,
-                        )
+                        // iOS `prayMystery(today:)`: the intention's own set, else today's.
+                        val set = intention.suggestOn.firstNotNullOfOrNull { raw ->
+                            MysterySetKind.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) }
+                        } ?: MysteryCalendar.assignment(today).set
+                        openPray(set, intentionId = intention.id)
                     },
                     sessionStore = viewModel.sessionStore,
                     isSignedIn = auth.isSignedIn,
@@ -355,6 +352,8 @@ fun RosaryGuideApp(
                     modifier = Modifier.fillMaxSize(),
                     settingsConfig = settings.rosaryConfig,
                     onRosaryConfigChange = { viewModel.settingsStore.setRosaryConfig(it) },
+                    language = settings.language,
+                    onLanguageChange = { viewModel.settingsStore.setLanguage(it) },
                     onReadyForReview = {
                         val activity = context as? Activity
                         if (activity != null) viewModel.maybeRequestReview(activity, versionName)
@@ -476,9 +475,13 @@ private fun AppTabs(
     val navController = rememberNavController()
     val palette = LocalThemePalette.current
     val prayerSession by sessionStore.session.collectAsStateWithLifecycle()
-    val resumeCta = prayerSession?.takeIf {
-        it.isResumable(System.currentTimeMillis())
-    }?.continueCTATitle()
+    val completedRosaries by sessionStore.completedSessions.collectAsStateWithLifecycle()
+    // iOS `session.resumableSession`: resumable and actually begun.
+    val resumable = remember(prayerSession) { sessionStore.resumableSession() }
+    val resumeCta = resumable?.continueCTATitle()
+    val completedTodaySets = remember(completedRosaries, today) {
+        MysterySetKind.entries.filter { sessionStore.completedToday(it) }.toSet()
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val startRoute: Any = when (debugLaunch.startTab) {
@@ -558,6 +561,8 @@ private fun AppTabs(
                         onResumePray = onResumePray,
                         onPrayDecade = onPrayDecade,
                         resumableCta = resumeCta,
+                        resumableSet = resumable?.mysterySet,
+                        completedTodaySets = completedTodaySets,
                         openWeekFeastSheet = debugLaunch.openWeekFeastSheet,
                         openMysteryDetailSheet = debugLaunch.openMysteryDetailSheet,
                         debugNonce = debugLaunch.nonce,
@@ -575,7 +580,7 @@ private fun AppTabs(
                     onRosaryPrayers = { navController.navigate(RosaryPrayersRoute) },
                     onAllPrayers = { navController.navigate(AllPrayersRoute) },
                     onBeginRosary = { onPray(MysteryCalendar.assignment(today).set) },
-                    onResumeRosary = { onResumePray(MysteryCalendar.assignment(today).set) },
+                    onResumeRosary = { onResumePray(resumable?.mysterySet ?: MysteryCalendar.assignment(today).set) },
                     todaySetTitle = MysteryCalendar.assignment(today).set.titleText.english,
                     resumeCta = resumeCta,
                     startWalkthrough = debugLaunch.openWalkthrough,

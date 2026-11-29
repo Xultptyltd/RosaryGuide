@@ -100,4 +100,18 @@ class DataStoreSessionPreferences(
             }
         }
     }
+
+    override fun loadCompletedSets(): CompletedSetsToday = runBlocking {
+        val raw = dataStore.data.first()[SettingsKeys.SessionCompletedSetsToday] ?: return@runBlocking CompletedSetsToday()
+        runCatching { RosaryJson.decodeFromString(CompletedSetsToday.serializer(), raw) }
+            .getOrDefault(CompletedSetsToday())
+    }
+
+    override fun saveCompletedSets(value: CompletedSetsToday) {
+        runBlocking {
+            dataStore.edit { prefs ->
+                prefs[SettingsKeys.SessionCompletedSetsToday] = RosaryJson.encodeToString(CompletedSetsToday.serializer(), value)
+            }
+        }
+    }
 }
