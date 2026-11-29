@@ -300,10 +300,25 @@ class KeyFlowsInstrumentedTest {
     }
 
     /** A saved Sorrowful Rosary at step 7, then the Rosary is opened fresh (Monday = Joyful). */
-    private fun openPrayOverSavedRosary(): app.rosaryguide.core.data.session.PrayerSession {
-        sessionStore.start(app.rosaryguide.core.model.MysterySetKind.Sorrowful)
+    /** A saved Sorrowful Rosary at step 7 with an intention and 5 min prayed; its clock optionally still running. */
+    private fun openPrayOverSavedRosary(running: Boolean = false): app.rosaryguide.core.data.session.PrayerSession {
+        val intention = sessionStore.addIntention("For my family")
+        sessionStore.start(
+            app.rosaryguide.core.model.MysterySetKind.Sorrowful,
+            intentionIds = listOf(intention.id),
+            intentionTitles = listOf(intention.title),
+        )
         sessionStore.updateStep(7)
+        sessionStore.addActivePrayerTime(300.0, System.currentTimeMillis())
+        if (running) {
+            val timing = app.rosaryguide.core.data.journey.PrayerTiming(sessionStore)
+            timing.startIfNeeded(canTime = true)
+            timing.save(continueTiming = true)
+            org.junit.Assert.assertTrue(sessionStore.savedTimingClock.isRunning)
+        }
         val saved = sessionStore.current!!
+        savedClock = sessionStore.savedTimingClock
+        savedStamps = sessionStore.syncStamps
         launch(
             "skip_splash" to true,
             "force_tabs" to true,
@@ -314,6 +329,17 @@ class KeyFlowsInstrumentedTest {
         return saved
     }
 
+    private var savedClock: app.rosaryguide.core.data.journey.ActivePrayerClock? = null
+    private var savedStamps: app.rosaryguide.core.data.session.SessionSyncStamps? = null
+
+    /** Time, clock, step and intentions as they were, and no session write (so nothing for sync to send). */
+    private fun assertSavedRosaryUntouched(saved: app.rosaryguide.core.data.session.PrayerSession) {
+        org.junit.Assert.assertEquals(saved, sessionStore.current)
+        org.junit.Assert.assertEquals(savedClock, sessionStore.savedTimingClock)
+        org.junit.Assert.assertEquals(savedStamps, sessionStore.syncStamps)
+        org.junit.Assert.assertEquals(saved, sessionStore.resumableSession())
+    }
+
     // Replace prompt fixes (user decision, 30 Nov 2026; intentional divergence until iOS ships).
     @Test
     fun replacePromptCancelLeavesSavedRosaryUntouched() {
@@ -321,19 +347,41 @@ class KeyFlowsInstrumentedTest {
         Thread.sleep(1_500)
         clickText("Cancel")
         compose.waitForIdle()
-        org.junit.Assert.assertEquals(saved, sessionStore.current)
+        assertSavedRosaryUntouched(saved)
+    }
+
+    @Test
+    fun replacePromptCancelKeepsARunningSavedClockRunning() {
+        val saved = openPrayOverSavedRosary(running = true)
+        Thread.sleep(1_500)
+        clickText("Cancel")
+        compose.waitForIdle()
+        assertSavedRosaryUntouched(saved)
+        org.junit.Assert.assertTrue(sessionStore.savedTimingClock.isRunning)
     }
 
     @Test
     fun replaceThenCloseOnFirstStepKeepsSavedRosary() {
-        val saved = openPrayOverSavedRosary()
+        val saved = openPrayOverSavedRosary(running = true)
         clickText("Replace saved place")
         waitUntilAdvanceControl()
         Thread.sleep(1_500)
         compose.onAllNodesWithContentDescription("Close").onFirst().performClick()
         compose.waitForIdle()
-        org.junit.Assert.assertEquals(saved, sessionStore.current)
-        org.junit.Assert.assertNotNull(sessionStore.resumableSession())
+        assertSavedRosaryUntouched(saved)
+    }
+
+    @Test
+    fun replaceThenLanguageChangeOnFirstStepIsNotWrittenToSavedRosary() {
+        val saved = openPrayOverSavedRosary()
+        clickText("Replace saved place")
+        waitUntilAdvanceControl()
+        clickFirst("Lat")
+        compose.waitForIdle()
+        Thread.sleep(500)
+        compose.onAllNodesWithContentDescription("Close").onFirst().performClick()
+        compose.waitForIdle()
+        assertSavedRosaryUntouched(saved)
     }
 
     @Test
@@ -341,14 +389,16 @@ class KeyFlowsInstrumentedTest {
         openPrayOverSavedRosary()
         clickText("Replace saved place")
         waitUntilAdvanceControl()
-        when {
-            showsText("Next") -> clickFirst("Next")
-            showsText("Continue") -> clickFirst("Continue")
-            else -> clickFirst("Amen")
-        }
+        // Next on the opening Sign of the Cross only opens Choose intentions (on by default): that replaces it.
+        clickFirst("Next")
+        waitFor("Offer this Rosary for")
         compose.waitUntil(5_000) {
             sessionStore.current?.mysterySet == app.rosaryguide.core.model.MysterySetKind.Joyful
         }
+        val replaced = sessionStore.current!!
+        org.junit.Assert.assertEquals(0, replaced.stepIndex)
+        org.junit.Assert.assertTrue(replaced.intentionIds.isEmpty())
+        org.junit.Assert.assertTrue(sessionStore.savedTimingClock.isRunning)
     }
 
     private fun launchTabs() = launch(
