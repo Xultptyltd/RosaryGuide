@@ -240,3 +240,31 @@ for s in [-5.0, 0, 0.5, 1, 59, 3600, 10800, 10800.5, 43200, 50000, .infinity, .n
 for n in 0...25 { lines.append("count\t\(n)\t\(CountWords.sentenceStart(n))\t\(CountWords.rosariesOfferedThisWeek(n))") }
 write("durations.tsv", lines)
 print("wrote \(outDir)")
+
+// 16. Language-dependent text outside the prayer flow (Home mystery rail and sheet, Feasts
+// related prayers, How to Pray). Feast prayer text mirrors FeastsView.prayerText.
+lines = []
+for lang in PrayerLanguage.allCases {
+    for set in MysterySetKind.allCases {
+        lines.append(["set", lang.rawValue, set.rawValue, esc(set.name.primary(for: lang))].joined(separator: "\t"))
+    }
+    for m in MysteryCatalog.all {
+        lines.append(["mystery", lang.rawValue, m.id, esc(m.title.primary(for: lang)), esc(m.fruit.primary(for: lang))].joined(separator: "\t"))
+        for t in BibleTranslation.allCases {
+            lines.append(["scripture", lang.rawValue, m.id, t.rawValue, esc(MysteryScripture.display(for: m, translation: t, language: lang))].joined(separator: "\t"))
+        }
+    }
+    for feast in FeastCatalog.all {
+        guard let n = FeastNarratives.narrative(for: feast.id) else { continue }
+        for p in n.relatedPrayers {
+            let main: String = lang == .latin ? (p.latin ?? p.english) : p.english
+            let second: String? = (lang == .bilingual && !(p.latin ?? "").isEmpty) ? p.latin : nil
+            lines.append(["feast-prayer", lang.rawValue, feast.id, p.id, esc(main), esc(second)].joined(separator: "\t"))
+        }
+    }
+    lines.append(["howto-intro", lang.rawValue, esc(HowToPrayContent.introduction.primary(for: lang))].joined(separator: "\t"))
+    for s in HowToPrayContent.steps {
+        lines.append(["howto-step", lang.rawValue, String(s.id), esc(s.title.primary(for: lang))].joined(separator: "\t"))
+    }
+}
+write("language-text.tsv", lines)

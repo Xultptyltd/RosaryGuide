@@ -288,6 +288,14 @@ object MysteryScripture {
         "glorious-5" to "Et signum magnum apparuit in cælo: mulier amicta sole, et luna sub pedibus ejus, et in capite ejus corona stellarum duodecim."
     )
 
+    /**
+     * Excerpt for display outside the prayer flow (Home), following the Bible translation
+     * setting. WEB Catholic keeps the prayer-language choice. iOS `MysteryScripture.display`.
+     */
+    fun display(mystery: Mystery, translation: BibleTranslation, language: app.rosaryguide.core.model.PrayerLanguage): String =
+        if (translation == BibleTranslation.WebCatholic) mystery.scriptureExcerpt.primary(language)
+        else excerpt(mystery, translation)
+
     fun excerpt(mystery: Mystery, translation: BibleTranslation): String {
         return when (translation) {
             BibleTranslation.WebCatholic -> mystery.scriptureExcerpt.english

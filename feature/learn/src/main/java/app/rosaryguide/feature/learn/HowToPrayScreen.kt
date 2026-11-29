@@ -56,7 +56,10 @@ private val pathOverview = listOf(
 )
 
 @Composable
-fun HowToPrayScreen(modifier: Modifier = Modifier) {
+fun HowToPrayScreen(
+    modifier: Modifier = Modifier,
+    language: app.rosaryguide.core.model.PrayerLanguage = app.rosaryguide.core.model.PrayerLanguage.English,
+) {
     val palette = LocalThemePalette.current
     var openStep by remember { mutableStateOf<Int?>(1) }
     val ax = isAccessibilitySize()
@@ -70,7 +73,7 @@ fun HowToPrayScreen(modifier: Modifier = Modifier) {
     ) {
         GuideSectionLabel(text = "Guide")
         Text(
-            text = HowToPrayContent.introduction.english,
+            text = HowToPrayContent.introduction.primary(language),
             style = RosaryType.body,
             color = palette.dim,
             modifier = Modifier.padding(bottom = RosarySpace.xl),
@@ -93,7 +96,7 @@ fun HowToPrayScreen(modifier: Modifier = Modifier) {
         GuideSectionLabel(text = "Step by step")
         HowToCard {
             HowToPrayContent.steps.forEachIndexed { index, step ->
-                HowToStepRow(step = step, expanded = openStep == step.id, onToggle = {
+                HowToStepRow(step = step, language = language, expanded = openStep == step.id, onToggle = {
                     openStep = if (openStep == step.id) null else step.id
                 })
                 if (index < HowToPrayContent.steps.lastIndex) {
@@ -156,7 +159,12 @@ private fun HowToCard(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun HowToStepRow(step: HowToPrayStep, expanded: Boolean, onToggle: () -> Unit) {
+private fun HowToStepRow(
+    step: HowToPrayStep,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    language: app.rosaryguide.core.model.PrayerLanguage = app.rosaryguide.core.model.PrayerLanguage.English,
+) {
     val palette = LocalThemePalette.current
     val reduceMotion = LocalReduceMotion.current
     Column(Modifier.fillMaxWidth()) {
@@ -166,7 +174,7 @@ private fun HowToStepRow(step: HowToPrayStep, expanded: Boolean, onToggle: () ->
                 .sizeIn(minHeight = RosarySpace.minHitTarget)
                 .clickable(role = Role.Button, onClick = onToggle)
                 .semantics {
-                    contentDescription = step.title.english
+                    contentDescription = step.title.primary(language)
                     stateDescription = if (expanded) "Expanded" else "Collapsed"
                 }
                 .padding(vertical = 15.dp),
@@ -179,7 +187,7 @@ private fun HowToStepRow(step: HowToPrayStep, expanded: Boolean, onToggle: () ->
                 modifier = Modifier.width(24.dp),
             )
             Text(
-                text = step.title.english,
+                text = step.title.primary(language),
                 style = RosaryType.body,
                 color = palette.ink,
                 modifier = Modifier.weight(1f).padding(end = RosarySpace.sm),

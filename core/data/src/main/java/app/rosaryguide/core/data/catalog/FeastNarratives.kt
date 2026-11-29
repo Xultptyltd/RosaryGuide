@@ -11,7 +11,15 @@ data class FeastRelatedPrayer(
     val english: String,
     val latin: String? = null,
     val note: String? = null,
-)
+) {
+    /** Main text for the prayer language (iOS FeastsView `prayerText`): Latin only when chosen. */
+    fun text(language: app.rosaryguide.core.model.PrayerLanguage): String =
+        if (language == app.rosaryguide.core.model.PrayerLanguage.Latin) latin ?: english else english
+
+    /** Latin shown under the English only in bilingual mode. */
+    fun secondaryLatin(language: app.rosaryguide.core.model.PrayerLanguage): String? =
+        latin?.takeIf { language == app.rosaryguide.core.model.PrayerLanguage.Bilingual && it.isNotEmpty() }
+}
 
 data class FeastNarrative(
     val about: String,
@@ -27,6 +35,13 @@ object FeastRelatedPrayers {
     private val catalogBackedIds: Set<String> = setOf("hail-holy-queen", "fatima", "saint-michael", "memorare", "guardian-angel", "glory-be", "apostles-creed", "our-father")
 
     private val custom: Map<String, FeastRelatedPrayer> = mapOf(
+        // iOS FeastNarratives.angelOfGod (PrayerCatalog.angelOfGod): one paragraph, with Latin.
+        "angel-of-god" to FeastRelatedPrayer(
+            id = "angel-of-god",
+            title = "Angel of God",
+            english = "Angel of God, my guardian dear, to whom God's love commits me here, ever this day be at my side, to light and guard, to rule and guide. Amen.",
+            latin = "Ángele Dei, qui custos es mei, me, tibi commíssum pietáte supérna, illúmina, custódi, rege et gubérna. Amen.",
+        ),
         "angelus" to FeastRelatedPrayer(
             id = "angelus",
             title = "The Angelus",
@@ -442,7 +457,7 @@ Spiritually the feast renews vigilance and trust. Saint Michael especially is in
 Spiritually the day invites gratitude, reverence, and cooperation with our guardian. Asking their help is asking for the grace of guidance, protection from harm, and perseverance on the path to heaven.""",
             history = """Local angel feasts existed for centuries; the memorial on 2 October became universal. Scripture and Tradition affirm angelic guardianship over the faithful.""",
             indulgence = null,
-            relatedPrayerIds = listOf("guardian-angel", "saint-michael"),
+            relatedPrayerIds = listOf("angel-of-god", "saint-michael"),
         ),
         "rosary" to FeastNarrative(
             about = """Our Lady of the Rosary invites the whole Church to the daily beads. We celebrate this memorial because the Rosary is a school of the Gospel: with Mary we contemplate Christ’s life, and through that contemplation we are slowly changed.

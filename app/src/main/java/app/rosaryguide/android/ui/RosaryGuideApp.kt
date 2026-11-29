@@ -131,7 +131,40 @@ fun RosaryGuideApp(
         val flags by viewModel.flags.collectAsStateWithLifecycle()
         val prayedDayKeys by viewModel.sessionStore.completedDayKeys.collectAsStateWithLifecycle()
         val auth by viewModel.auth.state.collectAsStateWithLifecycle()
-        val today = debugLaunch.clockDate ?: LocalDate.now()
+        // iOS DayClock: today moves on at midnight, on time/zone changes and on return to the app.
+        var today by remember(debugLaunch.clockDate) { mutableStateOf(debugLaunch.clockDate ?: LocalDate.now()) }
+        val context0 = LocalContext.current
+        val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+        fun refreshDay() {
+            if (debugLaunch.clockDate == null) today = LocalDate.now()
+        }
+        androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+            val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_START) {
+                    refreshDay()
+                    // iOS reschedules on every return to the foreground (rolling feast window).
+                    viewModel.rescheduleReminders()
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        }
+        androidx.compose.runtime.DisposableEffect(context0) {
+            val receiver = object : android.content.BroadcastReceiver() {
+                override fun onReceive(c: android.content.Context?, intent: android.content.Intent?) = refreshDay()
+            }
+            val filter = android.content.IntentFilter().apply {
+                addAction(android.content.Intent.ACTION_DATE_CHANGED)
+                addAction(android.content.Intent.ACTION_TIMEZONE_CHANGED)
+                addAction(android.content.Intent.ACTION_TIME_CHANGED)
+            }
+            androidx.core.content.ContextCompat.registerReceiver(
+                context0, receiver, filter, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            onDispose { runCatching { context0.unregisterReceiver(receiver) } }
+        }
+        // A new day: refresh reminder copy and the rolling feast-day window (iOS onChange(of: dayClock.today)).
+        androidx.compose.runtime.LaunchedEffect(today) { viewModel.rescheduleReminders() }
         val settings by viewModel.settingsStore.value.collectAsStateWithLifecycle()
         val intentions by viewModel.sessionStore.intentions.collectAsStateWithLifecycle()
         val completed by viewModel.sessionStore.completedSessions.collectAsStateWithLifecycle()
@@ -282,7 +315,8 @@ fun RosaryGuideApp(
                     debugLaunch = debugLaunch,
                     today = today,
                     prayedDayKeys = prayedDayKeys,
-                    hasAskedForNotifications = flags.askedForNotifications || debugLaunch.forceTabs,
+                    // iOS asks only once Home is the front screen: not under the splash or sign-in.
+                    hasAskedForNotifications = flags.askedForNotifications || debugLaunch.forceTabs || showSplash || showSignIn,
                     onAskedForNotifications = viewModel::markAskedForNotifications,
                     onPray = { openPray(it) },
                     onResumePray = { openPray(it, isResume = true) },
@@ -307,6 +341,8 @@ fun RosaryGuideApp(
                     },
                     appearance = settings.appearance,
                     onAppearance = { viewModel.settingsStore.setAppearance(it) },
+                    language = settings.language,
+                    translation = settings.rosaryConfig.translation,
                 )
                 }
             } else if (firstRunSignIn) {
@@ -471,6 +507,8 @@ private fun AppTabs(
     onOpenSettings: () -> Unit = {},
     appearance: AppearancePreference = AppearancePreference.System,
     onAppearance: (AppearancePreference) -> Unit = {},
+    language: app.rosaryguide.core.model.PrayerLanguage = app.rosaryguide.core.model.PrayerLanguage.English,
+    translation: app.rosaryguide.core.model.BibleTranslation = app.rosaryguide.core.model.BibleTranslation.WebCatholic,
 ) {
     val navController = rememberNavController()
     val palette = LocalThemePalette.current
@@ -479,6 +517,9 @@ private fun AppTabs(
     // iOS `session.resumableSession`: resumable and actually begun.
     val resumable = remember(prayerSession) { sessionStore.resumableSession() }
     val resumeCta = resumable?.continueCTATitle()
+    // iOS DayClock.prefersWeekdaySet: shared by Home and Learn, reset when the day rolls over.
+    var prefersWeekday by remember(today) { mutableStateOf(false) }
+    val todaysSet = MysteryCalendar.assignment(today).defaultSet(prefersWeekday)
     val completedTodaySets = remember(completedRosaries, today) {
         MysterySetKind.entries.filter { sessionStore.completedToday(it) }.toSet()
     }
@@ -562,12 +603,16 @@ private fun AppTabs(
                         onPrayDecade = onPrayDecade,
                         resumableCta = resumeCta,
                         resumableSet = resumable?.mysterySet,
+                        prefersWeekday = prefersWeekday,
+                        onPrefersWeekdayChange = { prefersWeekday = it },
                         completedTodaySets = completedTodaySets,
                         openWeekFeastSheet = debugLaunch.openWeekFeastSheet,
                         openMysteryDetailSheet = debugLaunch.openMysteryDetailSheet,
                         debugNonce = debugLaunch.nonce,
                         appearance = appearance,
                         onAppearance = onAppearance,
+                        language = language,
+                        translation = translation,
                     )
                 }
             }
@@ -579,9 +624,9 @@ private fun AppTabs(
                     onMysterySet = { navController.navigate(MysterySetRoute(it.name)) },
                     onRosaryPrayers = { navController.navigate(RosaryPrayersRoute) },
                     onAllPrayers = { navController.navigate(AllPrayersRoute) },
-                    onBeginRosary = { onPray(MysteryCalendar.assignment(today).set) },
-                    onResumeRosary = { onResumePray(resumable?.mysterySet ?: MysteryCalendar.assignment(today).set) },
-                    todaySetTitle = MysteryCalendar.assignment(today).set.titleText.english,
+                    onBeginRosary = { onPray(todaysSet) },
+                    onResumeRosary = { onResumePray(resumable?.mysterySet ?: todaysSet) },
+                    todaySetTitle = todaysSet.titleText.english,
                     resumeCta = resumeCta,
                     startWalkthrough = debugLaunch.openWalkthrough,
                 )
@@ -635,6 +680,7 @@ private fun AppTabs(
                     onOpenScripture = {
                         navController.navigate(FeastScriptureRoute(feast.id, date.toString()))
                     },
+                    language = language,
                 )
             }
             composable<FeastRelatedPrayersRoute> { entry ->
@@ -644,6 +690,7 @@ private fun AppTabs(
                 FeastRelatedPrayersScreen(
                     item = DatedFeast(feast, date),
                     onBack = { navController.popBackStack() },
+                    language = language,
                 )
             }
             composable<FeastPatronagesRoute> { entry ->
@@ -666,7 +713,7 @@ private fun AppTabs(
             }
             composable<HowToPrayRoute> {
                 DetailScaffold(title = "How to pray", onBack = { navController.popBackStack() }) {
-                    HowToPrayScreen()
+                    HowToPrayScreen(language = language)
                 }
             }
             composable<RosaryPrayersRoute> {

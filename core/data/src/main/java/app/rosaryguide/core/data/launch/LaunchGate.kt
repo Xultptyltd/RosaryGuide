@@ -22,6 +22,18 @@ object LaunchGate {
         isSignedIn: Boolean,
         signedInThisLaunch: Boolean = false,
     ): Boolean = didCompleteOnboarding || (isSignedIn && !signedInThisLaunch)
+
+    /**
+     * What the saved "onboarding completed" flag becomes when the account changes
+     * (iOS RosaryGuideApp `.task` and `.onChange(of: auth.userID)`); null = leave it.
+     * A restored session (no tap this launch) skips onboarding; a sign-in tapped on the
+     * onboarding screen finishes there after its tick; losing the account returns to onboarding.
+     */
+    fun onboardingAfterUserChange(previousUserId: String?, userId: String?, interactiveSignIns: Int): Boolean? = when {
+        userId != null -> if (interactiveSignIns == 0) true else null
+        returnsToOnboarding(previousUserId, userId) -> false
+        else -> null
+    }
 }
 
 enum class AppTab(val title: String, val iconAsset: String, val selectedIconAsset: String) {

@@ -44,6 +44,7 @@ fun FeastRelatedPrayersScreen(
     item: DatedFeast,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    language: app.rosaryguide.core.model.PrayerLanguage = app.rosaryguide.core.model.PrayerLanguage.English,
 ) {
     val narrative = FeastNarratives.narrative(item.feast.id)
     val prayers = prayersForDay(item, narrative?.relatedPrayers.orEmpty())
@@ -65,6 +66,7 @@ fun FeastRelatedPrayersScreen(
                     expandedPrayerId = if (expandedPrayerId == prayer.id) null else prayer.id
                 },
                 flush = true,
+                language = language,
             )
             if (index < prayers.lastIndex) {
                 HorizontalDivider(thickness = Hairline.thickness, color = LocalThemePalette.current.hair)

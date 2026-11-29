@@ -148,8 +148,15 @@ fun PrayScreen(
     // Debug screenshot launches open straight onto the finish screen; they never record a Rosary.
     val isDebugFinishLaunch = launch.showCompletion || launch.showSaintMichael
 
+    /**
+     * Replace prompt confirmed, but the new Rosary is still on its first step: the saved
+     * Rosary stays as it is (and resumable) until the new one moves on. Fixed in both apps
+     * (user decision, 30 Nov 2026); iOS replaced it on confirm.
+     */
+    var pendingReplace by remember { mutableStateOf(false) }
+
     fun canTime(): Boolean =
-        didConfigure && !showingCompletion && steps.getOrNull(index)?.isFinis != true && isForeground
+        didConfigure && !confirmReplace && !showingCompletion && steps.getOrNull(index)?.isFinis != true && isForeground
 
     fun playArrival(at: RosaryStep, from: RosaryStep?, viaCompleteDecade: Boolean = false) {
         val arrival = RosaryHaptics.arrival(at, from, viaCompleteDecade, celebrated)
@@ -166,7 +173,29 @@ fun PrayScreen(
         sessionStore.recordCompletedDecadeIfNeeded(decade)
     }
 
-    fun configureFresh() {
+    /** Writes the new Rosary's session (replacing any saved one). */
+    fun startNewSession() {
+        val first = selectedIds.firstOrNull()?.let(::intentionById)
+        sessionStore.start(
+            launch.mysterySet,
+            language,
+            intentionIds = selectedIds,
+            intentionTitles = selectedTitles,
+            intentionCategory = first?.category,
+            intentionSourceId = first?.sourceId,
+            config = config,
+        )
+    }
+
+    /** The new Rosary moved past its first step: now it replaces the saved one. */
+    fun commitPendingReplace() {
+        if (!pendingReplace) return
+        pendingReplace = false
+        startNewSession()
+        timing.attach()
+    }
+
+    fun configureFresh(deferReplace: Boolean = false) {
         config = launch.config
         steps = RosarySequenceBuilder.build(launch.mysterySet, launch.config)
         index = launch.startStep?.coerceIn(0, steps.lastIndex)
@@ -179,22 +208,18 @@ fun PrayScreen(
         selectedIds = listOfNotNull(launch.intentionId?.takeIf { intentionById(it) != null })
         selectedTitles = selectedIds.map { intentionById(it)?.title ?: "" }
         showingIntentionStep = launch.showIntentions
-        val first = selectedIds.firstOrNull()?.let(::intentionById)
-        sessionStore.start(
-            launch.mysterySet,
-            language,
-            intentionIds = selectedIds,
-            intentionTitles = selectedTitles,
-            intentionCategory = first?.category,
-            intentionSourceId = first?.sourceId,
-            config = launch.config,
-        )
-        sessionStore.updateStep(index)
         celebrated = emptySet()
         didRecordCarry = false
         completionQuote = null
         showingCompletion = false
-        timing.reset()
+        if (deferReplace) {
+            pendingReplace = true
+            timing.detach()
+        } else {
+            startNewSession()
+            sessionStore.updateStep(index)
+            timing.reset()
+        }
     }
 
     fun configureResume(session: app.rosaryguide.core.data.session.PrayerSession) {
@@ -230,14 +255,15 @@ fun PrayScreen(
     }
 
     /** iOS `configure()`: set up the Rosary, then the arrival haptic and a timing checkpoint. */
-    fun configure(resume: app.rosaryguide.core.data.session.PrayerSession?) {
-        if (resume != null) configureResume(resume) else configureFresh()
+    fun configure(resume: app.rosaryguide.core.data.session.PrayerSession?, deferReplace: Boolean = false) {
+        if (resume != null) configureResume(resume) else configureFresh(deferReplace)
         steps.getOrNull(index)?.let { playArrival(it, null) }
         timing.stepChange(canTime())
     }
 
     /** iOS `markRosaryCompletedIfNeeded`: timing stops and the Rosary is recorded once. */
     fun markRosaryCompletedIfNeeded() {
+        commitPendingReplace()
         timing.save(continueTiming = false)
         if (!didRecordCarry && selectedIds.isNotEmpty()) {
             selectedIds.forEach { sessionStore.recordCarry(it) }
@@ -353,7 +379,7 @@ fun PrayScreen(
         val rebuilt = RosarySequenceBuilder.build(launch.mysterySet, next)
         val newIndex = RosarySequenceBuilder.remap(index, steps, rebuilt)
         // Replace prompt still open: the session is created later with this config.
-        val ownsSession = !confirmReplace
+        val ownsSession = !confirmReplace && !pendingReplace
         if (ownsSession) recordDecadeIfRemoved(steps.getOrNull(index), rebuilt)
         config = next
         steps = rebuilt
@@ -397,9 +423,10 @@ fun PrayScreen(
         timing.stepChange(canTime())
         timing.persist()
         val clamped = target.coerceIn(0, steps.lastIndex)
+        if (pendingReplace && clamped != index) commitPendingReplace()
         showingIntentionStep = false
         index = clamped
-        if (clamped > 0) sessionStore.updateStep(clamped)
+        if (clamped > 0 && !pendingReplace) sessionStore.updateStep(clamped)
         playArrival(steps[clamped], previous, viaCompleteDecade)
     }
 
@@ -428,6 +455,8 @@ fun PrayScreen(
             config.intentionsStep &&
             index < steps.lastIndex
         ) {
+            // The intention step is past the first step: the new Rosary now replaces the saved one.
+            commitPendingReplace()
             showingIntentionStep = true
             playArrival(current, null)
             return
@@ -496,7 +525,7 @@ fun PrayScreen(
         }
         selectedIds = ids
         selectedTitles = titles
-        sessionStore.updateIntentions(ids, titles, intention.category, intention.sourceId)
+        if (!pendingReplace) sessionStore.updateIntentions(ids, titles, intention.category, intention.sourceId)
         haptics.selection(hapticEnabled)
     }
 
@@ -584,7 +613,7 @@ fun PrayScreen(
                     TextButton(
                         onClick = {
                             confirmReplace = false
-                            configure(null)
+                            configure(null, deferReplace = true)
                         },
                     ) { Text("Replace saved place") }
                 },
@@ -653,7 +682,7 @@ fun PrayScreen(
                                 if (next != language) {
                                     haptics.selection(hapticEnabled)
                                     onLanguageChange(next)
-                                    sessionStore.updateSession { it.copy(language = next) }
+                                    if (!pendingReplace) sessionStore.updateSession { it.copy(language = next) }
                                 }
                             },
                             modifier = Modifier.navigationBarsPadding(),
@@ -717,7 +746,7 @@ fun PrayScreen(
                                 onClear = {
                                     selectedIds = emptyList()
                                     selectedTitles = emptyList()
-                                    sessionStore.updateIntentions(emptyList(), emptyList())
+                                    if (!pendingReplace) sessionStore.updateIntentions(emptyList(), emptyList())
                                 },
                                 onAdd = { _ -> showComposer = true },
                                 // Measured iOS track-to-title gap is 0.0565 of the frame;

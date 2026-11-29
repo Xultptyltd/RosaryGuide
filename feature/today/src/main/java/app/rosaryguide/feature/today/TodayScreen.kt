@@ -1,5 +1,12 @@
 package app.rosaryguide.feature.today
 
+import app.rosaryguide.core.data.catalog.MysteryScripture
+import app.rosaryguide.core.model.BibleTranslation
+import app.rosaryguide.core.model.PrayerLanguage
+import app.rosaryguide.core.model.FeastLine
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.text.withLink
+
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -138,6 +145,16 @@ fun TodayScreen(
     debugNonce: Long = 0L,
     appearance: AppearancePreference = AppearancePreference.System,
     onAppearance: (AppearancePreference) -> Unit = {},
+    /** Prayer language (iOS `settings.language`): mystery titles, fruits and set names follow it. */
+    language: PrayerLanguage = PrayerLanguage.English,
+    /** Bible translation for the mystery sheet's Scripture (iOS `MysteryScripture.display`). */
+    translation: BibleTranslation = BibleTranslation.WebCatholic,
+    /**
+     * On a feast with its own set, the user chose the weekday set (iOS `DayClock.prefersWeekdaySet`).
+     * Shared with Learn; the app resets it when the day changes.
+     */
+    prefersWeekday: Boolean = false,
+    onPrefersWeekdayChange: (Boolean) -> Unit = {},
 ) {
     val palette = LocalThemePalette.current
     val context = LocalContext.current
@@ -147,8 +164,14 @@ fun TodayScreen(
     val upcoming = remember(today) { FeastCatalog.upcoming(today, limit = 8) }
     val featured = upcoming.firstOrNull()
     val rest = if (featured == null) emptyList() else upcoming.drop(1).take(2)
-    var selectedSet by remember { mutableStateOf<MysterySetKind?>(null) }
-    var prefersWeekday by remember { mutableStateOf(false) }
+    // A new day starts on its own default set (iOS HomeView onChange(of: dayClock.today)).
+    var selectedSet by remember(today) { mutableStateOf<MysterySetKind?>(null) }
+    fun chooseFeastSet(feastSet: Boolean) {
+        selectedSet = null
+        onPrefersWeekdayChange(!feastSet)
+    }
+    val feastLine = assignment.feastLine
+    val suggestedSet = assignment.feastSuggestion
     val currentSet = assignment.shownSet(selectedSet, prefersWeekday)
     val todaysSet = assignment.defaultSet(prefersWeekday)
     val isShowingTodayMysteries = currentSet == todaysSet
@@ -201,7 +224,7 @@ fun TodayScreen(
         else -> HomeCopy.prayTheMysteries(currentSet)
     }
     val mysteries = MysteryCatalog.mysteries(currentSet)
-    val railTitle = if (isShowingTodayMysteries) "Today's mysteries" else currentSet.titleText.english
+    val railTitle = if (isShowingTodayMysteries) "Today's mysteries" else currentSet.titleText.primary(language)
 
     BoxWithConstraints(modifier = modifier.fillMaxSize().background(palette.groupedBackground)) {
         val pageWidth = maxWidth
@@ -334,11 +357,56 @@ fun TodayScreen(
                     modifier = Modifier.semantics { contentDescription = "${currentSet.shortName} Mysteries" },
                 )
                 Spacer(Modifier.height(RosarySpace.md))
-                Text(
-                    text = currentSet.themeSummary,
-                    style = RosaryType.body.copy(lineHeight = 21.sp),
-                    color = palette.dim,
-                )
+                // iOS: on a feast (or Advent/Lent Sunday) with its own set, the feast line takes
+                // the subtitle's place while the feast's or the weekday set is showing.
+                val showsFeastLine = feastLine != null && suggestedSet != null &&
+                    (currentSet == suggestedSet || currentSet == assignment.set)
+                if (showsFeastLine && feastLine != null) {
+                    val showingFeastSet = currentSet == suggestedSet
+                    val linkStyle = androidx.compose.ui.text.TextLinkStyles(
+                        androidx.compose.ui.text.SpanStyle(
+                            color = palette.ink,
+                            textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                        ),
+                    )
+                    val text = androidx.compose.ui.text.buildAnnotatedString {
+                        append(feastLine.lead)
+                        if (showingFeastSet) {
+                            append(feastLine.setName)
+                        } else {
+                            withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("feast-set", linkStyle) { chooseFeastSet(true) }) {
+                                append(feastLine.setName)
+                            }
+                        }
+                        append(feastLine.tail)
+                        if (showingFeastSet) {
+                            append(" ")
+                            withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("weekday-set", linkStyle) { chooseFeastSet(false) }) {
+                                append(FeastLine.BACK_TO_TODAY_TITLE)
+                            }
+                        }
+                    }
+                    Text(
+                        text = text,
+                        style = RosaryType.body.copy(lineHeight = 21.sp),
+                        color = palette.dim,
+                        modifier = Modifier.semantics {
+                            contentDescription = feastLine.text
+                            customActions = listOf(
+                                androidx.compose.ui.semantics.CustomAccessibilityAction(
+                                    if (showingFeastSet) "Back to today's ${assignment.set.shortName} Mysteries"
+                                    else "Pray the ${feastLine.setName}",
+                                ) { chooseFeastSet(!showingFeastSet); true },
+                            )
+                        },
+                    )
+                } else {
+                    Text(
+                        text = currentSet.themeSummary,
+                        style = RosaryType.body.copy(lineHeight = 21.sp),
+                        color = palette.dim,
+                    )
+                }
                 Spacer(Modifier.height(RosarySpace.xl))
                 MysterySetPicker(
                     current = currentSet,
@@ -370,6 +438,7 @@ fun TodayScreen(
                 mysteries.forEachIndexed { index, mystery ->
                     MysteryRailCard(
                         mystery = mystery,
+                        language = language,
                         fallbackArt = heroName,
                         width = cardWidth,
                         onClick = {
@@ -507,6 +576,8 @@ fun TodayScreen(
                 set = currentSet,
                 initialIndex = lastMysteryIndex,
                 onIndexChanged = { lastMysteryIndex = it },
+                language = language,
+                translation = translation,
                 onPrayDecade = { decade ->
                     showMysterySheet = false
                     onPrayDecade(currentSet, decade)
@@ -576,6 +647,7 @@ private fun MysterySetPicker(
 @Composable
 private fun MysteryRailCard(
     mystery: Mystery,
+    language: PrayerLanguage,
     fallbackArt: String,
     width: androidx.compose.ui.unit.Dp,
     onClick: () -> Unit,
@@ -595,7 +667,7 @@ private fun MysteryRailCard(
         if (resId != 0) {
             Image(
                 painter = painterResource(resId),
-                contentDescription = mystery.title.english,
+                contentDescription = mystery.title.primary(language),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -603,7 +675,7 @@ private fun MysteryRailCard(
             )
         }
         Column(Modifier.padding(RosarySpace.lg)) {
-            Text(text = mystery.title.english, style = RosaryType.headingCard, color = palette.ink)
+            Text(text = mystery.title.primary(language), style = RosaryType.headingCard, color = palette.ink)
         }
     }
 }
@@ -987,6 +1059,8 @@ private fun MysteryDetailPagerSheet(
     onIndexChanged: (Int) -> Unit,
     onPrayDecade: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    language: PrayerLanguage = PrayerLanguage.English,
+    translation: BibleTranslation = BibleTranslation.WebCatholic,
 ) {
     val palette = LocalThemePalette.current
     val mysteries = MysteryCatalog.mysteries(set)
@@ -1006,7 +1080,7 @@ private fun MysteryDetailPagerSheet(
                 .weight(1f)
                 .fillMaxWidth(),
         ) { page ->
-            MysteryDetailPage(mystery = mysteries[page], contextName = ArtCatalog.heroName(set))
+            MysteryDetailPage(mystery = mysteries[page], contextName = ArtCatalog.heroName(set), language = language, translation = translation)
         }
         Row(
             modifier = Modifier
@@ -1036,7 +1110,12 @@ private fun MysteryDetailPagerSheet(
 }
 
 @Composable
-private fun MysteryDetailPage(mystery: Mystery, contextName: String) {
+private fun MysteryDetailPage(
+    mystery: Mystery,
+    contextName: String,
+    language: PrayerLanguage = PrayerLanguage.English,
+    translation: BibleTranslation = BibleTranslation.WebCatholic,
+) {
     val palette = LocalThemePalette.current
     val context = LocalContext.current
     val resId = mysteryPlateDrawableId(context, mystery.artSlug).takeIf { it != 0 }
@@ -1063,7 +1142,7 @@ private fun MysteryDetailPage(mystery: Mystery, contextName: String) {
         if (resId != 0) {
             Image(
                 painter = painterResource(resId),
-                contentDescription = mystery.title.english,
+                contentDescription = mystery.title.primary(language),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1074,25 +1153,27 @@ private fun MysteryDetailPage(mystery: Mystery, contextName: String) {
         }
         val ordinal = runCatching { OrdinalWord.english(mystery.number) }.getOrDefault(mystery.number.toString())
         Text(
-            "$ordinal mystery · ${mystery.set.titleText.english}",
+            "$ordinal mystery · ${mystery.set.titleText.primary(language)}",
             style = tightCaption,
             color = palette.dim,
         )
         Spacer(Modifier.height(RosarySpace.sm))
-        Text(mystery.title.english, style = tightTitle, color = palette.ink)
+        Text(mystery.title.primary(language), style = tightTitle, color = palette.ink)
         Spacer(Modifier.height(RosarySpace.xl))
-        if (mystery.scriptureExcerpt.english.isNotBlank()) {
+        val excerpt = MysteryScripture.display(mystery, translation, language)
+        if (excerpt.isNotBlank()) {
             Text(
-                mystery.scriptureExcerpt.english,
+                excerpt,
                 style = tightBody,
                 color = palette.ink,
             )
             Spacer(Modifier.height(RosarySpace.sm))
         }
         Text(mystery.scriptureReference, style = tightCaption, color = palette.dim)
-        if (mystery.fruit.english.isNotBlank()) {
+        val fruit = mystery.fruit.primary(language)
+        if (fruit.isNotBlank()) {
             Spacer(Modifier.height(RosarySpace.xl))
-            MysteryFruitLine(fruit = mystery.fruit.english)
+            MysteryFruitLine(fruit = fruit)
         }
     }
 }

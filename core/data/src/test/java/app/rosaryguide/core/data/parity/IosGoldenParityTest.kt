@@ -334,4 +334,47 @@ class IosGoldenParityTest {
         }
         diff.assertEmpty()
     }
+
+    /** Home rail / mystery sheet, Feasts related prayers and How to Pray follow the prayer language. */
+    @Test
+    fun languageDependentText() {
+        val diff = Diff("language-text")
+        val langs = app.rosaryguide.core.model.PrayerLanguage.entries.associateBy { raw(it) }
+        val mysteries = app.rosaryguide.core.data.catalog.MysteryCatalog.all.associateBy { it.id }
+        val translations = BibleTranslation.entries.associateBy { it.rawValue }
+        for (row in golden("language-text.tsv")) {
+            val lang = langs.getValue(row[1])
+            when (row[0]) {
+                "set" -> diff.check(row.joinToString(" ").take(60), row[3], esc(set(row[2]).titleText.primary(lang)))
+                "mystery" -> {
+                    val m = mysteries.getValue(row[2])
+                    diff.check("title ${row[1]} ${row[2]}", row[3], esc(m.title.primary(lang)))
+                    diff.check("fruit ${row[1]} ${row[2]}", row[4], esc(m.fruit.primary(lang)))
+                }
+                "scripture" -> diff.check(
+                    "scripture ${row[1]} ${row[2]} ${row[3]}", row[4],
+                    esc(app.rosaryguide.core.data.catalog.MysteryScripture.display(
+                        mysteries.getValue(row[2]), translations.getValue(row[3]), lang,
+                    )),
+                )
+                "feast-prayer" -> {
+                    val prayer = app.rosaryguide.core.data.catalog.FeastNarratives.narrative(row[2])
+                        ?.relatedPrayers?.firstOrNull { it.id == row[3] }
+                    if (prayer == null) {
+                        diff.check("feast-prayer ${row[2]} ${row[3]}", "present", "missing")
+                    } else {
+                        diff.check("feast-prayer ${row[1]} ${row[2]} ${row[3]}", row[4], esc(prayer.text(lang)))
+                        diff.check("feast-latin ${row[1]} ${row[2]} ${row[3]}", row[5], esc(prayer.secondaryLatin(lang)))
+                    }
+                }
+                "howto-intro" -> diff.check("howto-intro ${row[1]}", row[2],
+                    esc(app.rosaryguide.core.data.catalog.HowToPrayContent.introduction.primary(lang)))
+                "howto-step" -> {
+                    val step = app.rosaryguide.core.data.catalog.HowToPrayContent.steps.first { it.id.toString() == row[2] }
+                    diff.check("howto-step ${row[1]} ${row[2]}", row[3], esc(step.title.primary(lang)))
+                }
+            }
+        }
+        diff.assertEmpty()
+    }
 }

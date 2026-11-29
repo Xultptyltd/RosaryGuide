@@ -25,9 +25,31 @@ class PrayerTiming(
     var pending: Double = 0.0
         private set
 
+    /**
+     * True while a new Rosary has not replaced the saved one yet (replace prompt confirmed,
+     * still on its first step). Time is held in [pending] and the saved session is not touched.
+     */
+    var detached: Boolean = false
+        private set
+
     /** A new Rosary: forget anything held from before. */
     fun reset() {
         pending = 0.0
+    }
+
+    /** A new Rosary that has not replaced the saved one yet: fresh clock, nothing written. */
+    fun detach() {
+        detached = true
+        pending = 0.0
+        clock = ActivePrayerClock()
+    }
+
+    /** The new Rosary's session now exists: hand it the held time and the clock. */
+    fun attach() {
+        if (!detached) return
+        detached = false
+        flushPending()
+        store.updateTimingClock(clock)
     }
 
     /** Resume: carry on the persisted clock (lock, background or a relaunch mid-Rosary). */
@@ -40,7 +62,7 @@ class PrayerTiming(
     fun startIfNeeded(canTime: Boolean) {
         if (clock.isRunning || !canTime) return
         clock = clock.resume(now())
-        store.updateTimingClock(clock)
+        if (!detached) store.updateTimingClock(clock)
     }
 
     /** iOS `saveActivePrayerTime(continueTiming:)`: autosave and backgrounding keep it running. */
@@ -64,17 +86,22 @@ class PrayerTiming(
 
     /** Persists the current anchors on the session. */
     fun persist() {
+        if (detached) return
         store.updateTimingClock(clock)
     }
 
     /** iOS `flushPendingActivePrayerTimeIfNeeded`. */
     fun flushPending() {
-        if (pending <= 0 || store.current == null) return
+        if (detached || pending <= 0 || store.current == null) return
         store.addActivePrayerTime(pending, now())
         pending = 0.0
     }
 
     private fun credit(duration: Double) {
+        if (detached) {
+            pending += duration
+            return
+        }
         if (store.current != null) {
             store.addActivePrayerTime(duration + pending, now())
             pending = 0.0

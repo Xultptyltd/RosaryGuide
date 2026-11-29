@@ -299,6 +299,58 @@ class KeyFlowsInstrumentedTest {
         compose.onNodeWithText(title).assertIsDisplayed()
     }
 
+    /** A saved Sorrowful Rosary at step 7, then the Rosary is opened fresh (Monday = Joyful). */
+    private fun openPrayOverSavedRosary(): app.rosaryguide.core.data.session.PrayerSession {
+        sessionStore.start(app.rosaryguide.core.model.MysterySetKind.Sorrowful)
+        sessionStore.updateStep(7)
+        val saved = sessionStore.current!!
+        launch(
+            "skip_splash" to true,
+            "force_tabs" to true,
+            "open_pray" to true,
+            "clock_date" to CLOCK_DATE,
+        )
+        waitFor("Start a new rosary?")
+        return saved
+    }
+
+    // Replace prompt fixes (user decision, 30 Nov 2026; intentional divergence until iOS ships).
+    @Test
+    fun replacePromptCancelLeavesSavedRosaryUntouched() {
+        val saved = openPrayOverSavedRosary()
+        Thread.sleep(1_500)
+        clickText("Cancel")
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(saved, sessionStore.current)
+    }
+
+    @Test
+    fun replaceThenCloseOnFirstStepKeepsSavedRosary() {
+        val saved = openPrayOverSavedRosary()
+        clickText("Replace saved place")
+        waitUntilAdvanceControl()
+        Thread.sleep(1_500)
+        compose.onAllNodesWithContentDescription("Close").onFirst().performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(saved, sessionStore.current)
+        org.junit.Assert.assertNotNull(sessionStore.resumableSession())
+    }
+
+    @Test
+    fun replaceThenNextReplacesSavedRosary() {
+        openPrayOverSavedRosary()
+        clickText("Replace saved place")
+        waitUntilAdvanceControl()
+        when {
+            showsText("Next") -> clickFirst("Next")
+            showsText("Continue") -> clickFirst("Continue")
+            else -> clickFirst("Amen")
+        }
+        compose.waitUntil(5_000) {
+            sessionStore.current?.mysterySet == app.rosaryguide.core.model.MysterySetKind.Joyful
+        }
+    }
+
     private fun launchTabs() = launch(
         "skip_splash" to true,
         "force_tabs" to true,

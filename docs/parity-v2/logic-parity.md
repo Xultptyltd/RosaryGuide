@@ -71,6 +71,8 @@ Status: **matched** = same result, verified; **fixed** = differed, fixed in this
 | Live settings change while praying rebuilds the steps | PrayView.swift:201 | P:346 | **fixed** |
 | Celebrated decades start empty on resume | PrayView.swift:1860 | P:200 | **fixed** |
 | Replace prompt only when the saved Rosary has actually begun | PrayView.swift:215; SessionStore.swift:153 | P (LaunchedEffect(launch)); S:244 | **fixed** |
+| Replace prompt: the saved Rosary is replaced only once the new one moves past its first step (Next, the intention step, a jump); closing before that keeps it resumable | PrayView.swift:215 (iOS replaces on confirm) | P (`pendingReplace`, `commitPendingReplace`); journey/PrayerTiming.kt (`detach`/`attach`) | **intentional divergence until iOS ships** – fixed in both apps per user, 30 Nov 2026. Tests: ReplacePromptTimingTest, KeyFlowsInstrumentedTest.replaceThen* |
+| Replace prompt: Cancel adds no time to the saved Rosary and leaves its clock paused/running as it was | PrayView.swift:215 (iOS credits the prompt time and pauses) | P (`canTime` false while the prompt is up) | **intentional divergence until iOS ships** – fixed in both apps per user, 30 Nov 2026. Tests: ReplacePromptTimingTest, KeyFlowsInstrumentedTest.replacePromptCancel… |
 | Milestones: dates from records, papal via `pope-` source, categories from the record; awards keep their earliest date | SessionStore.swift:519, :550 | S:498, S:528 | **fixed** |
 | History pruned to 366 days | Services/AccountSyncStore.swift:218 | sync/SyncedProgress.kt:30; S:546 | **fixed** (cutoff matched; pruning now runs on load and after records) |
 | Account sync clears today's "completed" sets when the synced days drop that day | SessionStore.swift:636 | S:614 | **fixed** |
@@ -80,6 +82,14 @@ Status: **matched** = same result, verified; **fixed** = differed, fixed in this
 
 | Rule | iOS | Android | Status |
 |---|---|---|---|
+| Home mystery rail, mystery sheet (set name, title, fruit) follow the prayer language; sheet Scripture follows the Bible translation (WEB keeps the language) | Views/Home/HomeView.swift:1037–1239; Data/MysteryCatalog.swift:168 | feature/today/.../TodayScreen.kt (MysteryRailCard, MysteryDetailPage); catalog/MysteryCatalog.kt (`MysteryScripture.display`) | **fixed** (always English / WEB). Golden: language-text.tsv |
+| Feasts related prayers: Latin text in Latin mode, Latin under the English in Both | Views/Feasts/FeastsView.swift:1028, :1054 | feature/feasts/.../FeastDetailScreen.kt (FeastPrayerCard), FeastSecondaryScreens.kt; catalog/FeastNarratives.kt (`text`, `secondaryLatin`) | **fixed** (detail never showed Latin). Golden |
+| Guardian Angels related prayer: "Angel of God", one paragraph, with Latin | Data/FeastNarratives.swift:178, :569 | catalog/FeastNarratives.kt (`angel-of-god`) | **fixed** (showed the Guardian Angel Prayer without Latin; found by the golden) |
+| How to Pray introduction and step titles follow the prayer language | Views/HowToPray/HowToPrayView.swift:322, :403 | feature/learn/.../HowToPrayScreen.kt | **fixed**. Golden |
+| Feast line on Home ("… Many pray the X Mysteries …" with "Back to today") switches between the feast's and the weekday set | HomeView.swift:857–924 | TodayScreen.kt (feast line) | **fixed** (missing; Android could not go back to the weekday set except via the picker). New on screen: replaces the theme line on those days |
+| Weekday-set choice is shared by Home and Learn and resets at the new day; a new day also clears a manual set choice | Services/MysteryCalendar.swift:9 (DayClock); HomeView.swift:194; PrayHubView.swift:23 | RosaryGuideApp.kt (`prefersWeekday`, `todaysSet`); TodayScreen.kt | **fixed** (Learn used the weekday set even on feasts) |
+| Today's date moves on at midnight, time/zone changes and return to the app; reminders are rescheduled then | MysteryCalendar.swift:9; App/RosaryGuideApp.swift (scenePhase, dayClock.today) | RosaryGuideApp.kt (ON_START, DATE/TIME/TIMEZONE broadcasts) | **fixed** (date was fixed at first composition; no foreground reschedule) |
+| Home intention picker on the Pray button | HomeView.swift:24–75, 447–462 | – | matched: on iOS the sheet is never opened (`showIntentionSheet` is never set) and the auto-pinned intention is not passed, so Home always starts a Rosary with no intention, as Android does |
 | Today CTA: Continue only for the shown set, else "Pray again" if that set was finished today, else today's/set title | Views/Home/HomeView.swift:457–480 | feature/today/.../TodayScreen.kt:196 | **fixed** (Continue showed for any set; "Pray again" used any prayed day) |
 | Learn resume opens the saved Rosary's set | Views/Pray/PrayHubView.swift:354 | app/.../RosaryGuideApp.kt (onResumeRosary) | **fixed** |
 | "Pray this decade" opens at that decade without discarding a saved Rosary | `.fresh(set, startingDecade:)` | PrayLaunch.startingDecade | **fixed** |
@@ -88,6 +98,10 @@ Status: **matched** = same result, verified; **fixed** = differed, fixed in this
 | Intention "last prayed" relative / exact text | Views/Offer/OfferView.swift:1838, :1896 | session/OfferIntention.kt:104 | **fixed** |
 | Holy Father card hidden when added: same `pope-<month>` id, or an untagged intention with the same title (case/diacritics ignored) | Services/IntentionSuggestions.swift:28 | journey/PopeIntentionCatalog.kt (PapalIntention) | **fixed** (title rule was missing) |
 | Pope intentions data | Data/PopeIntentions.json | core/data/src/main/resources/pope_intentions.json | matched (identical file) |
+| Launch gate: tabs when onboarding is done, or signed in before this launch | App/RosaryGuideApp.swift (LaunchGate) | data/launch/LaunchGate.kt | matched |
+| A restored session marks onboarding done; losing the account (sign-out, expiry) returns to onboarding | App/RosaryGuideApp.swift (`.task`, `onChange(of: auth.userID)`) | LaunchGate.onboardingAfterUserChange; app/.../AppViewModel.kt (init) | **fixed** (only explicit sign-out did; deletion keeps its "Account deleted" step) |
+| Notification prompt only once Home is the front screen (not under splash or sign-in), 1 s after arrival | App/RosaryGuideApp.swift (isHomeVisibleForNotificationPrompt) | RosaryGuideApp.kt (`hasAskedForNotifications` gate) | **fixed** (could fire under the splash) |
+| Onboarding pages, Continue/Begin, guest and Google paths | App/OnboardingView.swift | feature/onboarding | matched (screens approved earlier) |
 | Review prompt: from the 3rd Rosary, once per version, 2 s after the finish screen settles | Services/AppStoreReview.swift:23 | notify/ReviewPromptGate.kt:7 | matched |
 | …never over Saint Michael | PrayView.swift:1345 | P (CompletionScreen onReadyForReview) | **fixed** |
 | Settings defaults (reminders on at 9:00, English, system look, blue icon) | SettingsStore.swift:167 | prefs/SettingsStore.kt:15 | matched |
@@ -95,16 +109,14 @@ Status: **matched** = same result, verified; **fixed** = differed, fixed in this
 
 ## Open
 
-1. **Language-dependent titles on Home/Feasts.** Not re-audited in this pass.
-2. **Text size.** iOS stores `textSize` but has no setting for it; Android only carries it through sync.
-3. **Diagnostics/analytics** (`DiagnosticsStore`). Not ported.
-4. **Onboarding / LaunchGate.** Not re-audited in this pass; covered visually earlier.
-5. **Home intention chooser** (`explicitLaunchIntentionId` on the Today CTA). Not verified on Android.
-6. **Feast-day intention suggestions** (`IntentionSuggestions.forDay` feast seeds). iOS computes them but shows only the papal one, so nothing was ported.
+1. **Text size.** iOS stores `textSize` but has no setting for it; Android only carries it through sync.
+2. **Diagnostics/analytics** (`DiagnosticsStore`). Not ported (owner deciding).
+3. **Feast-day intention suggestions** (`IntentionSuggestions.forDay` feast seeds). iOS computes them but shows only the papal one, so nothing was ported.
+4. **Home mystery rail card** shows only the title on Android; iOS also shows the eyebrow, summary and "Fruit · …". Visual difference on an approved screen; the text that is shown follows the language.
 
-## Suspected iOS bugs (matched on Android, listed for the owner)
+## Suspected iOS bugs
 
-* The replace alert says the old Rosary is replaced "once you move past the first step", but it is replaced
-  as soon as you confirm.
-* Cancelling the replace alert credits the seconds the alert was open to the old saved Rosary and pauses its clock.
+* Fixed in both apps (user, 30 Nov 2026), see the replace prompt rows above: the alert replaced the saved Rosary on
+  confirm, and Cancel credited the alert's seconds to it and paused its clock.
+* iOS Home has an unreachable intention sheet (`showIntentionSheet` is never set) – dead code.
 * `RosaryConfig.intentionsStep` is ignored by the sequence builder (looks intentional: the intention step is a sheet).

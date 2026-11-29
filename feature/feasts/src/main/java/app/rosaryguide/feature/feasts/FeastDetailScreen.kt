@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.feasts
 
+import app.rosaryguide.core.model.PrayerLanguage
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -77,6 +79,8 @@ fun FeastDetailScreen(
     onOpenScripture: () -> Unit = {},
     includeChrome: Boolean = true,
     locale: Locale = Locale.getDefault(),
+    /** Prayer language (iOS `settings.language`) for the related prayers. */
+    language: PrayerLanguage = PrayerLanguage.English,
 ) {
     val palette = LocalThemePalette.current
     val feast = item.feast
@@ -209,6 +213,7 @@ fun FeastDetailScreen(
                         onToggle = {
                             expandedPrayerId = if (expandedPrayerId == prayer.id) null else prayer.id
                         },
+                        language = language,
                     )
                     Spacer(Modifier.height(RosarySpace.md))
                 }
@@ -390,7 +395,7 @@ internal fun FeastPrayerCard(
     expanded: Boolean,
     onToggle: () -> Unit,
     flush: Boolean = false,
-    showLatin: Boolean = false,
+    language: PrayerLanguage = PrayerLanguage.English,
 ) {
     val palette = LocalThemePalette.current
     val reduceMotion = LocalReduceMotion.current
@@ -436,9 +441,9 @@ internal fun FeastPrayerCard(
             exit = if (reduceMotion) fadeOut() else shrinkVertically() + fadeOut(),
         ) {
             Column(Modifier.padding(start = if (flush) 0.dp else 18.dp, end = if (flush) 0.dp else 18.dp, bottom = 18.dp)) {
-                Text(prayer.english, style = RosaryType.bodySmallFeastPrayer, color = palette.dim)
-                if (showLatin) {
-                    prayer.latin?.takeIf { it.isNotBlank() }?.let { latin ->
+                Text(prayer.text(language), style = RosaryType.bodySmallFeastPrayer, color = palette.dim)
+                run {
+                    prayer.secondaryLatin(language)?.let { latin ->
                         Spacer(Modifier.height(RosarySpace.md))
                         Text(
                             latin,
@@ -488,7 +493,7 @@ internal fun prayersForDay(item: DatedFeast, related: List<FeastRelatedPrayer>):
     return when {
         feast.isMarian -> listOfNotNull(of("hail-holy-queen"))
         feast.id == "michael" -> listOfNotNull(of("saint-michael"))
-        feast.id == "guardian-angels" -> listOfNotNull(of("guardian-angel"))
+        feast.id == "guardian-angels" -> listOfNotNull(app.rosaryguide.core.data.catalog.FeastRelatedPrayers.byId("angel-of-god"))
         else -> listOfNotNull(of("our-father"))
     }
 }

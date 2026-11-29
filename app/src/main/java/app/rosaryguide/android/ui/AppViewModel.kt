@@ -22,6 +22,8 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -41,6 +43,26 @@ class AppViewModel @Inject constructor(
         SharingStarted.WhileSubscribed(5_000),
         SessionFlags(),
     )
+
+    /** While "Account deleted" is showing; its own Done returns to onboarding. */
+    private var deletingAccount = false
+
+    init {
+        // iOS: a restored session skips onboarding; losing the account (sign-out, expiry)
+        // returns to it. See LaunchGate.onboardingAfterUserChange.
+        viewModelScope.launch {
+            var previous: String? = null
+            auth.state.map { it.userId }.distinctUntilChanged().collect { userId ->
+                val next = app.rosaryguide.core.data.launch.LaunchGate.onboardingAfterUserChange(
+                    previousUserId = previous,
+                    userId = userId,
+                    interactiveSignIns = auth.interactiveSignIns,
+                )
+                previous = userId
+                if (next == true || (next == false && !deletingAccount)) preferences.setOnboardingCompleted(next)
+            }
+        }
+    }
 
     fun completeOnboarding() {
         viewModelScope.launch { preferences.setOnboardingCompleted(true) }
@@ -64,6 +86,7 @@ class AppViewModel @Inject constructor(
     }
 
     fun deleteAccount(onResult: (DeleteAccountResult) -> Unit) {
+        deletingAccount = true
         viewModelScope.launch {
             val result = when (val outcome = accountDeletion.run()) {
                 AccountDeletion.Outcome.Deleted -> DeleteAccountResult.Deleted
@@ -73,6 +96,8 @@ class AppViewModel @Inject constructor(
             if (result == DeleteAccountResult.Deleted) {
                 preferences.setAuth("none", null)
                 reminderScheduler.reschedule(settingsStore.current)
+            } else {
+                deletingAccount = false
             }
             onResult(result)
         }
@@ -80,6 +105,7 @@ class AppViewModel @Inject constructor(
 
     /** After "Account deleted": back to onboarding, like sign-out. */
     fun finishAccountDeletion() {
+        deletingAccount = false
         viewModelScope.launch { preferences.setOnboardingCompleted(false) }
     }
 
@@ -115,7 +141,7 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    fun scheduleFeastReminder(item: DatedFeast, zone: ZoneId = ZoneId.of("Australia/Perth")) {
+    fun scheduleFeastReminder(item: DatedFeast, zone: ZoneId = ZoneId.systemDefault()) {
         reminderScheduler.scheduleRemindMe(item.feast, item.date, settingsStore.current, zone)
     }
 

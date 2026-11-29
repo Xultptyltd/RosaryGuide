@@ -102,4 +102,21 @@ class LogicEdgeCaseTest {
             PapalIntention.isAdded(pope, listOf(intention("For the proper use of wealth", "pope-2026-10"))))
         assertFalse(PapalIntention.isAdded(pope, emptyList()))
     }
+
+    @Test fun onboardingFollowsAccountChangesLikeIos() {
+        val gate = app.rosaryguide.core.data.launch.LaunchGate
+        assertEquals("restored session skips onboarding", true, gate.onboardingAfterUserChange(null, "u1", interactiveSignIns = 0))
+        assertEquals("onboarding sign-in finishes on its own screen", null, gate.onboardingAfterUserChange(null, "u1", interactiveSignIns = 1))
+        assertEquals("sign-out or expiry returns to onboarding", false, gate.onboardingAfterUserChange("u1", null, interactiveSignIns = 1))
+        assertEquals("guest stays put", null, gate.onboardingAfterUserChange(null, null, interactiveSignIns = 0))
+    }
+
+    @Test fun feastPrayerTextFollowsLanguage() {
+        val p = app.rosaryguide.core.data.catalog.FeastNarratives.narrative("guardian-angels")!!.relatedPrayers.first()
+        assertEquals("angel-of-god", p.id)
+        assertEquals(p.english, p.text(app.rosaryguide.core.model.PrayerLanguage.English))
+        assertEquals(p.latin, p.text(app.rosaryguide.core.model.PrayerLanguage.Latin))
+        assertEquals(p.latin, p.secondaryLatin(app.rosaryguide.core.model.PrayerLanguage.Bilingual))
+        assertEquals(null, p.secondaryLatin(app.rosaryguide.core.model.PrayerLanguage.English))
+    }
 }
