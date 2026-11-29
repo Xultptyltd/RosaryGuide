@@ -1,4 +1,4 @@
-# Visual parity status (23 Nov 2026, Feasts approved)
+# Visual parity status (30 Nov 2026, v3 device recapture; no promotions)
 
 Reference: `/workspace/ios-parity-refs-v2/` (iPhone 17 Pro Max, 3×, 1320×2868 px = 440×956 pt, Dynamic Type Large, status bar 9:41, captured 17 Nov 2026 Australia/Perth).
 Android captures for onboarding/Today: Pixel 7 AVD `RosaryGuide_Pixel7` on the Mac (1080×2400, 2.625×, ≈411.4×914.3 dp), `en-AU`, `clock_date=2026-11-17`, demo-mode clock 9:41. Light onboarding is captured with **demo mode off** so a hidden status bar stays hidden.
@@ -7,6 +7,11 @@ The harness was validated against the approved Mac captures: today-light title 0
 pt and dp are 1:1 at mdpi. iOS PNG measurements are pixels ÷ 3. A screen is marked `matched` only when the measured frame fractions agree within about 2%.
 
 Onboarding/launch, Today, the **Pray flow** group, the **Learn** group (including walkthrough 1–5), the **Profile/Settings** group, and the **Feasts** group are **user-approved**. Today, Learn, and `rosary-settings-sheet` were re-approved 23 Nov 2026, 11:29 Australia/Perth with the official `SectionBand` separators; the Profile/Settings screens were approved at the same time. The Feasts group (hub, feast detail, related prayers, patronages, scripture, and `feasts-empty`) was approved 23 Nov 2026, 12:07 Australia/Perth. Status stays `close` until a Mac Pixel 7 emulator recapture; do not treat approval as `matched`. Specs: `docs/parity-v2/profile-settings.md`, `docs/parity-v2/feasts.md`. The already-approved Today `week-feast-sheet` was not recaptured with the Feasts rewrite.
+
+**v3 device recapture (30 Nov 2026, `ea8c5b0`, box AVD `rosaryguide_m0`, 1080×2400 at 420 dpi):** all approved groups were recaptured in light and dark and measured against iOS. **Nothing was promoted.** No screen met landmarks within 2%, pitch within 0.5 sp and gaps within 1 dp together.
+- **Device-only problems:** the shell's top inset is applied twice (Learn, Profile and Feasts content −24.4 dp; feast nav and hero +51.8 dp); the Today tab shows as selected on pushed routes; the tab bar overlaps the walkthrough's Continue button; the Learn intro title runs under its icon chip.
+- **Existing `matched` rows:** onboarding-1 to 3, sign-in and mystery-detail-sheet fail the pitch and gap checks (onboarding title pitch Δ −7.0 dp; sheet body pitch Δ −2.5 dp). They are left as they are, pending the user's decision.
+- **Firebase:** no regressions. See `docs/parity-v2/v3-device-recapture.md`.
 
 `intention-icon-picker` is **not** in the live iOS editor. It stays removed.
 
