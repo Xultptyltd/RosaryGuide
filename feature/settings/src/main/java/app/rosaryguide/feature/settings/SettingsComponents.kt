@@ -236,11 +236,7 @@ fun SettingsNavigationRow(
                     Icon(icon, contentDescription = null, tint = color, modifier = Modifier.padding(end = RosarySpace.md))
                 }
                 Text(title, style = RosaryType.bodyPray, color = color, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = palette.dim,
-                )
+                app.rosaryguide.core.designsystem.component.GuideRowChevron(color = palette.textSecondary)
             }
             Text(value, style = RosaryType.bodyPray, color = palette.dim, modifier = Modifier.padding(top = RosarySpace.xs), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -288,12 +284,8 @@ fun SettingsNavigationRow(
                     modifier = Modifier.size(12.dp),
                 )
             } else if (showChevron) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = palette.textSecondary,
-                    modifier = Modifier.size(12.dp),
-                )
+                // iOS chevron.right at 12 pt regular (5.5 × 9.5 pt glyph).
+                app.rosaryguide.core.designsystem.component.GuideRowChevron(color = palette.textSecondary)
             }
         }
     }
@@ -381,8 +373,16 @@ fun SettingsFootnote(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun SettingsDivider() {
     val palette = LocalThemePalette.current
-    HorizontalDivider(color = palette.hair, thickness = Hairline.thickness)
+    // iOS SettingsDivider: separator × 0.72 at 1/3 pt. Sampled from the refs it renders
+    // #EEEEEF on white and #1E1E20 on black; palette.hair at full strength was darker.
+    HorizontalDivider(
+        color = if (palette.isDark) SettingsDividerDark else SettingsDividerLight,
+        thickness = Hairline.thickness,
+    )
 }
+
+private val SettingsDividerLight = androidx.compose.ui.graphics.Color(0xFFEEEEEF)
+private val SettingsDividerDark = androidx.compose.ui.graphics.Color(0xFF1E1E20)
 
 
 @Composable

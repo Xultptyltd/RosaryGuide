@@ -8,6 +8,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -196,6 +197,7 @@ fun GuideScreenHeader(
 }
 
 @Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 fun GuideMarqueeText(
     text: String,
     modifier: Modifier = Modifier,
@@ -215,24 +217,14 @@ fun GuideMarqueeText(
         )
         return
     }
-    val transition = rememberInfiniteTransition(label = "marquee")
-    val offset by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 8000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "marquee-offset",
+    // iOS MarqueeText scrolls only when the label overflows; a label that fits stays still
+    // and centred (a constant scroll clipped "Opening prayers" to "g prayers").
+    Text(
+        text = text,
+        style = style,
+        color = palette.ink,
+        maxLines = 1,
+        softWrap = false,
+        modifier = modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1200),
     )
-    Box(modifier = modifier.clipToBounds()) {
-        Text(
-            text = text,
-            style = style,
-            color = palette.ink,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier.offset { IntOffset((-offset * 200f).roundToInt(), 0) },
-        )
-    }
 }

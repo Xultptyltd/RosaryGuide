@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -115,30 +116,21 @@ fun GuideTopAppBar(
         modifier = modifier,
         navigationIcon = {
             if (onBack != null) {
+                if (milkyBack && !closeInsteadOfBack) {
+                    // iOS native NavigationStack back (every guideDetailChrome page): 44 pt disc
+                    // at x = 20 pt. The bar's navigation slot already insets 4 dp.
+                    GuideNavBackButton(
+                        onClick = onBack,
+                        onWash = !milkyOnPlain && containerColor == Color.Transparent,
+                        modifier = Modifier.padding(start = NavBackLeading - 4.dp),
+                    )
+                } else {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier.heightIn(min = RosarySpace.minHitTarget),
                 ) {
                     val label = if (closeInsteadOfBack) "Close" else "Back"
-                    if (milkyBack && !closeInsteadOfBack) {
-                        GuideMilkyCircleChip(milkyOnPlain = milkyOnPlain) {
-                            if (chevronBack) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_chevron_backward),
-                                    contentDescription = label,
-                                    tint = palette.ink,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = label,
-                                    tint = palette.ink,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-                    } else if (chevronBack && !closeInsteadOfBack) {
+                    if (chevronBack && !closeInsteadOfBack) {
                         Icon(
                             painter = painterResource(R.drawable.ic_chevron_backward),
                             contentDescription = label,
@@ -152,6 +144,7 @@ fun GuideTopAppBar(
                             tint = palette.ink,
                         )
                     }
+                }
                 }
             }
         },

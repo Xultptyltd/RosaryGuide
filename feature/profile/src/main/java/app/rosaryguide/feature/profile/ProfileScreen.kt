@@ -1,4 +1,6 @@
 package app.rosaryguide.feature.profile
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.foundation.ScrollState
 
 import androidx.compose.foundation.Image
@@ -126,17 +128,22 @@ fun ProfileScreen(
         }
     }
 
-    var destination by remember {
-        mutableStateOf(
+    // iOS NavigationStack: Profile root plus pushed pages; back (chevron or system) pops one.
+    val stack = remember {
+        mutableStateListOf<ProfileDestination>().apply {
             when {
-                launch.openAllIntentions -> ProfileDestination.AllIntentions
-                launch.openArchived -> ProfileDestination.Archived
-                launch.openJourney -> ProfileDestination.Journey
-                launch.openPapal -> ProfileDestination.Papal
-                else -> ProfileDestination.Root
-            },
-        )
+                launch.openAllIntentions -> add(ProfileDestination.AllIntentions)
+                launch.openArchived -> add(ProfileDestination.Archived)
+                launch.openJourney -> add(ProfileDestination.Journey)
+                launch.openPapal -> add(ProfileDestination.Papal)
+                else -> Unit
+            }
+        }
     }
+    val destination = stack.lastOrNull() ?: ProfileDestination.Root
+    fun push(next: ProfileDestination) { stack.add(next) }
+    fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
+    BackHandler(enabled = stack.isNotEmpty()) { pop() }
     var editing by remember { mutableStateOf<OfferIntention?>(null) }
     var showEditor by remember { mutableStateOf(launch.openEditor) }
     var detail by remember { mutableStateOf<OfferIntention?>(null) }
@@ -167,13 +174,13 @@ fun ProfileScreen(
             pope = pope,
             isSignedIn = isSignedIn,
             onOpenSettings = onOpenSettings,
-            onOpenPapal = { destination = ProfileDestination.Papal },
-            onOpenRhythm = { journeyHistoryTab = false; destination = ProfileDestination.Journey },
-            onOpenJourney = { journeyHistoryTab = false; destination = ProfileDestination.Journey },
+            onOpenPapal = { push(ProfileDestination.Papal) },
+            onOpenRhythm = { journeyHistoryTab = false; push(ProfileDestination.Journey) },
+            onOpenJourney = { journeyHistoryTab = false; push(ProfileDestination.Journey) },
             onAdd = { editing = null; showEditor = true },
-            onOpenAll = { destination = ProfileDestination.AllIntentions },
-            onOpenArchived = { destination = ProfileDestination.Archived },
-            onOpenDetail = { detail = it; destination = ProfileDestination.Detail },
+            onOpenAll = { push(ProfileDestination.AllIntentions) },
+            onOpenArchived = { push(ProfileDestination.Archived) },
+            onOpenDetail = { detail = it; push(ProfileDestination.Detail) },
             onEdit = { editing = it; showEditor = true },
             onPin = { sessionStore.setPinned(it.id, !it.isPinned) },
             onDelete = { sessionStore.removeIntention(it.id) },
@@ -193,10 +200,10 @@ fun ProfileScreen(
             intentions = active,
             archivedCount = archived.size,
             hidden = hidden,
-            onBack = { destination = ProfileDestination.Root },
+            onBack = { pop() },
             onAdd = { editing = null; showEditor = true },
-            onOpenArchived = { destination = ProfileDestination.Archived },
-            onOpenDetail = { detail = it; destination = ProfileDestination.Detail },
+            onOpenArchived = { push(ProfileDestination.Archived) },
+            onOpenDetail = { detail = it; push(ProfileDestination.Detail) },
             onEdit = { editing = it; showEditor = true },
             onPin = { sessionStore.setPinned(it.id, !it.isPinned) },
             onDelete = { sessionStore.removeIntention(it.id) },
@@ -207,34 +214,34 @@ fun ProfileScreen(
         ProfileDestination.Editor -> Unit
         ProfileDestination.Detail -> {
             val item = detail
-            if (item == null) destination = ProfileDestination.Root
+            if (item == null) pop()
             else IntentionDetailScreen(
                 intention = item,
                 hidden = hidden,
-                onBack = { destination = ProfileDestination.Root },
+                onBack = { pop() },
                 onEdit = { editing = item; showEditor = true },
                 onPray = { onPrayWith(item) },
                 onPin = { sessionStore.setPinned(item.id, !item.isPinned); detail = item.copy(isPinned = !item.isPinned) },
-                onArchive = { sessionStore.archiveIntention(item.id); destination = ProfileDestination.Root },
-                onDelete = { sessionStore.removeIntention(item.id); destination = ProfileDestination.Root },
+                onArchive = { sessionStore.archiveIntention(item.id); pop() },
+                onDelete = { sessionStore.removeIntention(item.id); pop() },
                 modifier = modifier,
             )
         }
         ProfileDestination.Archived -> ArchivedIntentionsScreen(
             intentions = archived,
             hidden = hidden,
-            onBack = { destination = ProfileDestination.AllIntentions },
+            onBack = { pop() },
             onRestore = { sessionStore.unarchiveIntention(it.id) },
             onDelete = { sessionStore.removeIntention(it.id) },
             modifier = modifier,
         )
         ProfileDestination.Papal -> {
             val item = pope
-            if (item == null) destination = ProfileDestination.Root
+            if (item == null) pop()
             else PapalIntentionScreen(
                 pope = item,
                 alreadyAdded = app.rosaryguide.core.data.journey.PapalIntention.isAdded(item, active),
-                onBack = { destination = ProfileDestination.Root },
+                onBack = { pop() },
                 onAdd = {
                     sessionStore.addIntention(
                         title = item.title,
@@ -256,7 +263,7 @@ fun ProfileScreen(
             firstWeekday = firstWeekday,
             startOnHistory = journeyHistoryTab,
             initialDay = historyDay,
-            onBack = { destination = ProfileDestination.Root; historyDay = null },
+            onBack = { pop(); historyDay = null },
             modifier = modifier,
         )
     }
@@ -569,9 +576,9 @@ private fun ProfileLargeTitle(onOpenSettings: () -> Unit) {
                 end = RosarySpace.gutter,
                 // 60 dp below the status strip (iOS title top ≈ 119 pt with a 59 pt inset).
                 top = 60.dp,
-                // Title-to-card gap: 8 dp under the text box lands the rhythm card
-                // near iOS 194.7 pt (32 dp overshot to 222).
-                bottom = 8.dp,
+                // Title-to-card gap under a fixed 54 dp text box (device and Robolectric
+                // trim the box differently): lands the first card text at iOS 217.7 pt.
+                bottom = 28.dp,
             ),
     ) {
         Text(
@@ -580,6 +587,7 @@ private fun ProfileLargeTitle(onOpenSettings: () -> Unit) {
             color = palette.ink,
             modifier = Modifier
                 .align(Alignment.CenterStart)
+                .height(54.dp)
                 .guideHeading(),
         )
         ProfileGearChip(

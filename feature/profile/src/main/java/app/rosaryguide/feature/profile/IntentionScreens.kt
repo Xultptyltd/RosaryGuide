@@ -15,6 +15,8 @@ import androidx.compose.material3.Icon
 import app.rosaryguide.core.designsystem.component.GuideDialogButton
 import app.rosaryguide.core.designsystem.component.SectionBand
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -473,31 +475,29 @@ fun IntentionDetailScreen(
                 color = if (hides) palette.dim else palette.ink,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
-            Spacer(Modifier.height(RosarySpace.md))
+            // iOS: header padding(.bottom, md) plus the stack's md spacing.
+            Spacer(Modifier.height(RosarySpace.md + RosarySpace.md))
             val shape = RoundedCornerShape(RosarySpace.containerRadius)
+            // iOS statsCard: HStack(spacing 0) { stat | Divider().opacity(0.4) | stat }
+            // .frame(minHeight: 80) on guideSurface (fill + 1 dp stroke).
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(shape)
                     .background(palette.surface)
+                    .border(1.dp, palette.cardSurfaceStroke, shape)
                     .heightIn(min = 80.dp)
-                    .padding(vertical = RosarySpace.md),
+                    .height(androidx.compose.foundation.layout.IntrinsicSize.Min),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${intention.timesCarried}", style = RosaryType.bodyPray, color = palette.ink)
-                    Text(prayedLabel, style = RosaryType.captionPray, color = palette.dim)
-                }
+                DetailStat("${intention.timesCarried}", prayedLabel, Modifier.weight(1f))
                 Box(
                     Modifier
                         .width(Hairline.thickness)
-                        .height(40.dp)
-                        .background(palette.hair),
+                        .fillMaxHeight()
+                        .background(palette.hair.copy(alpha = palette.hair.alpha * 0.4f)),
                 )
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(lastPrayed, style = RosaryType.bodyPray, color = palette.ink)
-                    Text("Last prayed", style = RosaryType.captionPray, color = palette.dim)
-                }
+                DetailStat(lastPrayed, "Last prayed", Modifier.weight(1f))
             }
             if (!intention.isPapal || note.isNotBlank()) {
                 Spacer(Modifier.height(RosarySpace.md))
@@ -510,6 +510,7 @@ fun IntentionDetailScreen(
                             .fillMaxWidth()
                             .clip(shape)
                             .background(palette.surface)
+                            .border(1.dp, palette.cardSurfaceStroke, shape)
                             .padding(20.dp),
                     )
                 } else {
@@ -518,6 +519,7 @@ fun IntentionDetailScreen(
                             .fillMaxWidth()
                             .clip(shape)
                             .background(palette.surface)
+                            .border(1.dp, palette.cardSurfaceStroke, shape)
                             .clickable(onClick = onEdit)
                             .padding(20.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -567,6 +569,24 @@ fun IntentionDetailScreen(
             dismissButton = {
                 GuideDialogButton(text = "Cancel", onClick = { confirmDelete = false })
             },
+        )
+    }
+}
+
+@Composable
+private fun DetailStat(value: String, label: String, modifier: Modifier = Modifier) {
+    val palette = LocalThemePalette.current
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(RosarySpace.xs),
+    ) {
+        Text(value, style = RosaryType.bodyPray.copy(fontWeight = FontWeight.SemiBold), color = palette.ink)
+        Text(
+            label,
+            style = RosaryType.captionPray,
+            color = palette.dim,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }
 }

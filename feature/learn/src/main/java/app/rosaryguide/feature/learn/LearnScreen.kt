@@ -86,6 +86,8 @@ fun LearnScreen(
     todaySetTitle: String = "Joyful Mysteries",
     resumeCta: String? = null,
     startWalkthrough: Boolean = false,
+    /** When set, the walkthrough is presented by the caller as a full-screen cover (iOS `fullScreenCover`). */
+    onOpenWalkthrough: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     initialQuery: String = "",
     initialExpandedArticleId: String? = null,
@@ -155,7 +157,7 @@ fun LearnScreen(
                         Spacer(Modifier.height(RosarySpace.lg))
                     }
                 } else {
-                    IntroCard(onWalkthrough = { showWalkthrough = true })
+                    IntroCard(onWalkthrough = { if (onOpenWalkthrough != null) onOpenWalkthrough() else showWalkthrough = true })
                     SectionBand()
                     GuideSectionLabel(text = LearnCopy.THE_MYSTERIES, strong = true, style = RosaryType.bodyPray)
                     sets.forEach { MysteryTile(it, onClick = { onMysterySet(it) }) }
@@ -175,7 +177,7 @@ fun LearnScreen(
                 }
             }
         }
-        if (showWalkthrough) {
+        if (showWalkthrough && onOpenWalkthrough == null) {
             RosaryWalkthroughScreen(
                 onClose = { showWalkthrough = false },
                 onBegin = {
@@ -208,6 +210,8 @@ private fun IntroCard(onWalkthrough: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             if (!ax) {
+                // iOS HStack(alignment: .top, spacing: Space.md).
+                Spacer(Modifier.width(RosarySpace.md))
                 Box(
                     modifier = Modifier
                         .size(56.dp)
@@ -414,6 +418,9 @@ private val rosaryPrayerIds = setOf(
 
 
 
+/** Device height of the trimmed 44 sp large-title text box. */
+private val LargeTitleTextHeight = 54.dp
+
 @Composable
 private fun LearnLargeTitle() {
     val palette = LocalThemePalette.current
@@ -430,9 +437,12 @@ private fun LearnLargeTitle() {
             .fillMaxWidth()
             .statusBarsPadding()
             .padding(horizontal = RosarySpace.gutter)
-            .padding(top = 56.dp, bottom = 8.dp),
+            // Fixed text box: device font metrics and Robolectric differ in the trimmed
+            // box height, which moved the search field by 24 dp between them. The 34 dp
+            // gap lands the search text at iOS 212 pt.
+            .padding(top = 56.dp, bottom = 34.dp),
     ) {
-        Text("Learn", style = title, color = palette.ink)
+        Text("Learn", style = title, color = palette.ink, modifier = Modifier.height(LargeTitleTextHeight))
     }
 }
 

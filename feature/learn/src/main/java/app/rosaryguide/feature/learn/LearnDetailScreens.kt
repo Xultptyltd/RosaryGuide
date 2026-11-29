@@ -112,8 +112,10 @@ fun PrayerReaderScreen(prayer: Prayer, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(RosarySpace.xl))
             LearnLanguageCapsule(language = language, onChange = { language = it })
         }
-        // iOS PrayerReaderBlock: stack Space.xl plus reader padding.vertical lg.
+        // iOS PrayerReaderBlock: stack Space.xl, then the reader with
+        // padding(.horizontal, sm) and padding(.vertical, lg).
         Spacer(Modifier.height(RosarySpace.xl))
+        Column(Modifier.padding(horizontal = RosarySpace.sm, vertical = RosarySpace.lg)) {
         if (shown == PrayerLanguage.Bilingual && prayer.text.hasDistinctLatin) {
             if (ax) {
                 Column(verticalArrangement = Arrangement.spacedBy(RosarySpace.xxl)) {
@@ -132,6 +134,7 @@ fun PrayerReaderScreen(prayer: Prayer, modifier: Modifier = Modifier) {
         } else {
             val body = if (shown == PrayerLanguage.Latin) prayer.text.latinOrEnglish else prayer.text.english
             LearnPrayerParagraphs(body, palette.ink)
+        }
         }
     }
 }

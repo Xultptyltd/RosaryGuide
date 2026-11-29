@@ -72,6 +72,12 @@ object RosarySpace {
     val mysteryCardWidthFraction = 0.85f
     val mysteryCardArtAspect = 1.3f
     const val TitleLineHeight = 1.02f
+
+    /** iOS natural line height of the sans display face (62.7 pt pitch at 50.6 pt). */
+    const val HomeTitleNaturalLineHeight = 1.239f
+
+    /** Pixel 7 (411.4 dp) to the iPhone 17 Pro Max reference width (440 pt). */
+    const val HomeTitleReferenceWidthScale = 440f / 411.43f
     /** iOS `AppTheme.rosaryMysteryArtworkTopInset` — art starts below the Pray header. */
     // iOS token is 104 pt. Pixel 7 status+header+progress sit a little
     // lower, so 118 dp keeps the dove clearly under the bar without

@@ -161,12 +161,14 @@ private fun OnboardingPageBody(
         }
         val titleTopPad = (frameHeight * RosarySpace.ParityFractions.onboardingTitleTop - panelHeight)
             .coerceAtLeast(RosarySpace.lg)
+        // iOS line pitch on device: title 41.7 pt (SF natural leading of the 32 pt face),
+        // subtitle 24.7 pt.
         val tightTitle = RosaryType.headingPrimary.copy(
-            lineHeight = 34.sp,
+            lineHeight = 41.7.sp,
             platformStyle = PlatformTextStyle(includeFontPadding = false),
         )
         val tightBody = RosaryType.body.copy(
-            lineHeight = 21.sp,
+            lineHeight = 24.7.sp,
             platformStyle = PlatformTextStyle(includeFontPadding = false),
         )
         Column(

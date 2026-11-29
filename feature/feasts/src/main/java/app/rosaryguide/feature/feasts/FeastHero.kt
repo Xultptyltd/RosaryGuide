@@ -158,22 +158,13 @@ internal fun FeastOverlayChrome(
                 .height(metrics.navHeight)
                 .padding(horizontal = 8.dp),
         ) {
-            Box(
+            // iOS native NavigationStack back: 44 pt disc, left edge 20 pt.
+            app.rosaryguide.core.designsystem.component.GuideNavBackButton(
+                onClick = onBack,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .size(44.dp)
-                    .clickable(role = Role.Button, onClick = onBack),
-                contentAlignment = Alignment.Center,
-            ) {
-                FeastBackChip {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_chevron_backward),
-                        contentDescription = "Back",
-                        tint = palette.ink,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
+                    .padding(start = app.rosaryguide.core.designsystem.component.NavBackLeading - 8.dp),
+            )
             Text(
                 text = title,
                 style = RosaryType.navigationTitlePray,
@@ -196,27 +187,6 @@ internal fun FeastOverlayChrome(
  * [app.rosaryguide.core.designsystem.component.GuideMilkyCircleChip]
  * defaults stay put on approved screens.
  */
-@Composable
-private fun FeastBackChip(content: @Composable () -> Unit) {
-    val palette = LocalThemePalette.current
-    val fill = if (palette.isDark) Color.White.copy(alpha = 0.16f) else Color.White
-    Box(
-        modifier = Modifier
-            .size(RosarySpace.controlSize)
-            .shadow(
-                elevation = if (palette.isDark) 2.dp else 3.dp,
-                shape = CircleShape,
-                clip = false,
-                ambientColor = Color.Black.copy(alpha = if (palette.isDark) 0.40f else 0.16f),
-                spotColor = Color.Black.copy(alpha = if (palette.isDark) 0.40f else 0.22f),
-            )
-            .background(fill, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
-    }
-}
-
 @Composable
 internal fun FeastHeroTopSpacer(metrics: FeastChromeMetrics = rememberFeastChromeMetrics()) {
     Spacer(Modifier.height(metrics.heroTop))

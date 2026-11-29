@@ -128,29 +128,19 @@ fun Pixel7DeviceFrame(
 
     Box(modifier = Modifier.fillMaxSize().background(palette.bg)) {
         if (showTabBar) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(bottom = RosarySpace.tabBarBottomMargin)
-                    .clipToBounds(),
-            ) {
-                content()
-            }
             val selectedIndex = when (selectedTab) {
                 AppTab.Today -> 0
                 AppTab.Learn -> 1
                 AppTab.Feasts -> 2
                 AppTab.Profile -> 3
             }
-            val tabScrimColor = if (selectedTab == AppTab.Today) palette.groupedBackground else palette.bg
-            GuideTabBarScrollEdgeScrim(
-                color = tabScrimColor,
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
-            GuideTabBar(
+            // The real app tab shell (insets handling, background, clip, scrim and bar), so the
+            // harness cannot diverge from devices on how the top inset reaches each screen.
+            app.rosaryguide.android.ui.AppTabFrame(
+                onToday = selectedTab == AppTab.Today,
                 selectedIndex = selectedIndex,
                 onSelected = {},
-                modifier = Modifier.align(Alignment.BottomCenter),
+                content = content,
             )
         } else {
             content()

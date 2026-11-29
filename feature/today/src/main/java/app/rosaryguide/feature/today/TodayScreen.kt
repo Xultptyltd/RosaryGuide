@@ -237,7 +237,10 @@ fun TodayScreen(
         val artworkTop = topInset * 0.6f
         val rawHero = heroBody + topInset + artworkTop
         val heroHeight = (rawHero - 18.dp).coerceAtLeast(460.dp)
-        val titleSize = RosarySpace.homeTitleSizeSp(pageWidth.value)
+        // iOS sizes the hero title from its own width (11.5vw). The parity reference pairs the
+        // Pixel 7 (411 dp) with the iPhone 17 Pro Max (440 pt), so scale the width to the
+        // reference class before applying the same clamp: 50.6 sp on both reference devices.
+        val titleSize = RosarySpace.homeTitleSizeSp(pageWidth.value * RosarySpace.HomeTitleReferenceWidthScale)
         val heroName = ArtCatalog.heroName(currentSet)
         val heroRes = drawableIdByName(context, heroName)
 
@@ -347,7 +350,9 @@ fun TodayScreen(
                         fontFamily = RosaryFonts.sans,
                         fontWeight = FontWeight.Normal,
                         fontSize = titleSize.sp,
-                        lineHeight = (titleSize * RosarySpace.TitleLineHeight).sp,
+                        // iOS GuideDisplayTitle: 1.02 × size is below the face's natural leading, so
+                        // UIKit keeps the natural line height (62.7 pt at 50.6 pt = 1.239).
+                        lineHeight = (titleSize * RosarySpace.HomeTitleNaturalLineHeight).sp,
                         lineHeightStyle = LineHeightStyle(
                             alignment = LineHeightStyle.Alignment.Center,
                             trim = LineHeightStyle.Trim.Both,
@@ -596,8 +601,9 @@ private fun MysterySetPicker(
 ) {
     val palette = LocalThemePalette.current
     val options = MysterySetKind.displayOrder
-    val track = if (palette.isDark) palette.surface else Color(0xFFE5E5EA)
-    val thumb = if (palette.isDark) Color(0xFF2C2C2E) else Color.White
+    // iOS UISegmentedControl in dark: #313136 track with a black thumb (sampled from the refs).
+    val track = if (palette.isDark) Color(0xFF313136) else Color(0xFFE5E5EA)
+    val thumb = if (palette.isDark) Color.Black else Color.White
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -1127,7 +1133,8 @@ private fun MysteryDetailPage(
         platformStyle = PlatformTextStyle(includeFontPadding = false),
     )
     val tightBody = RosaryType.body.copy(
-        lineHeight = 21.sp,
+        // iOS body line pitch in the sheet is 23.8 pt.
+        lineHeight = 23.8.sp,
         platformStyle = PlatformTextStyle(includeFontPadding = false),
     )
     // iOS stacks art, title, scripture, and Fruit with Space.xl (24). The true

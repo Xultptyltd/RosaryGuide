@@ -288,9 +288,11 @@ private fun FeastsLargeTitle() {
             .fillMaxWidth()
             .statusBarsPadding()
             .padding(horizontal = RosarySpace.gutter)
-            .padding(top = 56.dp, bottom = 8.dp),
+            // Fixed text box (device and Robolectric trim the box differently); the
+            // 19.5 dp gap lands the scope control at iOS 211.7 pt.
+            .padding(top = 56.dp, bottom = 19.5.dp),
     ) {
-        Text("Feasts", style = title, color = palette.ink)
+        Text("Feasts", style = title, color = palette.ink, modifier = Modifier.height(54.dp))
     }
 }
 

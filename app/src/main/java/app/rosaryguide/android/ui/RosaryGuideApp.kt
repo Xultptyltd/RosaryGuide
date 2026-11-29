@@ -549,25 +549,48 @@ private fun AppTabs(
         }
     }
 
+    // iOS: each tab owns its NavigationStack, so a pushed screen keeps its tab selected.
+    // The owning tab is the top-most tab root on the back stack (a feast opened from Today stays
+    // on Today; one opened from Feasts stays on Feasts).
+    val backStack by navController.currentBackStack.collectAsStateWithLifecycle()
+    val selectedIndex = backStack.lastOrNull { entry ->
+        tabs.any { tab -> entry.destination.hasRoute(tab.route::class) }
+    }?.let { entry -> tabs.indexOfFirst { tab -> entry.destination.hasRoute(tab.route::class) } }
+        ?.takeIf { it >= 0 } ?: 0
     val onToday = destination?.hierarchy?.any { it.hasRoute(TodayRoute::class) } == true
-    val tabInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).let { horizontal ->
-        if (onToday) horizontal else horizontal.union(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+    var showWalkthrough by androidx.compose.runtime.saveable.rememberSaveable(debugLaunch.nonce) {
+        mutableStateOf(debugLaunch.openWalkthrough)
     }
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(if (onToday) palette.groupedBackground else palette.bg)
-            .windowInsetsPadding(tabInsets),
+    val reduceMotion = LocalReduceMotion.current
+    AppTabFrame(
+        onToday = onToday,
+        selectedIndex = selectedIndex,
+        onSelected = { index ->
+            val tab = tabs[index]
+            navController.navigate(tab.route) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
+            }
+        },
+        overlay = {
+            if (showWalkthrough) {
+                // iOS presents the walkthrough as a fullScreenCover: above the tab bar, and
+                // dismissed (not the tab) by back.
+                BackHandler { showWalkthrough = false }
+                app.rosaryguide.feature.learn.RosaryWalkthroughScreen(
+                    onClose = { showWalkthrough = false },
+                    onBegin = {
+                        showWalkthrough = false
+                        onPray(todaysSet)
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        },
     ) {
-        val reduceMotion = LocalReduceMotion.current
-        // Tab floats over content, as on iOS. Clip only the 10 dp margin below the
-        // capsule so a bottom CTA cannot peek out under the bar.
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = RosarySpace.tabBarBottomMargin)
-                .clipToBounds(),
-        ) {
         NavHost(
             navController = navController,
             startDestination = startRoute,
@@ -628,7 +651,7 @@ private fun AppTabs(
                     onResumeRosary = { onResumePray(resumable?.mysterySet ?: todaysSet) },
                     todaySetTitle = todaysSet.titleText.english,
                     resumeCta = resumeCta,
-                    startWalkthrough = debugLaunch.openWalkthrough,
+                    onOpenWalkthrough = { showWalkthrough = true },
                 )
             }
             composable<FeastsRoute> {
@@ -748,29 +771,6 @@ private fun AppTabs(
                 }
             }
         }
-        }
-        val selectedIndex = tabs.indexOfFirst { tab ->
-            destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
-        }.let { if (it < 0) 0 else it }
-        val tabScrimColor = if (onToday) palette.groupedBackground else palette.bg
-        GuideTabBarScrollEdgeScrim(
-            color = tabScrimColor,
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
-        GuideTabBar(
-            selectedIndex = selectedIndex,
-            onSelected = { index ->
-                val tab = tabs[index]
-                navController.navigate(tab.route) {
-                    popUpTo(navController.graph.findStartDestination().id) {
-                        saveState = true
-                    }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            },
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
     }
 }
 

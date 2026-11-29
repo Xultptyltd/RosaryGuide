@@ -771,9 +771,10 @@ fun PrayScreen(
                                     .padding(horizontal = RosarySpace.gutter),
                             ) {
                                 current?.let { step ->
-                                    // iOS locus: padding.top 2, then "1 of 10" / title
-                                    // with Space.sm + 4 pt under the count.
-                                    Spacer(Modifier.height(2.dp))
+                                    // iOS column: padding(.top, prayerTitleTopPadding) = 4 (the
+                                    // track already clears 48 pt), then locus padding.top 2, then
+                                    // "1 of 10" / title with Space.sm + 4 pt under the count.
+                                    Spacer(Modifier.height(4.dp + 2.dp))
                                     if (step.kind == RosaryStepKind.HailMary &&
                                         step.decadeNumber != null &&
                                         step.hailMaryNumber != null
@@ -823,11 +824,13 @@ fun PrayScreen(
                         if (showBeads) {
                             BeadRail(
                                 current = current?.bead,
-                                // iOS beadShelf pads Space.md so the loop and
-                                // crucifix sit inside the margins.
+                                // iOS beadShelf: padding(.horizontal, md) so the loop and
+                                // crucifix sit inside the margins, padding(.top, xl) and
+                                // padding(.bottom, sm); the prayer centres above that shelf.
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = RosarySpace.md),
+                                    .padding(horizontal = RosarySpace.md)
+                                    .padding(top = RosarySpace.xl, bottom = RosarySpace.sm),
                             )
                         }
                         footer()

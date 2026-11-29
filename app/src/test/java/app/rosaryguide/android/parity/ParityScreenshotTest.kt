@@ -897,7 +897,7 @@ class ParityScreenshotTest {
     }
 
     companion object {
-        private const val OUT = "/workspace/android/shots/parity"
+        private val OUT = System.getenv("PARITY_OUT") ?: "/workspace/android/shots/parity"
         private val TAB_ROOTS = setOf(
             "today", "learn", "learn-faq", "learn-search", "learn-search-empty",
             "learn-mystery-detail", "rosary-prayers", "all-prayers", "prayer-reader",
