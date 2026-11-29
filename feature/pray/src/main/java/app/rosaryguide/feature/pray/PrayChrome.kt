@@ -168,8 +168,10 @@ fun SevenStageTrack(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = RosarySpace.lg)
-            .padding(top = 14.dp, bottom = 14.dp),
+            // iOS: 4 pt bars with 14 pt above and below (32 pt in flow). The old 44 dp
+            // segment boxes added 40 dp of dead space under the bars, pushing every
+            // prayer 13 dp low (track-to-title 234.7 vs iOS 222.3).
+            .padding(horizontal = RosarySpace.lg),
         horizontalArrangement = Arrangement.spacedBy(RosarySpace.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -187,10 +189,10 @@ fun SevenStageTrack(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(RosarySpace.minHitTarget)
                     .clickable(role = Role.Button, onClick = { onJump(stage) })
-                    .semantics { contentDescription = spoken },
-                contentAlignment = Alignment.TopCenter,
+                    .semantics { contentDescription = spoken }
+                    .padding(vertical = 14.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 Box(
                     modifier = Modifier
