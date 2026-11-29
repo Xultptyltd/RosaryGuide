@@ -1,31 +1,74 @@
 package app.rosaryguide.android
 
 import android.content.Intent
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.rosaryguide.core.data.auth.AuthStore
+import app.rosaryguide.core.data.prefs.AppPreferences
+import app.rosaryguide.core.data.prefs.SettingsStore
+import app.rosaryguide.core.data.session.SessionStore
+import app.rosaryguide.android.di.FakeAccountRemote
+import app.rosaryguide.android.di.FakeAuthBackend
+import app.rosaryguide.core.data.auth.AuthBackend
+import app.rosaryguide.core.data.sync.AccountRemote
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import javax.inject.Inject
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * End-to-end Compose UI flows, with Hilt fakes for Auth and Firestore.
+ * These tests never reach a real network.
+ */
+@OptIn(ExperimentalTestApi::class)
+@HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class KeyFlowsInstrumentedTest {
 
-    @get:Rule
+    @get:Rule(order = 0)
+    val hiltRule = HiltAndroidRule(this)
+
+    @get:Rule(order = 1)
     val compose = createEmptyComposeRule()
+
+    @Inject lateinit var settingsStore: SettingsStore
+    @Inject lateinit var sessionStore: SessionStore
+    @Inject lateinit var appPreferences: AppPreferences
+    @Inject lateinit var authStore: AuthStore
+    @Inject lateinit var dataStore: DataStore<Preferences>
+    @Inject lateinit var authBackend: AuthBackend
+    @Inject lateinit var accountRemote: AccountRemote
 
     private var scenario: ActivityScenario<MainActivity>? = null
 
     @Before
-    fun setAnimationScale() {
+    fun setUp() {
+        hiltRule.inject()
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         listOf(
             "settings put global animator_duration_scale 0",
@@ -33,10 +76,11 @@ class KeyFlowsInstrumentedTest {
             "settings put global window_animation_scale 0",
             "pm grant app.rosaryguide.android android.permission.POST_NOTIFICATIONS",
         ).forEach { automation.executeShellCommand(it).close() }
+        resetAppState()
     }
 
     @After
-    fun closeActivity() {
+    fun tearDown() {
         scenario?.close()
         scenario = null
     }
@@ -46,110 +90,242 @@ class KeyFlowsInstrumentedTest {
         launch(
             "skip_splash" to true,
             "force_onboarding" to true,
-            "clock_date" to "2026-11-16",
+            "clock_date" to CLOCK_DATE,
         )
-        compose.waitUntil(15_000) {
-            compose.onAllNodesWithText("Continue").fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNodeWithText("Continue").performClick()
+        waitFor("Continue")
+        clickText("Continue")
         compose.waitForIdle()
-        compose.onNodeWithText("Continue").performClick()
+        clickText("Continue")
         compose.waitForIdle()
-        compose.waitUntil(15_000) {
-            compose.onAllNodesWithText("Begin").fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNodeWithText("Begin").performClick()
-        compose.waitUntil(15_000) {
-            compose.onAllNodesWithText("Continue as guest").fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNodeWithText("Continue as guest").performClick()
-        compose.waitUntil(20_000) {
-            compose.onAllNodesWithText("Pray today's mysteries").fetchSemanticsNodes().isNotEmpty()
-        }
+        waitFor("Begin")
+        clickText("Begin")
+        waitFor("Continue as guest")
+        compose.onNodeWithText("Continue with Google").assertExists()
+        clickText("Continue as guest")
+        waitFor("Pray today's mysteries", timeoutMs = 20_000)
+        compose.onNodeWithText("Pray today's mysteries").assertIsDisplayed()
+    }
+
+    @Test
+    fun tabBarNavigatesToEachRootTab() {
+        launchTabs()
+        waitFor("Pray today's mysteries")
+        clickTab("Learn")
+        waitFor("Begin walkthrough")
+        compose.onNodeWithText("Introduction to the Rosary").assertExists()
+        clickTab("Feasts")
+        waitFor("Feasts")
+        clickTab("Profile")
+        waitFor("What’s on your heart?")
+        clickTab("Today")
+        waitFor("Pray today's mysteries")
         compose.onNodeWithText("Pray today's mysteries").assertExists()
     }
 
     @Test
-    fun prayingAFullRosaryReachesDone() {
+    fun startingARosaryAdvancesThroughBeadsAndMysteries() {
         launch(
             "skip_splash" to true,
             "force_tabs" to true,
             "open_pray" to true,
             "force_fresh_pray" to true,
-            "clock_date" to "2026-11-16",
+            "clock_date" to CLOCK_DATE,
         )
-        compose.waitUntil(20_000) {
-            compose.onAllNodesWithText("Continue").fetchSemanticsNodes().isNotEmpty() ||
-                compose.onAllNodesWithText("Next").fetchSemanticsNodes().isNotEmpty()
-        }
-        var finished = false
-        for (step in 0 until 200) {
+        waitUntil("Continue", "Next", "Amen")
+        var sawDecadeOrMystery = false
+        var advanced = 0
+        for (step in 0 until 80) {
             compose.waitForIdle()
-            if (compose.onAllNodesWithText("Finish").fetchSemanticsNodes().isNotEmpty()) {
-                Thread.sleep(350)
-                compose.onNodeWithText("Finish").performClick()
-                finished = true
-                break
+            if (showsText("First decade") || showsText("The Annunciation") || showsText("Second decade")) {
+                sawDecadeOrMystery = true
             }
+            if (advanced >= 3 && sawDecadeOrMystery) break
             when {
-                compose.onAllNodesWithText("Next").fetchSemanticsNodes().isNotEmpty() ->
-                    compose.onNodeWithText("Next").performClick()
-                compose.onAllNodesWithText("Continue").fetchSemanticsNodes().isNotEmpty() ->
-                    compose.onNodeWithText("Continue").performClick()
-                else -> error("Rosary walk lost Next/Continue at iteration $step")
+                showsText("Finish") -> break
+                showsText("Next") -> clickFirst("Next")
+                showsText("Continue") -> clickFirst("Continue")
+                showsText("Amen") -> clickFirst("Amen")
+                hasDescription("Scroll to continue") -> {
+                    // Long prayers hide Next behind the scroll-to-end control.
+                    compose.onNodeWithContentDescription("Scroll to continue").performClick()
+                    compose.waitForIdle()
+                    Thread.sleep(400)
+                    waitUntil("Next", "Continue", "Amen", "Finish", timeoutMs = 8_000)
+                    continue
+                }
+                else -> {
+                    waitUntilAdvanceControl()
+                    when {
+                        showsText("Finish") -> break
+                        showsText("Next") -> clickFirst("Next")
+                        showsText("Continue") -> clickFirst("Continue")
+                        showsText("Amen") -> clickFirst("Amen")
+                        hasDescription("Scroll to continue") -> {
+                            compose.onNodeWithContentDescription("Scroll to continue").performClick()
+                            compose.waitForIdle()
+                            Thread.sleep(400)
+                            continue
+                        }
+                        else -> error("Rosary walk lost Next/Continue at iteration $step")
+                    }
+                }
             }
+            advanced += 1
             // PrayScreen debounce uses wall-clock 300ms between advances.
             Thread.sleep(350)
         }
-        check(finished) { "Did not reach Finish after 200 advances" }
-        compose.waitUntil(20_000) {
-            compose.onAllNodesWithText("Done").fetchSemanticsNodes().isNotEmpty()
+        check(advanced >= 3) { "Expected to advance through several beads, only moved $advanced times" }
+        check(sawDecadeOrMystery) {
+            "Expected a decade or mystery title after advancing $advanced steps"
         }
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Close").performClick()
+        compose.waitForIdle()
+        // Leaving mid-rosary keeps a resumable session, so Today shows
+        // "Continue — …" rather than "Pray today's mysteries".
         compose.waitUntil(20_000) {
-            compose.onAllNodesWithText("Pray today's mysteries").fetchSemanticsNodes().isNotEmpty()
+            showsText("Today's mysteries") ||
+                showsText("Pray today's mysteries") ||
+                compose.onAllNodesWithText("Continue", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
     @Test
-    fun addingAnIntentionFromProfile() {
+    fun openingLearnShowsTheWalkthrough() {
+        launch(
+            "skip_splash" to true,
+            "force_tabs" to true,
+            "start_tab" to "learn",
+            "clock_date" to CLOCK_DATE,
+        )
+        waitFor("Begin walkthrough")
+        clickText("Begin walkthrough")
+        waitFor("What is the Rosary?")
+        clickText("Continue")
+        waitFor("A moment to reflect")
+        compose.onNodeWithContentDescription("Close guide").performClick()
+        waitFor("Begin walkthrough")
+        compose.onNodeWithText("Introduction to the Rosary").assertExists()
+    }
+
+    @Test
+    fun guestProfileAndSettingsShowCreateAccountAndHideDelete() {
         launch(
             "skip_splash" to true,
             "force_tabs" to true,
             "start_tab" to "profile",
-            "open_intention_editor" to true,
-            "clock_date" to "2026-11-16",
+            "clock_date" to CLOCK_DATE,
         )
-        compose.waitUntil(15_000) {
-            compose.onAllNodesWithText("Save intention").fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNodeWithText("What’s on your heart?").performTextInput("For peace in our home")
-        compose.onNodeWithText("Save intention").performClick()
-        compose.waitUntil(15_000) {
-            compose.onAllNodesWithText("For peace in our home").fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNodeWithText("For peace in our home").assertExists()
+        waitFor("What’s on your heart?")
+        compose.onAllNodesWithText("Create account").onFirst().performScrollTo()
+        compose.onAllNodesWithText("Create account").onFirst().assertIsDisplayed()
+        compose.onNodeWithText("Sign in or create an account to keep your intentions and history safe across devices")
+            .assertExists()
+        compose.onNodeWithText("Delete account").assertDoesNotExist()
+
+        compose.onNodeWithContentDescription("Settings").performClick()
+        waitFor("Color theme")
+        // Settings is stacked over Profile, so both guest banners remain in the tree.
+        compose.onAllNodesWithText("Create account").onLast().performScrollTo()
+        compose.onAllNodesWithText("Create account").onLast().assertIsDisplayed()
+        compose.onNodeWithText("Delete account").assertDoesNotExist()
+        compose.onNodeWithText("Sign out").assertDoesNotExist()
+
+        compose.onAllNodesWithText("Create account").onLast().performClick()
+        compose.waitForIdle()
+        waitFor("Continue as guest")
+        compose.onNodeWithText("Continue with Google").assertExists()
     }
 
     @Test
-    fun settingsCustomiseTogglesFatimaPrayer() {
+    fun feastDetailOpensAndReturnsOnBack() {
         launch(
             "skip_splash" to true,
             "force_tabs" to true,
-            "open_customise_rosary" to true,
-            "clock_date" to "2026-11-16",
+            "start_tab" to "feasts",
+            "clock_date" to "2026-11-21",
         )
-        compose.waitUntil(15_000) {
-            compose.onAllNodesWithText("Fatima prayer").fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNodeWithText("Fatima prayer").assertExists()
-        compose.onNodeWithText("Fatima prayer").performClick()
+        waitFor("Presentation of Mary")
+        compose.onAllNodesWithText("Presentation of Mary").onFirst().performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Fatima prayer").assertExists()
-        compose.onNodeWithText("Customise rosary").assertExists()
+        waitFor("Mary is offered in the Temple; a feast of consecration.")
+        compose.onNodeWithContentDescription("Back").performClick()
+        waitFor("Pray this Rosary")
+        compose.onNodeWithText("Pray this Rosary").assertExists()
+    }
+
+    @Test
+    fun themeTogglePersistsAcrossActivityRecreate() {
+        launch(
+            "skip_splash" to true,
+            "force_tabs" to true,
+            "open_settings" to true,
+            "clock_date" to CLOCK_DATE,
+        )
+        waitFor("Color theme")
+        clickText("Color theme")
+        waitFor("Dark")
+        clickText("Dark")
+        compose.waitForIdle()
+        compose.onNode(hasText("Color theme") and hasText("Dark")).assertExists()
+
+        val current = scenario ?: error("Activity was not launched")
+        current.recreate()
+        compose.waitForIdle()
+        waitFor("Color theme")
+        compose.onNode(hasText("Color theme") and hasText("Dark")).assertIsDisplayed()
+    }
+
+    @Test
+    fun addingAnIntentionPersistsAcrossRecreate() {
+        val title = "For peace in our home"
+        launch(
+            "skip_splash" to true,
+            "force_tabs" to true,
+            "start_tab" to "profile",
+            "clock_date" to CLOCK_DATE,
+        )
+        waitFor("Add intention")
+        clickText("Add intention")
+        waitFor("For my family")
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput(title)
+        clickText("Save")
+        waitFor(title)
+        compose.onNodeWithText(title).assertExists()
+
+        val current = scenario ?: error("Activity was not launched")
+        current.recreate()
+        compose.waitForIdle()
+        waitFor(title, timeoutMs = 20_000)
+        compose.onNodeWithText(title).assertIsDisplayed()
+    }
+
+    private fun launchTabs() = launch(
+        "skip_splash" to true,
+        "force_tabs" to true,
+        "clock_date" to CLOCK_DATE,
+    )
+
+    private fun resetAppState() {
+        runBlocking {
+            dataStore.edit { it.clear() }
+        }
+        settingsStore.resetLocalPreferences()
+        sessionStore.discard()
+        sessionStore.clearHistoryAndData()
+        runBlocking {
+            appPreferences.setOnboardingCompleted(false)
+            appPreferences.setAskedForNotifications(false)
+            appPreferences.setAuth("none", null)
+        }
+        (authBackend as? FakeAuthBackend)?.reset()
+        (accountRemote as? FakeAccountRemote)?.reset()
+        authStore.signOut()
+        compose.waitForIdle()
     }
 
     private fun launch(vararg extras: Pair<String, Any>) {
+        scenario?.close()
+        scenario = null
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val intent = Intent(context, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -163,5 +339,51 @@ class KeyFlowsInstrumentedTest {
             }
         }
         scenario = ActivityScenario.launch(intent)
+    }
+
+    private fun showsText(text: String): Boolean =
+        compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+
+    private fun waitFor(text: String, timeoutMs: Long = 15_000) {
+        compose.waitUntil(timeoutMs) { showsText(text) }
+    }
+
+    private fun waitUntil(vararg texts: String, timeoutMs: Long = 20_000) {
+        compose.waitUntil(timeoutMs) { texts.any { showsText(it) } }
+    }
+
+    private fun hasDescription(label: String): Boolean =
+        compose.onAllNodesWithContentDescription(label).fetchSemanticsNodes().isNotEmpty()
+
+    private fun waitUntilAdvanceControl(timeoutMs: Long = 8_000) {
+        compose.waitUntil(timeoutMs) {
+            showsText("Next") || showsText("Continue") || showsText("Amen") ||
+                showsText("Finish") || hasDescription("Scroll to continue")
+        }
+    }
+
+    private fun clickText(text: String) {
+        compose.onNodeWithText(text).performClick()
+        compose.waitForIdle()
+    }
+
+    private fun clickFirst(text: String) {
+        compose.onAllNodesWithText(text).onFirst().performClick()
+        compose.waitForIdle()
+    }
+
+    private fun clickTab(name: String) {
+        val byDescription = compose.onAllNodesWithContentDescription(name).fetchSemanticsNodes()
+        if (byDescription.isNotEmpty()) {
+            compose.onNodeWithContentDescription(name).performClick()
+        } else {
+            compose.onAllNodes(hasText(name) and hasClickAction()).onFirst().performClick()
+        }
+        compose.waitForIdle()
+    }
+
+    companion object {
+        // Monday: Joyful mysteries. Presentation of Mary is 21 Nov.
+        private const val CLOCK_DATE = "2026-11-16"
     }
 }

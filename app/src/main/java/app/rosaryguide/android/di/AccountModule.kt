@@ -30,15 +30,13 @@ import kotlinx.coroutines.SupervisorJob
 @Retention(AnnotationRetention.BINARY)
 annotation class AppScope
 
-/** Firebase Auth (Google) and Firestore account sync (M5). */
+/**
+ * Firebase Auth and Firestore bindings. Isolated so instrumented tests can
+ * replace them with in-memory fakes ([dagger.hilt.android.testing.TestInstallIn]).
+ */
 @Module
 @InstallIn(SingletonComponent::class)
-object AccountModule {
-    @Provides
-    @Singleton
-    @AppScope
-    fun provideAppScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-
+object AccountBackendModule {
     @Provides
     @Singleton
     fun provideAuthBackend(@ApplicationContext context: Context): AuthBackend {
@@ -50,11 +48,21 @@ object AccountModule {
 
     @Provides
     @Singleton
-    fun provideAuthStore(backend: AuthBackend, @AppScope scope: CoroutineScope): AuthStore = AuthStore(backend, scope)
+    fun provideAccountRemote(): AccountRemote = FirestoreAccountRemote()
+}
+
+/** Auth store, account sync, and deletion. */
+@Module
+@InstallIn(SingletonComponent::class)
+object AccountModule {
+    @Provides
+    @Singleton
+    @AppScope
+    fun provideAppScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     @Provides
     @Singleton
-    fun provideAccountRemote(): AccountRemote = FirestoreAccountRemote()
+    fun provideAuthStore(backend: AuthBackend, @AppScope scope: CoroutineScope): AuthStore = AuthStore(backend, scope)
 
     @Provides
     @Singleton

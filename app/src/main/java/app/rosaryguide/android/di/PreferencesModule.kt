@@ -23,16 +23,24 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
+/**
+ * File-backed settings DataStore. Isolated so instrumented tests can replace
+ * it with a per-test file (Hilt creates a new component for each test).
+ */
 @Module
 @InstallIn(SingletonComponent::class)
-object PreferencesModule {
+object SettingsDataStoreModule {
     @Provides
     @Singleton
     fun provideSettingsDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
         PreferenceDataStoreFactory.create(
             produceFile = { context.preferencesDataStoreFile("settings") },
         )
+}
 
+@Module
+@InstallIn(SingletonComponent::class)
+object PreferencesModule {
     @Provides
     @Singleton
     fun provideAppPreferences(dataStore: DataStore<Preferences>): AppPreferences =
