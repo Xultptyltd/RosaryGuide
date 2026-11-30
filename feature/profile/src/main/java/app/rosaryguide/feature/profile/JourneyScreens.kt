@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -191,6 +192,7 @@ fun JourneyScreen(
             onDismissRequest = { selectedDay = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = palette.bg,
+            dragHandle = { app.rosaryguide.core.designsystem.component.GuideSheetDragHandle() },
         ) {
             HistoryDaySheet(date = day, entries = entries, locale = locale)
         }
@@ -202,6 +204,7 @@ fun JourneyScreen(
             onDismissRequest = { selectedHistoryRow = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = palette.bg,
+            dragHandle = { app.rosaryguide.core.designsystem.component.GuideSheetDragHandle() },
         ) {
             JourneyPrayerDetailSheet(row = historyRow, zone = zone, locale = locale)
         }
@@ -765,12 +768,15 @@ fun HistoryDaySheet(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = RosarySpace.gutter)
-            .padding(top = RosarySpace.xxl, bottom = RosarySpace.xl),
+            // iOS GuideHalfSheetChrome: medium detent (half the screen), xxl top under the
+            // overlaid grabber; header title/subtitle spacing sm, then xl to the entries.
+            .heightIn(min = (LocalConfiguration.current.screenHeightDp / 2).dp)
+            .padding(top = RosarySpace.xxl - HalfSheetGrabberHeight, bottom = RosarySpace.xl),
     ) {
         Text(JourneyDayDetail.heading(date, locale), style = RosaryType.headingPrimaryPray, color = palette.ink)
-        Spacer(Modifier.height(RosarySpace.xs))
+        Spacer(Modifier.height(RosarySpace.sm))
         Text(summary, style = RosaryType.captionPray, color = palette.textSecondary)
-        Spacer(Modifier.height(RosarySpace.lg))
+        Spacer(Modifier.height(RosarySpace.xl))
         if (entries.isEmpty()) {
             Text(
                 "No prayer recorded on this day.",
@@ -812,17 +818,34 @@ private fun HistoryDayEntryRow(entry: JourneyDayEntry) {
             .padding(RosarySpace.lg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // iOS MysterySetIcon: 44 pt accent circle with the set's white line glyph.
+        val set = entry.mysterySet
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(44.dp)
                 .clip(CircleShape)
-                .background(palette.accentTint),
+                .background(if (set != null) palette.accent else palette.accentTint),
             contentAlignment = Alignment.Center,
         ) {
-            Text(entry.mysterySet?.letter ?: "✦", style = RosaryType.bodyPray, color = palette.ink)
+            if (set != null) {
+                val glyph = when (set) {
+                    MysterySetKind.Joyful -> app.rosaryguide.feature.profile.R.drawable.ic_journey_mystery_joyful
+                    MysterySetKind.Luminous -> app.rosaryguide.feature.profile.R.drawable.ic_journey_mystery_luminous
+                    MysterySetKind.Sorrowful -> app.rosaryguide.feature.profile.R.drawable.ic_journey_mystery_sorrowful
+                    MysterySetKind.Glorious -> app.rosaryguide.feature.profile.R.drawable.ic_journey_mystery_glorious
+                }
+                Icon(
+                    painter = painterResource(glyph),
+                    contentDescription = null,
+                    tint = palette.onAccent,
+                    modifier = Modifier.size(if (set == MysterySetKind.Sorrowful) 42.dp else 34.dp),
+                )
+            } else {
+                Text("✦", style = RosaryType.bodyPray, color = palette.ink)
+            }
         }
         Spacer(Modifier.width(RosarySpace.md))
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RosarySpace.xs)) {
             Text(title, style = RosaryType.bodyPray, color = palette.ink)
             Text(status, style = RosaryType.captionPray, color = palette.textSecondary)
             OfferedIntentions.countText(entry.intentionTitles)?.let {
@@ -830,11 +853,13 @@ private fun HistoryDayEntryRow(entry: JourneyDayEntry) {
             }
         }
         entry.duration?.let {
-            Text(JourneyDuration.text(it), style = RosaryType.captionPray, color = palette.ink)
+            Text(JourneyDuration.text(it), style = RosaryType.captionPray.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = palette.ink)
         }
     }
 }
 
+
+private val HalfSheetGrabberHeight = 9.dp
 
 private fun mysterySetTitle(raw: String?): String? {
     val kind = MysterySetKind.entries.find { it.name.equals(raw, ignoreCase = true) } ?: return null
@@ -889,7 +914,8 @@ fun JourneyPrayerDetailSheet(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = RosarySpace.gutter)
-            .padding(top = RosarySpace.xxl, bottom = RosarySpace.xl)
+            .heightIn(min = (LocalConfiguration.current.screenHeightDp / 2).dp)
+            .padding(top = RosarySpace.xxl - HalfSheetGrabberHeight, bottom = RosarySpace.xl)
             .navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(0.dp),
         horizontalAlignment = Alignment.Start,

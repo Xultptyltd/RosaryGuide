@@ -845,6 +845,8 @@ fun PrayScreen(
                 onDismissRequest = { showComposer = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                 containerColor = paletteSheet.bg,
+                // The editor draws its own grabber; M3's default handle doubled it.
+                dragHandle = null,
             ) {
                 IntentionEditorScreen(
                     existing = null,

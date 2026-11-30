@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -278,6 +279,8 @@ fun ProfileScreen(
             onDismissRequest = { showEditor = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = palette.bg,
+            // The editor draws its own grabber; M3's default handle doubled it.
+            dragHandle = null,
         ) {
             IntentionEditorScreen(
                 existing = editing,
@@ -362,7 +365,8 @@ private fun ProfileHome(
         Box(modifier = gutter.clickable(onClick = onOpenRhythm)) {
             PrayerRhythmCard(rhythm)
         }
-        Spacer(Modifier.height(RosarySpace.lg))
+        // iOS: VStack lg + Spacer(sm) + lg before the intentions header.
+        Spacer(Modifier.height(RosarySpace.lg + RosarySpace.sm + RosarySpace.lg))
         IntentionsHeader(onToggleHide = onToggleHide, hidden = hidden, showToggle = active.isNotEmpty(), modifier = gutter)
         if (active.isEmpty()) {
             IntentionsEmptyCard(onAdd = onAdd)
@@ -404,7 +408,7 @@ private fun ProfileHome(
         if (pope != null && !app.rosaryguide.core.data.journey.PapalIntention.isAdded(pope, active)) {
             Column(modifier = gutter.fillMaxWidth()) {
             SectionBand(verticalSpacing = 0.dp)
-            GuideSectionLabel(text = "Holy Father’s intention")
+            GuideSectionLabel(text = "Holy Father’s intention", strong = true)
             Box(Modifier.clickable(onClick = onOpenPapal)) { HolyFatherCard(pope) }
             }
         }
@@ -439,10 +443,12 @@ private fun IntentionsHeader(onToggleHide: () -> Unit, hidden: Boolean, showTogg
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(bottom = RosarySpace.sm),
+            // iOS: header padding sm + stack spacing sm; GuideSectionLabel adds xs.
+            .padding(bottom = RosarySpace.sm + RosarySpace.sm - RosarySpace.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GuideSectionLabel(text = "Your intentions", modifier = Modifier.weight(1f))
+        // iOS TypeRole.sectionHeading = body in textPrimary.
+        GuideSectionLabel(text = "Your intentions", modifier = Modifier.weight(1f), strong = true)
         if (showToggle) {
             Text(
                 text = if (hidden) "Show titles" else "Hide titles",
@@ -653,7 +659,7 @@ private fun ProfileGearChip(onOpenSettings: () -> Unit, modifier: Modifier = Mod
     val palette = LocalThemePalette.current
     Box(
         modifier = modifier
-            .size(40.dp)
+            .size(44.dp)
             .clip(CircleShape)
             .background(
                 if (palette.isDark) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f)
@@ -663,10 +669,10 @@ private fun ProfileGearChip(onOpenSettings: () -> Unit, modifier: Modifier = Mod
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            Icons.Filled.Settings,
+            Icons.Outlined.Settings,
             contentDescription = "Settings",
             tint = palette.ink,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(22.dp),
         )
     }
 }

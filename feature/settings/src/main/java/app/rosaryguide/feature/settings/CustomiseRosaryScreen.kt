@@ -1,5 +1,6 @@
 package app.rosaryguide.feature.settings
 
+import app.rosaryguide.core.designsystem.component.guideFooterBackdrop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,7 +45,8 @@ fun CustomiseRosaryScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(palette.groupedBackground),
+            // iOS SettingsDetailScaffold: plain page background, rows not carded.
+            .background(palette.bg),
     ) {
         if (showChrome) {
             GuideDetailTopBar(title = title, onBack = onBack, milkyOnPlain = true, chevronBack = true)
@@ -65,6 +67,7 @@ fun CustomiseRosaryScreen(
             title = "Reset to default",
             onClick = { confirmReset = true },
             modifier = Modifier
+                .guideFooterBackdrop(palette.bg, palette.isDark)
                 .padding(horizontal = RosarySpace.gutter)
                 .padding(top = RosarySpace.md, bottom = RosarySpace.md),
         )
@@ -98,12 +101,13 @@ fun RosarySettingsRows(
 ) {
     var translationMenu by remember { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxWidth()) {
-        SettingsGroupCard {
+        // iOS DividedRows on the page, GuideSectionBoundary bands between groups.
+        Column(Modifier.fillMaxWidth()) {
             SettingsToggleRow("Choose intentions", config.intentionsStep) {
                 onConfigChange(config.copy(intentionsStep = it))
             }
             SettingsDivider()
-            SettingsToggleRow("Show rosary beads", config.showBeads) {
+            SettingsToggleRow("Show rosary beads", config.showBeads, modifier = Modifier.settingsLastRowTrim()) {
                 onConfigChange(config.copy(showBeads = it))
             }
         }
@@ -112,7 +116,6 @@ fun RosarySettingsRows(
         SettingsSection(
             title = "Each decade",
             icon = SettingsRepeatIcon,
-            carded = true,
         ) {
             Box {
                 SettingsNavigationRow(
@@ -147,7 +150,6 @@ fun RosarySettingsRows(
         SettingsSection(
             title = "Closing prayers",
             icon = SettingsMoonStarsIcon,
-            carded = true,
         ) {
             SettingsToggleRow("Hail, holy Queen", config.closingPrayers) {
                 onConfigChange(config.copy(closingPrayers = it))
