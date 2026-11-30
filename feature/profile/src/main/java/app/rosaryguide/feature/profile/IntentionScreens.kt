@@ -15,6 +15,7 @@ import androidx.compose.material3.Icon
 import app.rosaryguide.core.designsystem.component.GuideDialogButton
 import app.rosaryguide.core.designsystem.component.SectionBand
 import androidx.compose.foundation.border
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.clickable
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -455,7 +457,12 @@ fun IntentionDetailScreen(
                         Text(if (intention.isPinned) "Unpin" else "Pin", color = palette.accentText)
                     }
                 } else {
-                    EditorChromeChip(text = "Edit", enabled = true, onClick = onEdit)
+                    app.rosaryguide.core.designsystem.component.GuideNavTextButton(
+                        text = "Edit",
+                        onClick = onEdit,
+                        // iOS trailing edge 20 pt; the bar's actions slot already insets ~5 dp.
+                        modifier = Modifier.padding(end = 15.dp),
+                    )
                 }
             },
         )
@@ -478,13 +485,15 @@ fun IntentionDetailScreen(
             // iOS: header padding(.bottom, md) plus the stack's md spacing.
             Spacer(Modifier.height(RosarySpace.md + RosarySpace.md))
             val shape = RoundedCornerShape(RosarySpace.containerRadius)
+            // iOS guideSurface on a plain page: cardSurface(on: .plain) (#F2F3F7 light) with the 1 pt rim.
+            val cardFill = palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Plain)
             // iOS statsCard: HStack(spacing 0) { stat | Divider().opacity(0.4) | stat }
             // .frame(minHeight: 80) on guideSurface (fill + 1 dp stroke).
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(shape)
-                    .background(palette.surface)
+                    .background(cardFill)
                     .border(1.dp, palette.cardSurfaceStroke, shape)
                     .heightIn(min = 80.dp)
                     .height(androidx.compose.foundation.layout.IntrinsicSize.Min),
@@ -509,7 +518,7 @@ fun IntentionDetailScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(shape)
-                            .background(palette.surface)
+                            .background(cardFill)
                             .border(1.dp, palette.cardSurfaceStroke, shape)
                             .padding(20.dp),
                     )
@@ -518,18 +527,28 @@ fun IntentionDetailScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(shape)
-                            .background(palette.surface)
+                            .background(cardFill)
                             .border(1.dp, palette.cardSurfaceStroke, shape)
                             .clickable(onClick = onEdit)
-                            .padding(20.dp),
+                            // iOS notesField: 20 pt padding; the single line measures 60 pt overall.
+                            .height(60.dp)
+                            .padding(horizontal = 20.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Add Notes", style = RosaryType.supportingLabelPray, color = palette.dim, modifier = Modifier.weight(1f))
-                        Text("+", style = RosaryType.headingSecondaryPray, color = palette.accent)
+                        Text("Add Notes", style = RosaryType.bodyPray, color = palette.dim, modifier = Modifier.weight(1f))
+                        // iOS `plus` at guideSymbol(size: 14, weight: .semibold).
+                        androidx.compose.material3.Icon(
+                            imageVector = androidx.compose.material.icons.Icons.Filled.Add,
+                            contentDescription = null,
+                            tint = palette.accentText,
+                            modifier = Modifier.size(17.dp),
+                        )
                     }
                 }
             }
             if (!intention.isPapal || note.isNotBlank()) {
+                // iOS: VStack spacing md + (lg − md) top padding before the boundary.
+                Spacer(Modifier.height(RosarySpace.lg))
                 SectionBand(verticalSpacing = 0.dp)
                 Spacer(Modifier.height(RosarySpace.lg))
             } else {
@@ -539,14 +558,17 @@ fun IntentionDetailScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(shape)
-                    .background(palette.surface)
-                    .padding(horizontal = 18.dp),
+                    .background(cardFill)
+                    .border(1.dp, palette.cardSurfaceStroke, shape),
             ) {
+                // iOS detailSection: rows padded 16 × 15, hairlines inset 18 pt on the leading side.
                 DetailFactRow("Category", intention.category.title)
                 HorizontalDivider(
+                    modifier = Modifier.padding(start = 18.dp),
                     thickness = Hairline.thickness, color = palette.hair)
                 DetailFactRow("Last prayed", lastPrayedExact)
                 HorizontalDivider(
+                    modifier = Modifier.padding(start = 18.dp),
                     thickness = Hairline.thickness, color = palette.hair)
                 DetailFactRow("Created", created)
             }
@@ -581,7 +603,7 @@ private fun DetailStat(value: String, label: String, modifier: Modifier = Modifi
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(RosarySpace.xs),
     ) {
-        Text(value, style = RosaryType.bodyPray.copy(fontWeight = FontWeight.SemiBold), color = palette.ink)
+        Text(value, style = RosaryType.bodyPray /* iOS body(weight: .semibold) is regularized to 400 */, color = palette.ink)
         Text(
             label,
             style = RosaryType.captionPray,
@@ -594,15 +616,22 @@ private fun DetailStat(value: String, label: String, modifier: Modifier = Modifi
 @Composable
 private fun DetailFactRow(label: String, value: String) {
     val palette = LocalThemePalette.current
+    // iOS detailRow: themeSummary title, label-size dim value, 16 × 15 pt padding, first baselines aligned.
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = RosarySpace.md),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = RosarySpace.lg, vertical = 15.3.dp),
     ) {
-        Text(label, style = RosaryType.bodyPray, color = palette.ink)
-        Spacer(Modifier.weight(1f))
-        Text(value, style = RosaryType.bodyPray, color = palette.dim, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        Text(label, style = RosaryType.bodyPray, color = palette.ink, modifier = Modifier.alignByBaseline())
+        Spacer(Modifier.weight(1f).widthIn(min = RosarySpace.md))
+        Text(
+            value,
+            style = RosaryType.captionPray,
+            color = palette.dim,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            maxLines = 2,
+            modifier = Modifier.alignByBaseline(),
+        )
     }
 }
 

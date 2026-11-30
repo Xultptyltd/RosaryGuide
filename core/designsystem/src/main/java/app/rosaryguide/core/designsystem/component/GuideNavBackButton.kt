@@ -5,14 +5,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -54,13 +56,7 @@ fun GuideNavBackButton(
         modifier = modifier
             .size(NavBackDisc)
             .then(
-                if (dark) Modifier else Modifier.shadow(
-                    elevation = 10.dp,
-                    shape = CircleShape,
-                    clip = false,
-                    ambientColor = Color.Black.copy(alpha = 0.10f),
-                    spotColor = Color.Black.copy(alpha = 0.12f),
-                ),
+                if (dark) Modifier else Modifier.navGlassShadow(CircleShape),
             )
             .clip(CircleShape)
             .background(fill)
@@ -120,3 +116,55 @@ fun GuideRowChevron(
         drawPath(path, color, style = Stroke(width = s, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
+
+/**
+ * iOS 26 trailing toolbar text button (for example "Edit"): the same glass capsule as
+ * [GuideNavBackButton], 44 pt tall, ~17 pt side padding (62 pt wide for "Edit"), accent text at bodySmall medium.
+ */
+@Composable
+fun GuideNavTextButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val palette = LocalThemePalette.current
+    val dark = palette.isDark
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)
+    Box(
+        modifier = modifier
+            .heightIn(min = NavBackDisc)
+            .then(
+                if (dark) Modifier else Modifier.navGlassShadow(shape),
+            )
+            .clip(shape)
+            .background(if (dark) Color(0xFF191919) else Color.White)
+            .border(1.dp, if (dark) Color.White.copy(alpha = 0.12f) else Color.Transparent, shape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 17.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.material3.Text(
+            text = text,
+            style = app.rosaryguide.core.designsystem.theme.RosaryType.bodyPray.copy(
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+            ),
+            color = if (enabled) palette.accentText else palette.dim,
+        )
+    }
+}
+
+/**
+ * iOS 26 toolbar glass shadow in light mode: measured from the refs as a soft ~4% dip
+ * that fades over ~20 pt below the control and ~12 pt above it. Elevation shadows are far
+ * fainter on Android, so this draws a blurred drop shadow instead.
+ */
+private fun Modifier.navGlassShadow(shape: androidx.compose.ui.graphics.Shape): Modifier =
+    this.dropShadow(
+        shape = shape,
+        shadow = androidx.compose.ui.graphics.shadow.Shadow(
+            radius = 22.dp,
+            color = Color.Black.copy(alpha = 0.11f),
+            offset = androidx.compose.ui.unit.DpOffset(0.dp, 4.dp),
+        ),
+    )

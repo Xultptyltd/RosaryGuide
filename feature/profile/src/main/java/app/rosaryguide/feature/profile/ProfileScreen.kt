@@ -119,9 +119,13 @@ fun ProfileScreen(
 
     LaunchedEffect(launch.sampleIntentions, launch.sampleHistory) {
         if (launch.sampleIntentions && sessionStore.activeIntentions.isEmpty()) {
-            sessionStore.addIntention("Peace in the world", category = app.rosaryguide.core.data.session.IntentionCategory.World, emoji = "⛪")
-            sessionStore.addIntention("For Grandma's recovery", category = app.rosaryguide.core.data.session.IntentionCategory.Someone, emoji = "👨‍👩‍👧")
-            sessionStore.addIntention("Patience with my family", category = app.rosaryguide.core.data.session.IntentionCategory.Personal, emoji = "💚")
+            // Debug fixture: stamp "Created" with the app's day (clock_date in captures), not the wall clock.
+            val createdAt = today.atTime(9, 0).atZone(zone).toInstant().toEpochMilli()
+            listOf(
+                sessionStore.addIntention("Peace in the world", category = app.rosaryguide.core.data.session.IntentionCategory.World, emoji = "⛪"),
+                sessionStore.addIntention("For Grandma's recovery", category = app.rosaryguide.core.data.session.IntentionCategory.Someone, emoji = "👨‍👩‍👧"),
+                sessionStore.addIntention("Patience with my family", category = app.rosaryguide.core.data.session.IntentionCategory.Personal, emoji = "💚"),
+            ).forEach { sessionStore.updateIntention(it.copy(createdAtEpochMs = createdAt)) }
         }
         if (launch.sampleHistory && sessionStore.completed.isEmpty()) {
             seedSampleHistory(sessionStore, today, zone)

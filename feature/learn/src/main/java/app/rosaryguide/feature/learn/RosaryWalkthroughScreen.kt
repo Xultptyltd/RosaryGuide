@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
@@ -257,8 +258,22 @@ fun RosaryWalkthroughScreen(
                 }
             }
             if (isLast) {
-                TextButton(onClick = onClose) {
-                    Text("Done", style = RosaryType.bodyPray, color = palette.accentText)
+                // iOS GuideTextButton: underlined body text in textPrimary (ink), 10 pt vertical
+                // padding, framed to the 44 pt hit target, Space.lg below the pill.
+                Spacer(Modifier.height(RosarySpace.lg))
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = 44.dp)
+                        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClose)
+                        .semantics { contentDescription = "Done, close introduction" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "Done",
+                        style = RosaryType.bodyPray.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline),
+                        color = palette.ink,
+                        modifier = Modifier.padding(vertical = 10.dp),
+                    )
                 }
             }
         }
