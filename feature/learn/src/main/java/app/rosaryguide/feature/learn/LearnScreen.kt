@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,6 +53,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.rosaryguide.core.data.catalog.LearnArticle
 import app.rosaryguide.core.data.catalog.LearnCopy
 import app.rosaryguide.core.data.catalog.PrayerCatalog
@@ -64,6 +66,7 @@ import app.rosaryguide.core.designsystem.component.GuidePrimaryButton
 import app.rosaryguide.core.designsystem.component.GuideSecondaryButton
 import app.rosaryguide.core.designsystem.component.GuideSectionLabel
 import app.rosaryguide.core.designsystem.component.SectionBand
+import app.rosaryguide.core.designsystem.component.GuideRowChevron
 import app.rosaryguide.core.designsystem.theme.LocalThemePalette
 import app.rosaryguide.core.designsystem.theme.PageStyle
 import app.rosaryguide.core.designsystem.theme.Hairline
@@ -138,31 +141,34 @@ fun LearnScreen(
             ) {
                 BoxSearch(value = query, onValueChange = { query = it }, placeholder = LearnCopy.SEARCH_PROMPT)
                 Spacer(Modifier.height(RosarySpace.xl))
-                if (empty) {
-                    Text(text = LearnCopy.EMPTY, style = RosaryType.bodyPray, color = palette.dim)
-                } else if (searching) {
-                    if (sets.isNotEmpty()) {
-                        GuideSectionLabel(text = LearnCopy.THE_MYSTERIES, strong = true, style = RosaryType.bodyPray)
-                        sets.forEach { MysteryTile(it, onClick = { onMysterySet(it) }) }
-                        Spacer(Modifier.height(RosarySpace.lg))
-                    }
-                    if (prayers.isNotEmpty()) {
-                        prayers.forEachIndexed { index, prayer ->
-                            LearnLinkRow(
-                                title = prayer.title.english,
-                                onClick = { onPrayer(prayer) },
-                                showDivider = index < prayers.lastIndex,
+                if (searching) {
+                    // iOS searchResults: VStack(spacing: Space.md); every prayer row is followed by a
+                    // Hairline, then the matching sets as hub rows.
+                    Column(verticalArrangement = Arrangement.spacedBy(RosarySpace.md)) {
+                        if (empty) {
+                            Text(text = LearnCopy.EMPTY, style = RosaryType.bodyPray, color = palette.dim)
+                        }
+                        prayers.forEach { prayer ->
+                            SearchPrayerRow(title = prayer.title.english, onClick = { onPrayer(prayer) })
+                            HorizontalDivider(thickness = Hairline.thickness, color = palette.hair)
+                        }
+                        sets.forEach { set ->
+                            SearchHubRow(
+                                title = "${set.shortName} Mysteries",
+                                detail = set.weekdayCaption,
+                                onClick = { onMysterySet(set) },
                             )
                         }
-                        Spacer(Modifier.height(RosarySpace.lg))
                     }
                 } else {
                     IntroCard(onWalkthrough = { if (onOpenWalkthrough != null) onOpenWalkthrough() else showWalkthrough = true })
                     SectionBand()
                     GuideSectionLabel(text = LearnCopy.THE_MYSTERIES, strong = true, style = RosaryType.bodyPray)
+                    Spacer(Modifier.height(SectionTitleGapAfterLabel))
                     sets.forEach { MysteryTile(it, onClick = { onMysterySet(it) }) }
                     SectionBand()
                     GuideSectionLabel(text = "Prayers", strong = true, style = RosaryType.bodyPray)
+                    Spacer(Modifier.height(SectionTitleGapAfterLabel))
                     PrayersTiles(onRosaryPrayers = onRosaryPrayers, onAllPrayers = onAllPrayers)
                     SectionBand()
                     Column(Modifier.onGloballyPositioned { questionsY = it.positionInParent().y.toInt() }) {
@@ -258,6 +264,9 @@ private fun MysteryTile(set: MysterySetKind, onClick: () -> Unit) {
                 style = RosaryType.bodyPray,
                 color = palette.ink,
             )
+            // iOS learnTile: VStack(spacing: Space.xs); 3 dp here gives the measured 22.3 pt
+            // title-to-caption ink pitch (Compose line boxes are a little taller).
+            Spacer(Modifier.height(3.dp))
             Text(text = set.weekdayCaption, style = RosaryType.captionPray, color = palette.dim)
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = palette.dim, modifier = Modifier.size(16.dp))
@@ -438,9 +447,9 @@ private fun LearnLargeTitle() {
             .statusBarsPadding()
             .padding(horizontal = RosarySpace.gutter)
             // Fixed text box: device font metrics and Robolectric differ in the trimmed
-            // box height, which moved the search field by 24 dp between them. The 34 dp
-            // gap lands the search text at iOS 212 pt.
-            .padding(top = 56.dp, bottom = 34.dp),
+            // box height, which moved the search field by 24 dp between them. The 32 dp
+            // gap puts the 52 dp search pill's top at the iOS 194 pt.
+            .padding(top = 56.dp, bottom = 32.dp),
     ) {
         Text("Learn", style = title, color = palette.ink, modifier = Modifier.height(LargeTitleTextHeight))
     }
@@ -515,39 +524,111 @@ private fun BoxSearch(
             .clip(shape)
             .background(palette.cardSurface(PageStyle.Grouped))
             .border(Hairline.thickness, palette.cardSurfaceStroke, shape)
-            .padding(horizontal = RosarySpace.md, vertical = RosarySpace.md),
+            // iOS InlinePrayerSearch: Space.lg sides, Component.pillHeight (52) minimum.
+            .heightIn(min = SearchPillHeight)
+            .padding(horizontal = RosarySpace.lg),
         decorationBox = { inner ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.heightIn(min = SearchPillHeight),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // SF `magnifyingglass` at body size: a 16.3 pt glyph. Material's glyph fills
+                // 73% of its box, so a 22 dp box gives the same ink.
                 Icon(
                     imageVector = Icons.Filled.Search,
                     contentDescription = null,
                     tint = palette.dim,
-                    modifier = Modifier.size(20.dp).padding(end = RosarySpace.sm),
+                    modifier = Modifier.size(22.dp),
                 )
+                Spacer(Modifier.width(10.dp))
                 Box(Modifier.weight(1f)) {
                     if (value.isEmpty()) {
-                        Text(text = placeholder, style = RosaryType.bodyPray, color = palette.dim)
+                        // UITextField prompt: the system placeholder grey, not the dim text colour.
+                        Text(
+                            text = placeholder,
+                            style = RosaryType.bodyPray,
+                            color = if (palette.isDark) Color(0xFF5A5A5E) else Color(0xFFC5C5C7),
+                            maxLines = 1,
+                        )
                     }
                     inner()
                 }
                 if (value.isNotEmpty()) {
+                    // iOS `xmark.circle.fill` (17 pt) centred in a 44 pt hit frame.
                     Box(
                         modifier = Modifier
-                            .size(20.dp)
-                            .clip(CircleShape)
-                            .background(palette.dim)
+                            .size(44.dp)
                             .clickable { onValueChange("") },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = "Clear search",
-                            tint = Color.White,
-                            modifier = Modifier.size(12.dp),
-                        )
+                        Box(
+                            modifier = Modifier.size(17.dp).clip(CircleShape).background(palette.dim),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Clear search",
+                                tint = if (palette.isDark) Color.Black else Color.White,
+                                modifier = Modifier.size(11.dp),
+                            )
+                        }
                     }
                 }
             }
         },
     )
+}
+
+private val SearchPillHeight = 52.dp
+
+/** iOS `sectionTitleGap` (20) minus the 4 dp GuideSectionLabel already reserves below itself. */
+private val SectionTitleGapAfterLabel = 16.dp
+
+/** iOS `prayerNavRow`: Space.xl above and below, 72 pt minimum, 12 pt chevron. */
+@Composable
+private fun SearchPrayerRow(title: String, onClick: () -> Unit) {
+    val palette = LocalThemePalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 72.dp)
+            .clickable(onClick = onClick)
+            .padding(vertical = RosarySpace.xl),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = RosaryType.bodyPray, color = palette.ink, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(RosarySpace.sm))
+        GuideRowChevron(palette.textSecondary)
+    }
+}
+
+/** iOS `hubRow`: 52 pt tinted symbol disc, title over caption, Space.lg above and below. */
+@Composable
+private fun SearchHubRow(title: String, detail: String?, onClick: () -> Unit) {
+    val palette = LocalThemePalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = RosarySpace.lg)
+            .heightIn(min = 52.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.size(52.dp).clip(CircleShape).background(palette.accentTint),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(R.drawable.ic_milestone_sparkles), contentDescription = null, tint = palette.accentText, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.width(RosarySpace.md))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = RosaryType.bodyPray, color = palette.ink)
+            if (detail != null) {
+                Spacer(Modifier.height(RosarySpace.xs))
+                Text(detail, style = RosaryType.captionPray, color = palette.dim)
+            }
+        }
+        Spacer(Modifier.width(RosarySpace.md))
+        GuideRowChevron(palette.dim)
+    }
 }

@@ -300,10 +300,16 @@ fun TodayScreen(
                 ) {
                     val chipLabel = if (palette.isDark) "Dark" else "Light"
                     val chipShape = RoundedCornerShape(percent = 50)
-                    GuideGlassSurface(
-                        isDark = palette.isDark,
-                        shape = chipShape,
-                        modifier = Modifier.clickable { showAppearanceMenu = true },
+                    // iOS guideFloatingGlass on the hero, sampled over the artwork: about 82% white
+                    // in light, and #3C3C3C at 63% in dark (Android has no live material blur here).
+                    val chipFill = if (palette.isDark) Color(0xFF3C3C3C).copy(alpha = 0.63f) else Color.White.copy(alpha = 0.82f)
+                    val chipRim = if (palette.isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.72f)
+                    Box(
+                        modifier = Modifier
+                            .clip(chipShape)
+                            .background(chipFill, chipShape)
+                            .border(Hairline.thickness, chipRim, chipShape)
+                            .clickable { showAppearanceMenu = true },
                     ) {
                         Row(
                             modifier = Modifier
@@ -311,7 +317,8 @@ fun TodayScreen(
                                 .padding(horizontal = 14.dp)
                                 .heightIn(min = 44.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            // SwiftUI Label(.titleAndIcon) spacing: 10 pt of ink between symbol and title.
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
                         ) {
                             AppearanceChipIcon(dark = palette.isDark, tint = palette.ink)
                             Text(chipLabel, style = RosaryType.caption.copy(fontWeight = FontWeight.Medium), color = palette.ink)
@@ -349,7 +356,10 @@ fun TodayScreen(
                         color = palette.ink,
                         fontFamily = RosaryFonts.sans,
                         fontWeight = FontWeight.Normal,
-                        fontSize = titleSize.sp,
+                        // Same Instrument Sans file and wght 400 as iOS, but the UIKit title renders
+                        // 1.0–1.9% larger ink on the refs ("Sorrowful" 221 × 38 pt vs 219 × 37.3 dp).
+                        // Line pitch stays on the unscaled size (62.7 pt).
+                        fontSize = (titleSize * HeroTitleInkScale).sp,
                         // iOS GuideDisplayTitle: 1.02 × size is below the face's natural leading, so
                         // UIKit keeps the natural line height (62.7 pt at 50.6 pt = 1.239).
                         lineHeight = (titleSize * RosarySpace.HomeTitleNaturalLineHeight).sp,
@@ -418,7 +428,8 @@ fun TodayScreen(
                     todaySet = assignment.pickerDotSet,
                     onSelect = { selectedSet = it },
                 )
-                Spacer(Modifier.height(RosarySpace.lg))
+                // Track bottom to button: 22.3 pt on the iOS refs.
+                Spacer(Modifier.height(15.dp))
                 GuidePrimaryButton(
                     title = ctaTitle,
                     onClick = {
@@ -592,6 +603,9 @@ fun TodayScreen(
     }
 }
 
+/** Device-measured ink match for the hero title (see the title TextStyle). */
+private const val HeroTitleInkScale = 1.012f
+
 @Composable
 private fun MysterySetPicker(
     current: MysterySetKind,
@@ -602,12 +616,14 @@ private fun MysterySetPicker(
     val palette = LocalThemePalette.current
     val options = MysterySetKind.displayOrder
     // iOS UISegmentedControl in dark: #313136 track with a black thumb (sampled from the refs).
-    val track = if (palette.isDark) Color(0xFF313136) else Color(0xFFE5E5EA)
+    // Light track sampled from the iOS 26 refs: #DCDCDF.
+    val track = if (palette.isDark) Color(0xFF313136) else Color(0xFFDCDCDF)
     val thumb = if (palette.isDark) Color.Black else Color.White
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(44.dp)
+            // The iOS 26 segmented control draws a 49 pt capsule track (measured on the refs).
+            .height(49.dp)
             .clip(RoundedCornerShape(percent = 50))
             .background(track)
             .semantics { contentDescription = "Mystery set" },
@@ -691,6 +707,7 @@ private fun NotificationPermissionEffect(
     hasAsked: Boolean,
     onAsked: () -> Unit,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { onAsked() }
@@ -700,6 +717,9 @@ private fun NotificationPermissionEffect(
         }
         delay(NotificationPrompt.HOME_ARRIVAL_DELAY_MS)
         if (Build.VERSION.SDK_INT >= 33) {
+            // Shared with Settings > Notifications, which tells "never asked" from "denied".
+            context.getSharedPreferences("rg_notification_permission", android.content.Context.MODE_PRIVATE)
+                .edit().putBoolean("asked", true).apply()
             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
             onAsked()
@@ -1010,47 +1030,35 @@ private fun FeastRankCrown(modifier: Modifier = Modifier) {
 
 @Composable
 private fun AppearanceChipIcon(dark: Boolean, tint: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(12.dp)) {
+    // SF `sun.max.fill` / `moon.fill` at the 12 pt medium label: about 12.5 pt of ink.
+    Canvas(modifier = modifier.size(13.5.dp)) {
+        val d = size.minDimension
         if (dark) {
-            val r = size.minDimension * 0.42f
+            val r = d * 0.46f
+            val disc = Path().apply {
+                addOval(androidx.compose.ui.geometry.Rect(center.x - r, center.y - r, center.x + r, center.y + r))
+            }
+            val bite = Path().apply {
+                val br = r * 0.86f
+                val bx = center.x + r * 0.55f
+                val by = center.y - r * 0.42f
+                addOval(androidx.compose.ui.geometry.Rect(bx - br, by - br, bx + br, by + br))
+            }
             val moon = Path().apply {
-                addOval(
-                    androidx.compose.ui.geometry.Rect(
-                        center.x - r,
-                        center.y - r,
-                        center.x + r,
-                        center.y + r,
-                    ),
-                )
-                addOval(
-                    androidx.compose.ui.geometry.Rect(
-                        center.x - r * 0.35f,
-                        center.y - r * 1.15f,
-                        center.x + r * 1.15f,
-                        center.y + r * 0.45f,
-                    ),
-                )
-                fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+                op(disc, bite, androidx.compose.ui.graphics.PathOperation.Difference)
             }
             drawPath(moon, tint)
         } else {
-            val r = size.minDimension * 0.22f
-            drawCircle(color = tint, radius = r, center = center)
-            val ray = size.minDimension * 0.46f
-            val inner = size.minDimension * 0.32f
+            drawCircle(color = tint, radius = d * 0.23f, center = center)
+            val inner = d * 0.35f
+            val ray = d * 0.47f
             for (i in 0 until 8) {
                 val a = Math.toRadians(i * 45.0).toFloat()
                 drawLine(
                     color = tint,
-                    start = androidx.compose.ui.geometry.Offset(
-                        center.x + kotlin.math.cos(a) * inner,
-                        center.y + kotlin.math.sin(a) * inner,
-                    ),
-                    end = androidx.compose.ui.geometry.Offset(
-                        center.x + kotlin.math.cos(a) * ray,
-                        center.y + kotlin.math.sin(a) * ray,
-                    ),
-                    strokeWidth = 1.2f,
+                    start = androidx.compose.ui.geometry.Offset(center.x + kotlin.math.cos(a) * inner, center.y + kotlin.math.sin(a) * inner),
+                    end = androidx.compose.ui.geometry.Offset(center.x + kotlin.math.cos(a) * ray, center.y + kotlin.math.sin(a) * ray),
+                    strokeWidth = 1.3.dp.toPx(),
                     cap = androidx.compose.ui.graphics.StrokeCap.Round,
                 )
             }
