@@ -25,11 +25,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
@@ -221,12 +222,17 @@ private fun MilestonesTab(milestones: JourneyMilestones, hasPrayer: Boolean) {
             .verticalScroll(rememberScrollState())
             .padding(bottom = RosarySpace.xl),
     ) {
-        Row(
+        // iOS summaryCard: padding xl; the stage row, then an lg gap and the overall progress bar.
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(RosarySpace.containerRadius))
                 .background(palette.surface)
-                .padding(RosarySpace.lg),
+                .padding(RosarySpace.xl),
+            verticalArrangement = Arrangement.spacedBy(RosarySpace.lg),
+        ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -254,69 +260,99 @@ private fun MilestonesTab(milestones: JourneyMilestones, hasPrayer: Boolean) {
                 )
             }
         }
+        MilestoneProgressBar(milestones.earnedCount.toFloat() / maxOf(1, milestones.items.size))
+        }
         milestones.orderedCategories.forEach { category ->
             SectionBand()
-            GuideSectionLabel(text = category.title)
-            milestones.items.filter { it.category == category }.forEach { item ->
-                MilestoneRow(item)
-                Spacer(Modifier.height(RosarySpace.sm))
+            // iOS: strong section label, then cards stacked with Space.md.
+            Column(verticalArrangement = Arrangement.spacedBy(RosarySpace.md)) {
+                GuideSectionLabel(text = category.title, strong = true)
+                milestones.items.filter { it.category == category }.forEach { item ->
+                    MilestoneRow(item)
+                }
             }
-            Spacer(Modifier.height(RosarySpace.md))
         }
     }
 }
 
 @Composable
+private fun MilestoneProgressBar(progress: Float, modifier: Modifier = Modifier) {
+    val palette = LocalThemePalette.current
+    // iOS ProgressView: 4 pt capsule track, accent fill.
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(4.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .background(palette.strokeRegular),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(progress.coerceIn(0f, 1f))
+                .height(4.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(palette.accent),
+        )
+    }
+}
+
+/** iOS JourneyMilestoneCard: 44 pt accent circle with a white line glyph, title + count or date, tick when done. */
+@Composable
 fun MilestoneRow(item: JourneyMilestones.Item, modifier: Modifier = Modifier) {
     val palette = LocalThemePalette.current
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(RosarySpace.containerRadius))
             .background(palette.surface)
             .padding(RosarySpace.lg),
+        verticalAlignment = if (item.completed) Alignment.CenterVertically else Alignment.Top,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                painter = painterResource(milestoneGlyph(item.symbol)),
-                contentDescription = if (item.completed) "Completed" else null,
-                tint = if (item.completed) palette.accent else palette.textSecondary,
-                modifier = Modifier.size(22.dp),
-            )
-            Spacer(Modifier.width(RosarySpace.md))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(item.title, style = RosaryType.bodyPray, color = palette.ink)
-                Text(item.description, style = RosaryType.captionPray, color = palette.textSecondary)
-            }
-            Text(item.progressText, style = RosaryType.captionPray, color = palette.textSecondary)
-        }
-        Spacer(Modifier.height(RosarySpace.sm))
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(3.dp))
-                .background(palette.strokeRegular),
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(palette.accent),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(item.progress.toFloat())
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(if (item.completed) palette.accent else palette.strokeSelected),
+            Icon(
+                painter = painterResource(milestoneGlyph(item.symbol)),
+                contentDescription = null,
+                tint = palette.onAccent,
+                modifier = Modifier.size(22.dp),
             )
         }
-        if (item.completed) {
-            item.earnedAtEpochMs?.let { earned ->
+        Spacer(Modifier.width(RosarySpace.md))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RosarySpace.sm)) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    item.title,
+                    style = RosaryType.bodyPray.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+                    color = palette.ink,
+                    modifier = Modifier.weight(1f).alignByBaseline(),
+                )
+                if (!item.completed) {
+                    Spacer(Modifier.width(RosarySpace.xs))
+                    Text(item.progressText, style = RosaryType.captionPray, color = palette.textSecondary, modifier = Modifier.alignByBaseline())
+                }
+            }
+            val earned = item.earnedAtEpochMs
+            if (item.completed && earned != null) {
                 val done = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
                     .format(Instant.ofEpochMilli(earned).atZone(ZoneId.systemDefault()))
-                Spacer(Modifier.height(RosarySpace.xs))
-                Text(
-                    "Completed $done",
-                    style = RosaryType.captionPray,
-                    color = palette.dim,
-                )
+                Text("Completed $done", style = RosaryType.captionPray, color = palette.textSecondary)
+            } else if (!item.completed) {
+                MilestoneProgressBar(item.progress.toFloat())
             }
+        }
+        if (item.completed) {
+            Spacer(Modifier.width(RosarySpace.md))
+            Icon(
+                Icons.Filled.CheckCircle,
+                contentDescription = "Completed",
+                tint = palette.accentText,
+                modifier = Modifier.size(22.dp),
+            )
         }
     }
 }
