@@ -360,7 +360,9 @@ private fun ProfileHome(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(scroll)
-                .padding(bottom = RosarySpace.tabBarContentClearance),
+                // Measured on the profile-backup ref at max scroll: last button bottom → tab
+                // icons is 62 pt on iOS; the shared 108 dp clearance left 82 dp here.
+                .padding(bottom = RosarySpace.tabBarContentClearance - 20.dp),
         ) {
         Box(modifier = gutter.clickable(onClick = onOpenRhythm)) {
             PrayerRhythmCard(rhythm)
@@ -640,12 +642,9 @@ private fun ProfileCompactTitleBar(onOpenSettings: () -> Unit) {
                     color = palette.ink,
                     modifier = Modifier.align(Alignment.Center),
                 )
-                ProfileGearChip(
-                    onOpenSettings = onOpenSettings,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(end = RosarySpace.gutter),
-                )
+                // iOS 26 OfferView puts the gear in ToolbarItem(placement: .largeTitle), so it
+                // scrolls away with the large title; the collapsed bar shows the title only
+                // (profile-backup refs). The gear returns when the large title does.
             }
         }
         Box(

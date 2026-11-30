@@ -222,6 +222,12 @@ class KeyFlowsInstrumentedTest {
             .assertExists()
         compose.onNodeWithText("Delete account").assertDoesNotExist()
 
+        // As on iOS 26, the gear rides with the large title, so scroll back up first.
+        compose.onNodeWithText("What’s on your heart?").performScrollTo()
+        compose.waitUntil(15_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Settings"))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithContentDescription("Settings").performClick()
         waitFor("Color theme")
         // Settings is stacked over Profile, so both guest banners remain in the tree.
