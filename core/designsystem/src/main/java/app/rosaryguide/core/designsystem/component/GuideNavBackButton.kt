@@ -154,14 +154,17 @@ fun GuideNavTextButton(
 }
 
 /**
- * iOS 26 toolbar glass shadow in light mode: measured from the refs as a soft ~4% dip
+ * iOS 26 toolbar glass shadow in light mode: measured from the refs as a soft ~2–3.5% dip
  * that fades over ~20 pt below the control and ~12 pt above it. Elevation shadows are far
  * fainter on Android, so this draws a blurred drop shadow instead.
  */
 private fun Modifier.navGlassShadow(shape: androidx.compose.ui.graphics.Shape): Modifier =
     // Shape is a circle or capsule in both callers, so the capsule default corner fits.
+    // Re-measured 30 Nov 2026 (learn-mystery-detail ref): the iOS dip is only ~2% beside
+    // the disc and ~3.5% just below it, fading over ~20 pt. 0.11 / 22 dp gave a 12% ring
+    // that read as a visible disc edge (band +3.9 dp vs iOS).
     this.softShadow(
-        color = Color.Black.copy(alpha = 0.11f),
-        radius = 22.dp,
+        color = Color.Black.copy(alpha = 0.032f),
+        radius = 40.dp,
         offsetY = 4.dp,
     )

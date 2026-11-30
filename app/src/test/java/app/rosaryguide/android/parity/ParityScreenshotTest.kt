@@ -142,6 +142,9 @@ class ParityScreenshotTest {
     @Test fun todayLight() = shot("today", dark = false) { Today() }
     @Test fun todayDark() = shot("today", dark = true) { Today() }
 
+    @Test fun mysteryDetailSheetLight() = shot("mystery-detail-sheet", dark = false) { Today(openMysteryDetailSheet = true) }
+    @Test fun mysteryDetailSheetDark() = shot("mystery-detail-sheet", dark = true) { Today(openMysteryDetailSheet = true) }
+
     @Test fun learnLight() = shot("learn", dark = false) { Learn() }
     @Test fun learnDark() = shot("learn", dark = true) { Learn() }
 
@@ -652,8 +655,9 @@ class ParityScreenshotTest {
     }
 
     @Composable
-    private fun Today() {
+    private fun Today(openMysteryDetailSheet: Boolean = false) {
         TodayScreen(
+            openMysteryDetailSheet = openMysteryDetailSheet,
             onViewAllFeasts = {},
             onFeastClick = {},
             onPray = {},
