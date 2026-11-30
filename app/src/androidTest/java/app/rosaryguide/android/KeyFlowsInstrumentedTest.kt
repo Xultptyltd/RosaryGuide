@@ -401,6 +401,34 @@ class KeyFlowsInstrumentedTest {
         org.junit.Assert.assertTrue(sessionStore.savedTimingClock.isRunning)
     }
 
+    @Test
+    fun prayThisDecadeReplacesSavedRosaryOnConfirm() {
+        sessionStore.start(app.rosaryguide.core.model.MysterySetKind.Sorrowful)
+        sessionStore.updateStep(7)
+        launch(
+            "skip_splash" to true,
+            "force_tabs" to true,
+            "clock_date" to CLOCK_DATE,
+            "open_mystery_detail_sheet" to true,
+        )
+        clickFirstWhenShown("Pray this decade")
+        waitFor("Start a new rosary?")
+        clickText("Replace saved place")
+        compose.waitUntil(5_000) {
+            sessionStore.current?.mysterySet == app.rosaryguide.core.model.MysterySetKind.Joyful
+        }
+        // Closing straight away keeps the new Rosary, at the decade it opened on.
+        compose.onAllNodesWithContentDescription("Close").onFirst().performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(app.rosaryguide.core.model.MysterySetKind.Joyful, sessionStore.current?.mysterySet)
+        org.junit.Assert.assertTrue(sessionStore.current!!.stepIndex > 0)
+    }
+
+    private fun clickFirstWhenShown(text: String) {
+        waitFor(text)
+        clickFirst(text)
+    }
+
     private fun launchTabs() = launch(
         "skip_splash" to true,
         "force_tabs" to true,

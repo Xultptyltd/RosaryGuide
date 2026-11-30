@@ -96,4 +96,17 @@ class ReplacePromptTimingTest {
         assertTrue(store.savedTimingClock.isRunning)
         assertFalse(timing.detached)
     }
+
+    @Test fun onlyAnOpeningStepLaunchDefersTheReplacement() {
+        assertTrue(ReplacePrompt.defersReplacement(0))
+        // "Pray this decade" opens on the decade's mystery: confirming replaces straight away.
+        val steps = app.rosaryguide.core.data.sequence.RosarySequenceBuilder.build(
+            MysterySetKind.Joyful, app.rosaryguide.core.model.RosaryConfig(),
+        )
+        val decadeThree = steps.indexOfFirst {
+            it.decadeNumber == 3 && it.kind == app.rosaryguide.core.model.RosaryStepKind.MysteryAnnouncement
+        }
+        assertTrue(decadeThree > 0)
+        assertFalse(ReplacePrompt.defersReplacement(decadeThree))
+    }
 }

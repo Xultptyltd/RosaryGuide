@@ -212,7 +212,10 @@ fun PrayScreen(
         didRecordCarry = false
         completionQuote = null
         showingCompletion = false
-        if (deferReplace) {
+        // Deferred only when the new Rosary opens on its first step. A launch that starts further
+        // on ("Pray this decade") has already moved past it, so confirming replaces the saved one
+        // straight away, as on iOS (user decision, 30 Nov 2026).
+        if (deferReplace && app.rosaryguide.core.data.journey.ReplacePrompt.defersReplacement(index)) {
             pendingReplace = true
             timing.detach()
         } else {
