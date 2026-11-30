@@ -19,8 +19,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -102,6 +103,7 @@ private val walkthroughPages = listOf(
     ),
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RosaryWalkthroughScreen(
     onClose: () -> Unit,
@@ -126,7 +128,9 @@ fun RosaryWalkthroughScreen(
     ) {
         // iOS `SignInLayout.panelHeight` of the full window, including insets.
         val panelHeight = RosarySpace.signInPanelHeight(maxHeight)
-        val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        // Light mode hides the status bar (iOS `.statusBarHidden`), but iOS keeps the
+        // Dynamic Island safe area, so read the inset ignoring visibility.
+        val statusTop = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
         // iOS OnboardingPanel top fade: `safeAreaInsets.top + Space.xl`.
         val fadeHeight = statusTop + RosarySpace.xl
         val isLast = pagerState.currentPage == pages.lastIndex
@@ -271,7 +275,7 @@ fun RosaryWalkthroughScreen(
         val closeStroke = if (palette.isDark) Color.White.copy(alpha = 0.28f) else Color.Black.copy(alpha = 0.08f)
         Box(
             modifier = Modifier
-                .statusBarsPadding()
+                .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
                 .align(Alignment.TopEnd)
                 .padding(
                     end = RosarySpace.gutter + RosarySpace.sm,
