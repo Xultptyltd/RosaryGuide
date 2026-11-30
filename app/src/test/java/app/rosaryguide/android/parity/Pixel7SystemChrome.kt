@@ -77,17 +77,21 @@ object Pixel7Chrome {
 fun pixel7WindowInsets(density: Float): WindowInsetsCompat {
     val statusPx = (Pixel7Chrome.StatusBarHeight.value * density).toInt()
     val navPx = (Pixel7Chrome.NavigationBarHeight.value * density).toInt()
+    // WindowInsetsCompat.Builder.setInsets(mask) writes every type in the mask, so the
+    // systemBars() union must come first: set after statusBars() it gave the status bar a
+    // 24 dp *bottom* inset, and every statusBarsPadding() block grew 24 dp in the harness
+    // only (Learn / Profile / Feasts content sat 24.4 dp lower than on devices).
     return WindowInsetsCompat.Builder()
+        .setInsets(WindowInsetsCompat.Type.systemBars(), Insets.of(0, statusPx, 0, navPx))
         .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, statusPx, 0, 0))
         .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, navPx))
-        .setInsets(WindowInsetsCompat.Type.systemBars(), Insets.of(0, statusPx, 0, navPx))
         .setInsets(WindowInsetsCompat.Type.mandatorySystemGestures(), Insets.of(0, 0, 0, navPx))
         .setInsets(WindowInsetsCompat.Type.systemGestures(), Insets.of(0, 0, 0, navPx))
         .setInsets(WindowInsetsCompat.Type.tappableElement(), Insets.of(0, 0, 0, navPx))
         .setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(0, 0, 0, 0))
+        .setInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars(), Insets.of(0, statusPx, 0, navPx))
         .setInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars(), Insets.of(0, statusPx, 0, 0))
         .setInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, navPx))
-        .setInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars(), Insets.of(0, statusPx, 0, navPx))
         .build()
 }
 
