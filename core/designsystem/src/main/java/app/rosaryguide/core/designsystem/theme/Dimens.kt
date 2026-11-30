@@ -100,6 +100,18 @@ object RosarySpace {
     /** iOS week-feast detent: min(max(estimated, 460), 640). */
     fun weekFeastSheetHeight(): Dp = 460.dp
 
+    /**
+     * iOS weekFeastSheetHeight(for:): 184 + 40 per title line (2 when > 28 chars)
+     * + 25 per estimated description line (chars / 42, at least 3) + pill height,
+     * clamped to 460...640. The visible iOS 26 floating sheet measures 5 pt taller.
+     */
+    fun weekFeastSheetHeight(titleLength: Int, descriptionLength: Int): Dp {
+        val titleLines = if (titleLength > 28) 2 else 1
+        val descriptionLines = maxOf(3, kotlin.math.ceil(descriptionLength / 42.0).toInt())
+        val estimated = 184 + titleLines * 40 + descriptionLines * 25 + 52
+        return (estimated.coerceIn(460, 640) + 5).dp
+    }
+
     /** iOS mystery-detail detent: min(max(estimated, 460), 760). Pixel 7 needs the cap so Fruit stays above the fold. */
     fun mysteryDetailSheetHeight(): Dp = 760.dp
 

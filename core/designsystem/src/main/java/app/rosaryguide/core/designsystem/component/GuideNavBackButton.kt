@@ -14,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -160,11 +159,9 @@ fun GuideNavTextButton(
  * fainter on Android, so this draws a blurred drop shadow instead.
  */
 private fun Modifier.navGlassShadow(shape: androidx.compose.ui.graphics.Shape): Modifier =
-    this.dropShadow(
-        shape = shape,
-        shadow = androidx.compose.ui.graphics.shadow.Shadow(
-            radius = 22.dp,
-            color = Color.Black.copy(alpha = 0.11f),
-            offset = androidx.compose.ui.unit.DpOffset(0.dp, 4.dp),
-        ),
+    // Shape is a circle or capsule in both callers, so the capsule default corner fits.
+    this.softShadow(
+        color = Color.Black.copy(alpha = 0.11f),
+        radius = 22.dp,
+        offsetY = 4.dp,
     )

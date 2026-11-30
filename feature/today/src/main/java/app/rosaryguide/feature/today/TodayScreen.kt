@@ -21,6 +21,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import app.rosaryguide.core.data.catalog.MysteryCatalog
 import app.rosaryguide.core.designsystem.component.GuideGlassSurface
 import app.rosaryguide.core.designsystem.component.GuideSheetDragHandle
+import app.rosaryguide.core.designsystem.component.GuidePageDots
+import app.rosaryguide.core.designsystem.component.guideFooterBackdrop
 import app.rosaryguide.core.data.navigation.NavigationIa
 import app.rosaryguide.core.model.Mystery
 import app.rosaryguide.core.model.MysterySetKind
@@ -565,6 +567,9 @@ fun TodayScreen(
             onDismissRequest = { weekFeast = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = palette.bg,
+            // iOS 26 floats custom-detent sheets 8 pt in from the sides and bottom. Android keeps
+            // the sheet full width (the 16 dp it would cost wraps titles on a 411 dp screen) and
+            // instead matches the on-screen positions: same top, footer 56 dp above the screen.
             shape = RoundedCornerShape(topStart = RosarySpace.containerRadius, topEnd = RosarySpace.containerRadius),
             dragHandle = { GuideSheetDragHandle() },
             contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
@@ -584,6 +589,9 @@ fun TodayScreen(
             onDismissRequest = { showMysterySheet = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = palette.bg,
+            // iOS 26 floats custom-detent sheets 8 pt in from the sides and bottom. Android keeps
+            // the sheet full width (the 16 dp it would cost wraps titles on a 411 dp screen) and
+            // instead matches the on-screen positions: same top, footer 56 dp above the screen.
             shape = RoundedCornerShape(topStart = RosarySpace.containerRadius, topEnd = RosarySpace.containerRadius),
             dragHandle = { GuideSheetDragHandle() },
             contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
@@ -964,22 +972,25 @@ private fun WeekFeastSheet(
 ) {
     val palette = LocalThemePalette.current
     val dateText = item.date.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("en-AU")))
-    Column(
+    val description = NavigationIa.weekFeastDescription(item.feast)
+    // iOS: ScrollView padded xxl on top (the grabber overlays it) with the pill pinned in a
+    // safeAreaInset footer (padding lg, guideFooterBackdrop); bottom 48 pt from the sheet edge.
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(RosarySpace.weekFeastSheetHeight())
-            .navigationBarsPadding(),
+            .height(RosarySpace.weekFeastSheetHeight(item.feast.shortTitle.length, description.length) + 8.dp - SheetGrabberHeight),
     ) {
         Column(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = RosarySpace.gutter)
-                .padding(top = RosarySpace.sheetHandleToContent),
+                // −2.5 dp: Android's caption line box puts the ink lower than iOS's (measured).
+                .padding(top = RosarySpace.xxl - SheetGrabberHeight - 2.5.dp, bottom = SheetFooterPillHeight + RosarySpace.xl),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(RosarySpace.xs),
+                horizontalArrangement = Arrangement.spacedBy(RosarySpace.sm),
             ) {
                 FeastRankCrown()
                 Text(
@@ -990,10 +1001,12 @@ private fun WeekFeastSheet(
             }
             Spacer(Modifier.height(RosarySpace.sm))
             Text(item.feast.shortTitle, style = RosaryType.headingPrimary, color = palette.ink)
-            Spacer(Modifier.height(RosarySpace.xl))
+            // xl less the taller Android heading line box (title ink to body ink 57.4 on iOS).
+            Spacer(Modifier.height(RosarySpace.xl - 1.6.dp))
             Text(
-                NavigationIa.weekFeastDescription(item.feast),
-                style = RosaryType.body.copy(lineHeight = 21.sp),
+                description,
+                // iOS body + lineSpacing(5): 24 pt line pitch.
+                style = RosaryType.body.copy(lineHeight = 23.8.sp),
                 color = palette.ink,
             )
         }
@@ -1001,17 +1014,36 @@ private fun WeekFeastSheet(
             title = "Explore this feast",
             onClick = onExplore,
             modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .guideFooterBackdrop(palette.bg, palette.isDark)
                 .padding(horizontal = RosarySpace.gutter)
-                .padding(vertical = RosarySpace.lg),
+                .padding(top = RosarySpace.lg, bottom = SheetFooterBottom)
+                .height(SheetPillHeight),
         )
     }
 }
 
+/** Mystery sheet footer: md + dots 6 + md + pill 52 + bottom. */
+private val MysteryFooterHeight = 12.dp + 6.dp + 12.dp + 50.dp + 56.dp
+
+/** The footer pill in iOS's custom-detent sheets measures 50 pt (52 elsewhere). */
+private val SheetPillHeight = 50.dp
+
+/** GuideSheetDragHandle height (5 pt top padding + 4 pt grabber); iOS overlays it on content. */
+private val SheetGrabberHeight = 9.dp
+
+/** Pill bottom to the screen bottom on iOS: 48 pt inside the floating sheet + its 8 pt inset. */
+private val SheetFooterBottom = 56.dp
+
+/** Footer pill (52) + its lg top padding + the bottom inset: the content's bottom safe area. */
+private val SheetFooterPillHeight = 50.dp + 16.dp + 56.dp
+
 @Composable
 private fun FeastRankCrown(modifier: Modifier = Modifier) {
     val color = LocalThemePalette.current.feastIndicator
-    Canvas(modifier = modifier.size(12.dp)) {
+    // iOS crown.fill at guideSymbol(size: 12): ink 14.3 × 10.7 pt on the refs.
+    Canvas(modifier = modifier.size(14.3.dp, 10.7.dp)) {
         val w = size.width
         val h = size.height
         val path = Path().apply {
@@ -1082,44 +1114,36 @@ private fun MysteryDetailPagerSheet(
     val pagerState = rememberPagerState(initialPage = start, pageCount = { mysteries.size })
     LaunchedEffect(pagerState.currentPage) { onIndexChanged(pagerState.currentPage) }
     val current = mysteries.getOrNull(pagerState.currentPage)
-    Column(
+    // iOS: horizontal paging ScrollView with a safeAreaInset footer (dots, md, pill; padded
+    // md top / lg bottom over guideFooterBackdrop). Content scrolls under the footer.
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(RosarySpace.mysteryDetailSheetHeight())
-            .navigationBarsPadding(),
+            .height(RosarySpace.mysteryDetailSheetHeight() + 5.dp + 8.dp - SheetGrabberHeight),
     ) {
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
         ) { page ->
             MysteryDetailPage(mystery = mysteries[page], contextName = ArtCatalog.heroName(set), language = language, translation = translation)
         }
-        Row(
+        Column(
             modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(top = RosarySpace.sm),
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            mysteries.indices.forEach { index ->
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = 4.dp)
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(if (index == pagerState.currentPage) palette.ink else palette.dim),
-                )
-            }
-        }
-        GuideSecondaryButton(
-            title = "Pray this decade",
-            onClick = { current?.let { onPrayDecade(it.number) } },
-            modifier = Modifier
-                .fillMaxWidth()
+                .guideFooterBackdrop(palette.bg, palette.isDark)
                 .padding(horizontal = RosarySpace.gutter)
-                .padding(vertical = RosarySpace.lg),
-        )
+                .padding(top = RosarySpace.md, bottom = SheetFooterBottom),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(RosarySpace.md),
+        ) {
+            GuidePageDots(current = pagerState.currentPage, count = mysteries.size)
+            GuideSecondaryButton(
+                title = "Pray this decade",
+                onClick = { current?.let { onPrayDecade(it.number) } },
+                modifier = Modifier.fillMaxWidth().height(SheetPillHeight),
+            )
+        }
     }
 }
 
@@ -1152,7 +1176,8 @@ private fun MysteryDetailPage(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = RosarySpace.gutter)
-            .padding(top = RosarySpace.sheetHandleToContent, bottom = RosarySpace.md),
+            // iOS: padding top xxl under the overlaid grabber; bottom xl + the footer inset.
+            .padding(top = RosarySpace.xxl - SheetGrabberHeight, bottom = MysteryFooterHeight + RosarySpace.xl),
     ) {
         if (resId != 0) {
             Image(
@@ -1164,7 +1189,7 @@ private fun MysteryDetailPage(
                     .aspectRatio(RosarySpace.mysteryCardArtAspect)
                     .clip(RoundedCornerShape(RosarySpace.containerRadius)),
             )
-            Spacer(Modifier.height(RosarySpace.xl))
+            Spacer(Modifier.height(RosarySpace.xl - 1.dp))
         }
         val ordinal = runCatching { OrdinalWord.english(mystery.number) }.getOrDefault(mystery.number.toString())
         Text(
@@ -1172,9 +1197,11 @@ private fun MysteryDetailPage(
             style = tightCaption,
             color = palette.dim,
         )
-        Spacer(Modifier.height(RosarySpace.sm))
+        // Ink-to-ink gaps measured against iOS: Android's line boxes run ~1–2 dp taller,
+        // so each stack gap is trimmed by that amount.
+        Spacer(Modifier.height(RosarySpace.sm - 1.dp))
         Text(mystery.title.primary(language), style = tightTitle, color = palette.ink)
-        Spacer(Modifier.height(RosarySpace.xl))
+        Spacer(Modifier.height(RosarySpace.xl - 1.8.dp))
         val excerpt = MysteryScripture.display(mystery, translation, language)
         if (excerpt.isNotBlank()) {
             Text(
@@ -1182,12 +1209,12 @@ private fun MysteryDetailPage(
                 style = tightBody,
                 color = palette.ink,
             )
-            Spacer(Modifier.height(RosarySpace.sm))
+            Spacer(Modifier.height(RosarySpace.sm - 1.dp))
         }
         Text(mystery.scriptureReference, style = tightCaption, color = palette.dim)
         val fruit = mystery.fruit.primary(language)
         if (fruit.isNotBlank()) {
-            Spacer(Modifier.height(RosarySpace.xl))
+            Spacer(Modifier.height(RosarySpace.xl - 1.3.dp))
             MysteryFruitLine(fruit = fruit)
         }
     }

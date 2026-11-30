@@ -14,11 +14,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import app.rosaryguide.core.designsystem.theme.LocalThemePalette
 
@@ -62,7 +59,7 @@ fun GuideSwitch(
         Box(
             Modifier
                 .offset(x = thumbX)
-                .dropShadow(pill, Shadow(radius = 4.dp, color = Color.Black.copy(alpha = 0.12f), offset = DpOffset(0.dp, 1.dp)))
+                .softShadow(color = Color.Black.copy(alpha = 0.12f), radius = 4.dp, offsetY = 1.dp, steps = 4)
                 .size(ThumbWidth, TrackHeight - Inset * 2)
                 .clip(pill)
                 .background(Color.White),
