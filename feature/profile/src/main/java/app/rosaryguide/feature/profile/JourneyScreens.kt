@@ -133,14 +133,16 @@ fun JourneyScreen(
     var historyMonthsShown by remember { mutableIntStateOf(HistoryMonthsPerPage) }
     var visibleMonth by remember { mutableStateOf(YearMonth.from(today)) }
 
+    // iOS Journey sits on the ambient page wash (same as the Profile hub), not plain white.
+    androidx.compose.foundation.layout.Box(modifier = modifier.fillMaxSize()) {
+    app.rosaryguide.core.designsystem.component.AppPageBackground()
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(palette.bg),
+        modifier = Modifier.fillMaxSize(),
     ) {
         GuideDetailTopBar(
             title = if (historyTab) "History" else "Milestones",
             onBack = onBack,
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
             milkyOnPlain = true,
             chevronBack = true,
         )
@@ -178,6 +180,7 @@ fun JourneyScreen(
             )
         }
         }
+    }
     }
 
     val day = selectedDay
@@ -267,10 +270,15 @@ private fun MilestonesTab(milestones: JourneyMilestones, hasPrayer: Boolean) {
         milestones.orderedCategories.forEach { category ->
             SectionBand()
             // iOS: strong section label, then cards stacked with Space.md.
-            Column(verticalArrangement = Arrangement.spacedBy(RosarySpace.md)) {
+            Column {
                 GuideSectionLabel(text = category.title, strong = true)
-                milestones.items.filter { it.category == category }.forEach { item ->
-                    MilestoneRow(item)
+                // Label ink → first card icon is 32 pt on iOS; Android's label line box runs
+                // ~4.6 dp taller, so the md gap is trimmed here only.
+                Spacer(Modifier.height(RosarySpace.md - 4.6.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(RosarySpace.md)) {
+                    milestones.items.filter { it.category == category }.forEach { item ->
+                        MilestoneRow(item)
+                    }
                 }
             }
         }

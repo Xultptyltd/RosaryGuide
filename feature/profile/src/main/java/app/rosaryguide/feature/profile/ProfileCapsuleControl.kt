@@ -19,7 +19,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.rosaryguide.core.designsystem.theme.LocalThemePalette
-import app.rosaryguide.core.designsystem.theme.PageStyle
 import app.rosaryguide.core.designsystem.theme.RosaryType
 
 /**
@@ -34,14 +33,15 @@ fun ProfileCapsuleControl(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalThemePalette.current
-    val track = if (palette.isDark) Color(0xFF2C2C2E) else palette.cardSurface(PageStyle.Plain)
+    // Sampled from the iOS Journey and intention-editor refs: track #DCDCDF / #313136, 49 pt tall.
+    val track = if (palette.isDark) Color(0xFF313136) else Color(0xFFDCDCDF)
     val thumb = palette.emphasisSegmentThumb
     val cap = RoundedCornerShape(percent = 50)
     val index = selectedIndex.coerceIn(0, (options.size - 1).coerceAtLeast(0))
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(49.dp)
             .background(track, cap),
     ) {
         val inset = 2.dp
@@ -51,7 +51,7 @@ fun ProfileCapsuleControl(
                 .align(Alignment.CenterStart)
                 .padding(start = inset + thumbWidth * index, top = inset, bottom = inset)
                 .width(thumbWidth)
-                .height(40.dp)
+                .height(45.dp)
                 .shadow(1.5.dp, cap, clip = false)
                 .background(thumb, cap),
         )

@@ -298,7 +298,9 @@ fun TodayScreen(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = topInset, end = RosarySpace.gutter),
+                        // iOS pins the chip to the 62 pt safe-area top (chip ink 77.7 pt on the ref);
+                        // same max(statusBars, 62 dp) rule as the Feasts nav.
+                        .padding(top = maxOf(topInset, 62.dp), end = RosarySpace.gutter),
                 ) {
                     val chipLabel = if (palette.isDark) "Dark" else "Light"
                     val chipShape = RoundedCornerShape(percent = 50)
