@@ -1,4 +1,4 @@
-# Visual parity status (30 Nov 2026, v3 device recapture + device-parity fixes; no promotions, 2 downgrades)
+# Visual parity status (30 Nov 2026, v3 device recapture + device-parity fixes + pass 2 partial recapture; no promotions, 2 downgrades)
 
 Reference: `/workspace/ios-parity-refs-v2/` (iPhone 17 Pro Max, 3×, 1320×2868 px = 440×956 pt, Dynamic Type Large, status bar 9:41, captured 17 Nov 2026 Australia/Perth).
 Android captures for onboarding/Today: Pixel 7 AVD `RosaryGuide_Pixel7` on the Mac (1080×2400, 2.625×, ≈411.4×914.3 dp), `en-AU`, `clock_date=2026-11-17`, demo-mode clock 9:41. Light onboarding is captured with **demo mode off** so a hidden status bar stays hidden.
@@ -17,6 +17,8 @@ Onboarding/launch, Today, the **Pray flow** group, the **Learn** group (includin
 - **Promoted:** none. No screen passes landmarks ≤2%, type ≤0.5 sp and gaps ≤1 dp in both themes.
 - **Downgraded to `close`:** onboarding-2 (dark landmark 2.18%, title ink pitch +0.6 dp) and mystery-detail-sheet (body pitch now 23.9 vs 23.75 dp, but the sheet sits 2.3–3.3% higher and the CTA gaps differ by up to 4 dp).
 - **Kept `matched`, flagged:** onboarding-1 and onboarding-3 now pass pitch (title +0.3 / 0.0 dp, subtitle +0.4 dp), type and in-group gaps; the only failing gap is title→page dots (−20.9 dp), which follows the 41.7 dp frame-height difference (both are within 2% as landmarks). sign-in keeps its approved Apple-slot gaps (−11 / −9.7 dp). Your call on whether frame-height gaps count.
+
+**Pass 2 recapture (30 Nov 2026, `759d0dc`) — incomplete, no promotions:** only 35 of 122 frames (light; onboarding, Today, Learn/walkthrough, Profile/intentions/journey) were captured before the box emulator was lost to a host KVM kernel fault. Light improvements: learn-search (lm 4.06 → 1.85%), learn (max gap 15.7 → 3.2 dp), profile (gaps > 1 dp 7 → 2), week-feast-sheet (1.6%), walkthrough-5 (Done gap 14.3 → 1.3 dp), intention-editor (4.66 → 2.82%). Mixed/worse: intention-detail (lm 1.15 → 3.22%, content ~10–15 dp low), prayer-journey-milestones (2.51 → 3.61%), today (lm 2.46%). Dark, Settings, Feasts and Pray still need recapture. Details: `docs/parity-v2/v3-device-recapture.md`, section "Pass 2 recapture".
 
 `intention-icon-picker` is **not** in the live iOS editor. It stays removed.
 

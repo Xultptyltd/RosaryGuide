@@ -200,3 +200,53 @@ Build: `397865e` on `android` (fixes `5e40801`, `7bb7ba0`, `d392a98`, `3ed8dc8`,
 | week-feast-sheet | 2.22 / 4.76 / 6/10 (26.57) | 4.12 / 4.76 / 8/9 (26.57) | 2.22 | close: unchanged |
 
 Sign-off sheets: `/workspace/android/shots/v3/signoff-fixed/<group>.png` (iOS | before `ea8c5b0` | after, light and dark, with metrics) and `signoff-fixed/zoom/` (2 px/dp crops, 40–330 dp plus focus regions).
+
+## Pass 2 recapture (30 Nov 2026, Australia/Perth) — INCOMPLETE
+
+Build: `759d0dc` (= `origin/android`), debug APK `shots/v3/apk/RosaryGuide-debug-759d0dc.apk`, installed on box AVD `rosaryguide_m0`. No code changes in this pass. Frames: `/workspace/android/shots/v3/android-pass2/`. Measures: `tools/run_pass2.py` → `measurements-pass2.json`, `verdict-pass2.tsv` (same `measure.py` bands/align as before). Sheets: `signoff-pass2/<group>.png` (iOS | before `ea8c5b0` | after pass 2, light and dark; missing tiles marked NOT CAPTURED) and `signoff-pass2/zoom/` (2 px/dp crops, 40–330 dp plus focus regions).
+
+**Coverage: 35 of 61 screens in light only (35 of 122 frames). No dark frames.** The capture (crash-tolerant `capture-chunked.sh`, light first) completed chunks 0–11 (onboarding, Today, Learn, walkthrough, Profile, intentions, journey) before the emulator died twice from the known RenderThread crash and then could not be restarted: the host kernel hit `kernel BUG at arch/x86/kvm/x86.c:689` (`kvm_spurious_fault` in `kvm_arch_vcpu_create`), leaving a stuck qemu zombie and KVM unusable. This needs a fresh box (or the Mac emulator). Not captured: all dark frames, light Settings (10 frames), Feasts (5) and Pray (10).
+
+**Promotions: none.** A promotion needs landmarks ≤2%, type-h ≤0.5 dp and 0 gaps >1 dp in both themes; no dark frames exist, and no light frame passes all three anyway (strict pass count in light: 0). Existing `matched` rows (onboarding-1/3, sign-in, sign-in-transition) are left as they were; their light numbers are identical to fix 1.
+
+| screen | light pass 2: lm % / type-h dp / gaps>1 of n (max) | light fix 1 | light before (`ea8c5b0`) | verdict |
+| --- | --- | --- | --- | --- |
+| all-intentions | 1.15 / 3.86 / 2 of 2 (30.9) | 1.15 / 1.9 / 2 of 3 (30.9) | 1.15 / 4.9 / 3 of 3 (30.9) | close: unchanged layout; −30.9 dp is reversed sample order; row type-h is the icon fixture |
+| all-prayers | 2.49 / 1.76 / 2 of 2 (4.29) | 2.49 / 1.76 / 2 of 2 (4.29) | 2.49 / 3.0 / 2 of 2 (4.29) | close: unchanged |
+| archived-intentions | 0.74 / 1.9 / 1 of 1 (2.19) | 0.74 / 1.9 / 1 of 1 (2.19) | 0.74 / 4.9 / 1 of 1 (2.19) | not comparable: empty state only |
+| delete-intention | 2.03 / 5.33 / 0 of 0 (0) | 3.35 / 3.24 / 0 of 0 (0) | 3.35 / 3.24 / 0 of 0 (0) | close: dialog landmarks 3.35 → 2.03%; type-h 5.3 dp (dialog text) |
+| intention-detail | 3.22 / 1.9 / 3 of 4 (33.9) | 1.15 / 1.9 / 3 of 5 (6.86) | 1.03 / 4.9 / 5 of 6 (14.43) | close, mixed: info rows now iOS size/pitch and Created uses clock date (17 Nov 2026); but content sits ~10–15 dp lower than iOS (lm 1.15 → 3.22%); −33.9 dp is CTA→tab bar (frame height) |
+| intention-editor | 2.82 / 0.67 / 5 of 9 (35.24) | 4.66 / 3.33 / 2 of 3 (41.57) | 4.66 / 3.33 / 2 of 3 (41.57) | close, improved: lm 4.66 → 2.82%, type-h 3.33 → 0.67; lower form gaps −10 to −35 dp |
+| journey-day-sheet | 2.59 / 0.81 / 3 of 4 (14.19) | 2.59 / 2.24 / 1 of 1 (14.19) | 2.59 / 2.24 / 1 of 1 (14.19) | close: type-h 2.24 → 0.81; header gap +14.2 dp unchanged |
+| journey-prayer-sheet | 3.36 / 3.9 / 4 of 5 (5.0) | 3.56 / 0.86 / 3 of 4 (5.0) | 3.56 / 0.86 / 4 of 4 (5.0) | close: lm 3.56 → 3.36% |
+| launch-splash | None / None / 0 of 0 (0) | None / None / 0 of 0 (0) | None / None / 0 of 0 (0) | unchanged; iOS ref mid-animation |
+| learn | 3.6 / 3.62 / 3 of 8 (3.19) | 2.17 / 3.62 / 6 of 9 (15.67) | 2.15 / 3.62 / 7 of 9 (25.95) | close, improved gaps: 6 → 3 gaps > 1 dp, max 15.7 → 3.2 dp (card→"The mysteries" fixed); lm 2.17 → 3.6% (lower list follows wrapping) |
+| learn-faq | 3.56 / 2.9 / 7 of 12 (27.81) | 1.44 / 3.29 / 9 of 14 (20.9) | 1.37 / 2.9 / 5 of 9 (11.24) | not comparable this pass: capture scrolled to a different offset (collapsed header on iOS) |
+| learn-mystery-detail | 2.38 / 3.86 / 0 of 7 (0.57) | 2.38 / 0.33 / 0 of 8 (0.76) | 2.38 / 3.0 / 0 of 8 (0.76) | close: gaps ≤0.57 dp; type-h 3.86 (was 0.33) — check zoom |
+| learn-search | 1.85 / 1.9 / 1 of 3 (2.19) | 4.06 / 3.19 / 4 of 4 (22.33) | 2.96 / 3.19 / 3 of 3 (29.81) | close, much improved: lm 4.06 → 1.85%, 1 gap > 1 dp (−2.19, tab-bar edge); type-h 1.9 |
+| learn-search-empty | 1.3 / 1.9 / 2 of 4 (32.05) | 0.74 / 2.52 / 4 of 4 (26.33) | 2.27 / 2.52 / 3 of 4 (29.81) | close: lm 1.3%; empty-state gap −32 dp |
+| mystery-detail-sheet | 3.06 / 2.71 / 1 of 8 (7.43) | 2.35 / 3.62 / 4 of 11 (4.0) | 2.35 / 2.33 / 6 of 8 (16.57) | close: gaps 4 → 1 > 1 dp but CTA gap +7.4 dp; lm 3.06% |
+| onboarding-1 | 1.47 / 0.29 / 1 of 5 (20.9) | 1.47 / 0.29 / 1 of 5 (20.9) | 0.87 / 2.0 / 3 of 5 (12.14) | unchanged from fix 1 (kept matched, flagged): only title→dots −20.9 dp (frame height) |
+| onboarding-2 | 1.47 / 0.29 / 1 of 5 (20.86) | 1.47 / 0.29 / 1 of 5 (20.86) | 0.84 / 2.0 / 3 of 5 (12.1) | unchanged from fix 1 (light identical); dark not captured |
+| onboarding-3 | 1.47 / 0.24 / 1 of 5 (20.9) | 1.47 / 0.24 / 1 of 5 (20.9) | 0.86 / 2.0 / 3 of 5 (12.14) | unchanged from fix 1 (kept matched, flagged) |
+| papal-intention-detail | 3.02 / 1.9 / 1 of 1 (2.19) | 3.02 / 1.9 / 1 of 1 (2.19) | 3.02 / 2.62 / 1 of 1 (2.19) | close: unchanged 3.02% |
+| prayer-journey-history | 3.13 / 3.9 / 3 of 3 (37.24) | 3.13 / 3.9 / 3 of 3 (37.24) | 3.13 / 3.9 / 3 of 3 (37.24) | close: unchanged |
+| prayer-journey-milestones | 3.61 / 4.67 / 4 of 7 (6.1) | 2.51 / 3.9 / 2 of 3 (14.1) | 2.51 / 3.9 / 2 of 3 (14.1) | close, mixed: max gap 14.1 → 6.1 dp but lm 2.51 → 3.61%, type-h 4.67 |
+| prayer-reader | 2.07 / 1.9 / 9 of 15 (15.95) | 2.07 / 1.9 / 9 of 16 (15.95) | 1.64 / 1.9 / 6 of 19 (17.43) | close: unchanged |
+| profile | 3.77 / 1.9 / 2 of 11 (3.81) | 4.32 / 1.9 / 7 of 13 (39.9) | 3.15 / 1.9 / 4 of 10 (24.38) | close, improved: gaps > 1 dp 7 → 2, max 39.9 → 3.8 dp; lm 4.32 → 3.77% |
+| profile-backup | 4.87 / 6.38 / 3 of 8 (19.9) | 4.63 / 3.71 / 4 of 6 (19.9) | 4.63 / 3.71 / 4 of 6 (19.9) | close: lm 4.87%, type-h 6.4 (worse) |
+| profile-sign-in | 1.51 / 0.29 / 4 of 5 (11.14) | 1.51 / 0.29 / 4 of 5 (11.14) | 1.51 / 0.29 / 4 of 5 (11.14) | close: Apple slot (known) |
+| rosary-prayers | 4.09 / 4.43 / 2 of 5 (4.0) | 4.09 / 4.43 / 2 of 6 (4.0) | 4.09 / 4.43 / 2 of 6 (4.0) | close: unchanged |
+| sign-in | 1.51 / 0.29 / 4 of 5 (11.14) | 1.51 / 0.29 / 4 of 5 (11.14) | 1.51 / 0.29 / 4 of 5 (11.14) | kept matched (Apple-slot gaps approved); unchanged |
+| sign-in-transition | None / None / 0 of 0 (0) | None / None / 0 of 0 (0) | None / None / 0 of 0 (0) | matched (plain fill) |
+| today | 2.46 / 4.14 / 6 of 14 (18.38) | 2.09 / 1.9 / 10 of 17 (13.81) | 2.09 / 2.95 / 10 of 17 (10.95) | close: gaps > 1 dp 10 → 6 but lm 2.09 → 2.46%, type-h 4.1; −18.4 dp is list→tab bar |
+| walkthrough-1 | 2.36 / 0.24 / 0 of 2 (1.0) | 2.36 / 0.24 / 0 of 2 (1.0) | 2.99 / 0.24 / 1 of 3 (2.33) | close: unchanged (2.36%) |
+| walkthrough-2 | 2.33 / 0.62 / 0 of 2 (1.0) | 2.33 / 0.62 / 0 of 2 (1.0) | 2.92 / 0.62 / 0 of 2 (0.62) | close: unchanged |
+| walkthrough-3 | 2.38 / 0.24 / 0 of 2 (1.0) | 2.38 / 0.24 / 0 of 2 (1.0) | 3.0 / 0.24 / 1 of 3 (2.43) | close: unchanged |
+| walkthrough-4 | 2.81 / 0.24 / 1 of 5 (13.29) | 2.81 / 0.24 / 1 of 5 (13.29) | 3.0 / 0.1 / 1 of 2 (2.76) | close: unchanged (2.81%, −13.3 dp) |
+| walkthrough-5 | 2.4 / 0.24 / 1 of 6 (1.33) | 3.14 / 0.24 / 1 of 5 (14.29) | 2.58 / 0.57 / 1 of 4 (14.29) | close, improved: lm 3.14 → 2.4%, Done gap 14.3 → 1.3 dp |
+| week-feast-sheet | 1.6 / 2.71 / 3 of 15 (11.67) | 2.22 / 4.76 / 6 of 10 (26.57) | 2.22 / 4.76 / 6 of 10 (26.57) | close, improved: lm 2.22 → 1.6%, type-h 4.76 → 2.71, max gap 26.6 → 11.7 dp |
+
+Not recaptured in pass 2 (verdict from fix 1 stands): `feast-detail`, `feast-patronages`, `feast-related-prayers`, `feast-scripture`, `feasts`, `pray-completion`, `pray-decade-end`, `pray-final-prayers`, `pray-hail-mary-bead`, `pray-intention-step`, `pray-michael`, `pray-mystery-plate`, `pray-opening`, `pray-replace-dialog`, `replay-welcome`, `rosary-settings-sheet`, `settings`, `settings-acknowledgements`, `settings-app-icon`, `settings-clear-history`, `settings-legal-privacy`, `settings-legal-terms`, `settings-notifications`, `settings-report-problem`, `settings-reset-rosary`, `settings-rosary`.
+
+**Recurring −2.19 dp gap at ~876 dp** in most frames is the content→floating tab bar edge, which follows the frame-height difference (956 vs 914.3); it is not a component gap.
