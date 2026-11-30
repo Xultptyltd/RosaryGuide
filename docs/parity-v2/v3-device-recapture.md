@@ -1,6 +1,6 @@
 # v3 device recapture (30 Nov 2026, Australia/Perth)
 
-**Result: no screen was promoted.** Every approved group was recaptured on a real emulator and measured against the iOS v2 refs. No screen met all three v2 thresholds together: landmarks within 2%, type size and line pitch within 0.5 sp, and gaps within 1 dp. Rows already marked `matched` stay as they are, but several of them fail the pitch and gap checks below. Re-judging them is up to the user.
+**Result: no screen was promoted.** (See **Fixed recapture** below for the post-fix numbers.) Every approved group was recaptured on a real emulator and measured against the iOS v2 refs. No screen met all three v2 thresholds together: landmarks within 2%, type size and line pitch within 0.5 sp, and gaps within 1 dp. Rows already marked `matched` stay as they are, but several of them fail the pitch and gap checks below. Re-judging them is up to the user.
 
 ## Setup
 
@@ -126,3 +126,77 @@ All under `/workspace/android/shots/v3/`:
 - `zoom/<screen>-<theme>-top.png`: the 40–330 dp crops at 3 px/dp.
 - `capture-v3b.sh`: the capture script.
 - `apk/`: the pinned APKs.
+
+## Fixed recapture (30 Nov 2026, Australia/Perth)
+
+Build: `397865e` on `android` (fixes `5e40801`, `7bb7ba0`, `d392a98`, `3ed8dc8`, `397865e`). Frames are in `/workspace/android/shots/v3/android-fixed/` (122). Most were captured from `d392a98`; onboarding 1–3 and replay-welcome were recaptured from `3ed8dc8`, and walkthrough 1–5 from `397865e`. Later commits only touched those screens. The device is the same `rosaryguide_m0`. The measures are the same as above; run `tools/run_fixed.py` to get `verdict-fixed.tsv` and `measurements-fixed.json`.
+
+**Rule used for the verdicts:** gaps between bands that both sit in a single top-anchored or bottom-anchored group must be within 1 dp. Gaps that span the two groups follow the 41.7 dp frame-height difference (956 vs 914.3), so they are judged by the landmark test instead. This rule only affects onboarding-1/3 and is flagged for the user.
+
+**Harness finding:** `Pixel7SystemChrome.pixel7WindowInsets` set `systemBars` after `statusBars`, which gave `statusBars` a 24 dp bottom inset. Every `statusBarsPadding()` block was therefore 24 dp taller in Roborazzi than on device, and the approved Learn, Profile and Feasts frames were tuned with that artifact. This is fixed in `d392a98`, and the harness now renders through the real `AppTabFrame`.
+
+| screen | light after: lm % / type-h dp / gaps>1 of n (max) | dark after | before (light lm) | verdict |
+| --- | --- | --- | --- | --- |
+| all-intentions | 1.15 / 1.9 / 2/3 (30.9) | 1.22 / 4.71 / 1/5 (2.24) | 1.15 | close: row type-h Δ is the icon/emoji fixture; light −30.9 dp gap is the reversed sample order |
+| all-prayers | 2.49 / 1.76 / 2/2 (4.29) | 2.49 / 1.76 / 1/17 (4.29) | 2.49 | close: Learn tab now selected; landmarks 2.49% (list rows −4.3 dp) |
+| archived-intentions | 0.74 / 1.9 / 1/1 (2.19) | None / None / 0/0 (0) | 0.74 | not comparable: Archive unreachable on device, empty state only |
+| delete-intention | 3.35 / 3.24 / 0/0 (0) | 1.55 / 2.52 / 0/0 (0) | 3.35 | not captured: dialog not reachable by automation |
+| feast-detail | 2.72 / 3.52 / 7/12 (22.19) | 2.72 / 3.52 / 8/13 (22.19) | 4.54 | close: nav title fixed (75.0 vs 74.7, was 129.1); Feasts tab selected; landmarks 2.72%; deck wraps to 2 lines at 411 dp width, so body gaps shift ~17–22 dp |
+| feast-patronages | 2.82 / 1.9 / 6/9 (25.48) | 2.82 / 0.48 / 6/11 (4.29) | 4.65 | close: double inset fixed (4.65 → 2.82%); row gaps +4.3 dp |
+| feast-related-prayers | 1.74 / 1.9 / 3/13 (4.67) | 2.07 / 1.24 / 3/13 (16.19) | 4.65 | close: light now within 1.74%, dark 2.07%; row gaps +3.9–4.7 dp |
+| feast-scripture | 3.16 / 3.52 / 6/9 (9.14) | 3.16 / 3.52 / 6/9 (9.14) | 4.65 | close: 3.16%; scripture rows +9.1 dp each |
+| feasts | 2.8 / 2.19 / 2/12 (2.19) | 2.76 / 9.67 / 5/9 (3.95) | 4.07 | close: status band gone, content offset fixed (search/list 211.8 vs 211.7); landmarks 2.8%; dark type-h is the month chip |
+| intention-detail | 1.15 / 1.9 / 3/5 (6.86) | 0.98 / 3.62 / 1/2 (1.81) | 1.03 | close: Back returns to Profile; stats at 273.5/297.1 vs 274/296.7; info rows pitch 36 vs 41 dp and value text larger than iOS; Edit capsule style differs; Created date uses real clock |
+| intention-editor | 4.66 / 3.33 / 2/3 (41.57) | 4.62 / 2.19 / 0/1 (0.29) | 4.66 | close: landmarks 4.66% (unchanged, not in scope) |
+| journey-day-sheet | 2.59 / 2.24 / 1/1 (14.19) | 2.59 / 2.52 / 1/1 (3.1) | 2.59 | close: unchanged (2.59%) |
+| journey-prayer-sheet | 3.56 / 0.86 / 3/4 (5.0) | 4.03 / 1.14 / 4/6 (32.81) | 3.56 | close: unchanged (3.6–4.0%) |
+| launch-splash | None / None / 0/0 (0) | 2.35 / 1.81 / 0/0 (0) | None | unchanged; iOS ref mid-animation |
+| learn | 2.17 / 3.62 / 6/9 (15.67) | 4.09 / 0.76 / 2/4 (43.19) | 2.15 | close: status band gone, search 212.2 vs 212.0, intro title wraps beside the icon; card→"The mysteries" gap −15.7/−23.9 dp remains |
+| learn-faq | 1.44 / 3.29 / 9/14 (20.9) | None / None / 0/0 (0) | 1.37 | close: unchanged gaps (wrapping) |
+| learn-mystery-detail | 2.38 / 0.33 / 0/8 (0.76) | 2.38 / 0.76 / 0/4 (0.43) | 2.38 | close: Learn tab selected, type ≤0.76, gaps ≤0.76 dp, landmarks 2.38% |
+| learn-search | 4.06 / 3.19 / 4/4 (22.33) | 4.06 / 0.76 / 2/2 (20.24) | 2.96 | close: offset fixed; result list gaps −13 to −20 dp (result row height) |
+| learn-search-empty | 0.74 / 2.52 / 4/4 (26.33) | 0.67 / 8.62 / 0/0 (0) | 2.27 | close: landmarks 0.74/0.67% (was 2.27); empty-state gaps −4.7/−26 dp |
+| mystery-detail-sheet | 2.35 / 3.62 / 4/11 (4.0) | 3.25 / 3.62 / 4/12 (4.0) | 2.35 | DOWNGRADED to close: body pitch 23.9 vs 23.75 dp (fixed); sheet 2.35–3.25% high; CTA gaps up to 4 dp |
+| onboarding-1 | 1.47 / 0.29 / 1/5 (20.9) | 1.43 / 0.48 / 2/5 (20.9) | 0.87 | kept matched, flagged: title pitch +0.3, subtitle +0.4, dots 18×6 capsule now; title→dots −20.9 dp follows frame height |
+| onboarding-2 | 1.47 / 0.29 / 1/5 (20.86) | 2.18 / 0.43 / 2/5 (20.86) | 0.84 | DOWNGRADED to close: dark landmark 2.18%; title ink pitch +0.6 dp |
+| onboarding-3 | 1.47 / 0.24 / 1/5 (20.9) | 1.43 / 0.43 / 2/5 (20.9) | 0.86 | kept matched, flagged: as onboarding-1 (title pitch 0.0) |
+| papal-intention-detail | 3.02 / 1.9 / 1/1 (2.19) | 3.6 / 0.48 / 0/0 (0) | 3.02 | close: landmarks 3.0–3.6% |
+| pray-completion | 1.36 / 0.29 / 4/13 (6.52) | 1.83 / 0.48 / 2/6 (3.29) | 1.36 | close: unchanged |
+| pray-decade-end | 2.47 / 6.95 / 3/5 (25.33) | 2.47 / 7.48 / 3/5 (25.33) | 3.35 | close: landmarks 3.35 → 2.47%; −25 dp is the title→track gap (frame height) |
+| pray-final-prayers | 2.87 / 6.95 / 4/11 (25.9) | 2.87 / 7.48 / 5/11 (25.9) | 3.31 | close: 2.87% |
+| pray-hail-mary-bead | 2.47 / 6.95 / 3/9 (10.05) | 2.47 / 7.48 / 3/9 (10.05) | 3.54 | close: 2.47% |
+| pray-intention-step | 0.48 / 0.67 / 0/1 (0.67) | 0.91 / 7.24 / 0/0 (0) | 0.48 | close: light 0.48% / type 0.67 dp; dark type-h 7.2 dp |
+| pray-michael | 1.32 / 4.29 / 3/13 (15.9) | 1.36 / 9.29 / 1/10 (17.1) | 1.32 | close: language-control gaps (approved) |
+| pray-mystery-plate | 2.23 / 1.05 / 5/14 (4.62) | 1.41 / 7.24 / 0/7 (0.33) | 2.23 | close: unchanged |
+| pray-opening | 2.47 / 6.95 / 2/4 (7.19) | 2.47 / 7.48 / 2/4 (7.19) | 3.35 | close: title fraction 0.371 vs 0.3706; "Opening prayers" no longer clipped; track→title 213 vs 222 dp (frame height) |
+| pray-replace-dialog | 1.82 / None / 0/0 (0) | None / None / 0/0 (0) | None | visual only (scrim) |
+| prayer-journey-history | 3.13 / 3.9 / 3/3 (37.24) | 3.89 / 10.95 / 0/0 (0) | 3.13 | close: unchanged |
+| prayer-journey-milestones | 2.51 / 3.9 / 2/3 (14.1) | 3.21 / 11.05 / 1/1 (1.67) | 2.51 | close: unchanged |
+| prayer-reader | 2.07 / 1.9 / 9/16 (15.95) | 2.07 / 9.29 / 7/13 (15.71) | 1.64 | close: language→body gap 57.9 vs 59.3 dp (−1.4, was −17.4); later paragraph gaps ±15 dp from wrapping |
+| profile | 4.32 / 1.9 / 7/13 (39.9) | 4.26 / 10.9 / 2/4 (11.71) | 3.15 | close: status band gone, first card 217.9 vs 217.7; lower cards shift with content |
+| profile-backup | 4.63 / 3.71 / 4/6 (19.9) | 4.63 / 0.86 / 2/4 (11.71) | 4.63 | close: unchanged 4.63% |
+| profile-sign-in | 1.51 / 0.29 / 4/5 (11.14) | 1.51 / 0.38 / 4/5 (10.81) | 1.51 | close: Apple slot (known) |
+| replay-welcome | 1.47 / 0.29 / 1/5 (20.9) | 1.43 / 0.48 / 2/5 (20.9) | 0.87 | close (not promoted): same results as onboarding-1 |
+| rosary-prayers | 4.09 / 4.43 / 2/6 (4.0) | 3.14 / 0.24 / 0/3 (1.0) | 4.09 | close: dark 3.14%, light 4.09% |
+| rosary-settings-sheet | 3.91 / 6.38 / 0/0 (0) | 3.91 / 4.1 / 0/0 (0) | 3.91 | close: unchanged |
+| settings | 2.14 / 5.9 / 5/7 (6.86) | 2.14 / 5.9 / 5/7 (2.76) | 2.14 | close: white back disc with shadow, iOS row chevron and hairline colour; rows +1.6 to +2.8 dp; row text type-h 5.9 (label size) |
+| settings-acknowledgements | 2.85 / 3.24 / 4/12 (3.52) | 2.81 / 3.24 / 4/24 (3.71) | 2.85 | close: same chrome fixes; rows +3.5 dp |
+| settings-app-icon | 0.36 / 0.33 / 1/1 (8.0) | 4.3 / 7.62 / 2/3 (39.33) | 0.61 | close: layout differs from iOS (grid vs list) |
+| settings-clear-history | 3.1 / 5.48 / 3/3 (18.05) | 3.1 / 5.52 / 4/4 (17.33) | 3.1 | close: dialog |
+| settings-legal-privacy | 1.87 / 3.48 / 9/28 (13.05) | 1.87 / 3.48 / 9/27 (13.05) | 1.87 | close: back disc fixed; wrap-driven gaps |
+| settings-legal-terms | 3.43 / 1.57 / 10/26 (29.76) | 3.43 / 1.57 / 10/25 (29.62) | 3.43 | close: wrap-driven gaps |
+| settings-notifications | 1.34 / 5.33 / 3/4 (17.95) | 1.27 / 3.9 / 6/6 (1.81) | 1.34 | close: rows −18.7 dp vs iOS (row structure) |
+| settings-report-problem | 1.79 / 6.29 / 1/1 (7.24) | 1.89 / 6.29 / 0/0 (0) | 1.79 | close: dialog type-h 6.3 |
+| settings-reset-rosary | 3.36 / 5.24 / 1/2 (4.86) | 3.33 / 5.24 / 4/8 (12.48) | 3.36 | close: unchanged |
+| settings-rosary | 3.29 / 5.33 / 2/2 (4.95) | 4.59 / 1.81 / 0/0 (0) | 3.29 | close: unchanged |
+| sign-in | 1.51 / 0.29 / 4/5 (11.14) | 1.51 / 0.38 / 4/5 (10.81) | 1.51 | kept matched: Apple-slot gaps approved |
+| sign-in-transition | None / None / 0/0 (0) | None / None / 0/0 (0) | None | matched (plain fill) |
+| today | 2.09 / 1.9 / 10/17 (13.81) | 1.96 / 5.67 / 8/17 (6.71) | 2.09 | close: title size/pitch fixed (pitch 63.2 vs 62.7, ink 37.3 vs 38); dark selected pill black; lower gaps −5.7 to −13.8 dp |
+| walkthrough-1 | 2.36 / 0.24 / 0/2 (1.0) | 2.36 / 0.24 / 3/11 (18.24) | 2.99 | close: full screen, no tab bar, Continue visible, Back closes; close button at status inset; landmarks 2.36% |
+| walkthrough-2 | 2.33 / 0.62 / 0/2 (1.0) | 2.33 / 0.62 / 2/3 (26.19) | 2.92 | close: as walkthrough-1 |
+| walkthrough-3 | 2.38 / 0.24 / 0/2 (1.0) | 2.33 / 0.33 / 1/2 (1.81) | 3.0 | close: as walkthrough-1 |
+| walkthrough-4 | 2.81 / 0.24 / 1/5 (13.29) | 2.77 / 0.62 / 2/5 (13.29) | 3.0 | close: 2.8% |
+| walkthrough-5 | 3.14 / 0.24 / 1/5 (14.29) | 3.13 / 0.62 / 3/6 (15.52) | 2.58 | close: 3.1%; "Done" link is blue on Android, ink on iOS |
+| week-feast-sheet | 2.22 / 4.76 / 6/10 (26.57) | 4.12 / 4.76 / 8/9 (26.57) | 2.22 | close: unchanged |
+
+Sign-off sheets: `/workspace/android/shots/v3/signoff-fixed/<group>.png` (iOS | before `ea8c5b0` | after, light and dark, with metrics) and `signoff-fixed/zoom/` (2 px/dp crops, 40–330 dp plus focus regions).
