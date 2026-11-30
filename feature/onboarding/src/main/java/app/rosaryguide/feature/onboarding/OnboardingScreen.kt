@@ -100,7 +100,8 @@ fun OnboardingScreen(
                     val active = i == pagerState.currentPage
                     Box(
                         modifier = Modifier
-                            .size(if (active) 8.dp else 7.dp)
+                            // iOS PageDots: 18×6 pt capsule for the current page, 6 pt dots, sm spacing.
+                            .size(width = if (active) 18.dp else 6.dp, height = 6.dp)
                             .clip(CircleShape)
                             .background(if (active) palette.ink else palette.strokeStrong),
                     )
@@ -162,9 +163,10 @@ private fun OnboardingPageBody(
         val titleTopPad = (frameHeight * RosarySpace.ParityFractions.onboardingTitleTop - panelHeight)
             .coerceAtLeast(RosarySpace.lg)
         // iOS line pitch on device: title 41.7 pt (SF natural leading of the 32 pt face),
-        // subtitle 24.7 pt.
+        // subtitle 24.7 pt. The title is set 0.5 sp under 41.7 because a 41.7 sp line box
+        // measured 42.3 dp ink-to-ink on the 420 dpi device (line boxes snap to whole px).
         val tightTitle = RosaryType.headingPrimary.copy(
-            lineHeight = 41.7.sp,
+            lineHeight = 41.2.sp,
             platformStyle = PlatformTextStyle(includeFontPadding = false),
         )
         val tightBody = RosaryType.body.copy(
