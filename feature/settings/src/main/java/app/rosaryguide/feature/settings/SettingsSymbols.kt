@@ -269,6 +269,75 @@ object SettingsSymbols {
     private var _spark: ImageVector? = null
     private var _doc: ImageVector? = null
     private var _hand: ImageVector? = null
+
+    /** SF `clock` (light): ring with hands to 12 and 9. */
+    val clock: ImageVector
+        get() = _clock ?: image(20f, "Clock") {
+            val s = SolidColor(Color.Black)
+            path(fill = null, stroke = s, strokeLineWidth = 1.25f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(17.7f, 10f)
+                arcTo(7.7f, 7.7f, 0f, true, true, 2.3f, 10f)
+                arcTo(7.7f, 7.7f, 0f, true, true, 17.7f, 10f)
+                close()
+                moveTo(10f, 4.9f); lineTo(10f, 10f); lineTo(6.5f, 10f)
+            }
+        }.also { _clock = it }
+
+    /** SF `calendar`: rounded sheet with a solid header band and a dot grid. */
+    val calendar: ImageVector
+        get() = _calendar ?: image(20f, "Calendar") {
+            val s = SolidColor(Color.Black)
+            path(fill = null, stroke = s, strokeLineWidth = 1.25f, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(4.3f, 3.0f); lineTo(15.7f, 3.0f)
+                arcTo(2.5f, 2.5f, 0f, false, true, 18.2f, 5.5f)
+                lineTo(18.2f, 14.6f)
+                arcTo(2.5f, 2.5f, 0f, false, true, 15.7f, 17.1f)
+                lineTo(4.3f, 17.1f)
+                arcTo(2.5f, 2.5f, 0f, false, true, 1.8f, 14.6f)
+                lineTo(1.8f, 5.5f)
+                arcTo(2.5f, 2.5f, 0f, false, true, 4.3f, 3.0f)
+                close()
+            }
+            path(fill = s) {
+                moveTo(4.3f, 3.0f); lineTo(15.7f, 3.0f)
+                arcTo(2.5f, 2.5f, 0f, false, true, 18.2f, 5.5f)
+                lineTo(18.2f, 6.3f); lineTo(1.8f, 6.3f); lineTo(1.8f, 5.5f)
+                arcTo(2.5f, 2.5f, 0f, false, true, 4.3f, 3.0f)
+                close()
+                val cols = floatArrayOf(5.0f, 7.5f, 10f, 12.5f, 15f)
+                val rows = floatArrayOf(9.0f, 11.6f, 14.2f)
+                rows.forEachIndexed { r, y ->
+                    cols.forEachIndexed { c, x ->
+                        val show = when (r) { 0 -> c >= 1; 1 -> true; else -> c <= 2 }
+                        if (show) dot(x, y, 0.8f)
+                    }
+                }
+            }
+        }.also { _calendar = it }
+
+    /** SF `bell.badge`: the bell with a solid badge dot at the top trailing corner. */
+    val bellBadge: ImageVector
+        get() = _bellBadge ?: image(20f, "BellBadge") {
+            val s = SolidColor(Color.Black)
+            path(fill = null, stroke = s, strokeLineWidth = 1.5f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(11.6f, 3.1f)
+                curveTo(11.1f, 2.9f, 10.6f, 2.8f, 10f, 2.8f)
+                curveTo(7.85f, 2.8f, 6.15f, 4.55f, 6.15f, 6.9f)
+                lineTo(6.15f, 11.15f)
+                lineTo(4.05f, 13.85f)
+                lineTo(15.95f, 13.85f)
+                lineTo(13.85f, 11.15f)
+                lineTo(13.85f, 8.6f)
+                moveTo(7.85f, 15.35f)
+                curveTo(8.25f, 16.45f, 9.05f, 17.2f, 10f, 17.2f)
+                curveTo(10.95f, 17.2f, 11.75f, 16.45f, 12.15f, 15.35f)
+            }
+            path(fill = s) { dot(14.6f, 4.6f, 2.5f) }
+        }.also { _bellBadge = it }
+
+    private var _clock: ImageVector? = null
+    private var _calendar: ImageVector? = null
+    private var _bellBadge: ImageVector? = null
 }
 
 private fun image(
@@ -285,6 +354,13 @@ private fun image(
 
 private fun androidx.compose.ui.graphics.vector.PathBuilder.knob(cx: Float, cy: Float) {
     val r = 1.55f
+    moveTo(cx + r, cy)
+    arcTo(r, r, 0f, true, true, cx - r, cy)
+    arcTo(r, r, 0f, true, true, cx + r, cy)
+    close()
+}
+
+private fun androidx.compose.ui.graphics.vector.PathBuilder.dot(cx: Float, cy: Float, r: Float) {
     moveTo(cx + r, cy)
     arcTo(r, r, 0f, true, true, cx - r, cy)
     arcTo(r, r, 0f, true, true, cx + r, cy)

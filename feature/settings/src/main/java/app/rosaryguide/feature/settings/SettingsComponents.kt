@@ -38,6 +38,12 @@ import app.rosaryguide.core.designsystem.component.GuideSectionLabel
 import app.rosaryguide.core.designsystem.theme.LocalThemePalette
 import app.rosaryguide.core.designsystem.theme.PageStyle
 import app.rosaryguide.core.designsystem.theme.Hairline
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.layout
 import app.rosaryguide.core.designsystem.theme.RosarySpace
 import app.rosaryguide.core.designsystem.theme.RosaryType
 import app.rosaryguide.core.designsystem.theme.isAccessibilitySize
@@ -69,7 +75,16 @@ fun SettingsSection(
         if (carded) {
             Column(Modifier.settingsGroupCard()) { content() }
         } else {
-            content()
+            // iOS SettingsRowChrome: the last row of a section (no divider) takes
+            // `.padding(.bottom, -Space.lg)`, so the section ends 16 pt above its last row.
+            val trim = RosarySpace.lg
+            Column(
+                Modifier.layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints)
+                    val height = (placeable.height - trim.roundToPx()).coerceAtLeast(0)
+                    layout(placeable.width, height) { placeable.place(0, 0) }
+                },
+            ) { content() }
         }
     }
 }
@@ -250,10 +265,9 @@ fun SettingsNavigationRow(
                     icon,
                     contentDescription = null,
                     tint = color,
-                    modifier = Modifier
-                        .width(24.dp)
-                        .size(20.dp)
-                        .padding(end = 0.dp),
+                    // iOS SettingsRowIcon: 20 pt light SF Symbol in a 24 pt column. The symbol
+                    // vectors carry ~2 pt of inset, so a 24 dp box gives the same ~20 dp ink.
+                    modifier = Modifier.size(24.dp),
                 )
                 Spacer(Modifier.width(RosarySpace.lg))
             }
@@ -318,11 +332,10 @@ fun SettingsToggleRow(
                 color = if (enabled) palette.ink else palette.dim,
             )
             }
-            Switch(
+            app.rosaryguide.core.designsystem.component.GuideSwitch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 enabled = enabled,
-                colors = settingsSwitchColors(),
             )
         }
     } else
@@ -333,14 +346,14 @@ fun SettingsToggleRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
+            // Same 20 pt icon column as SettingsRowChrome (ink, Space.lg to the label).
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = palette.dim,
-                modifier = Modifier
-                    .size(22.dp)
-                    .padding(end = RosarySpace.sm),
+                tint = palette.ink,
+                modifier = Modifier.size(24.dp),
             )
+            Spacer(Modifier.width(RosarySpace.lg))
         }
         Text(
             title,
@@ -348,12 +361,53 @@ fun SettingsToggleRow(
             color = if (enabled) palette.ink else palette.dim,
             modifier = Modifier.weight(1f),
         )
-        Switch(
+        // iOS switch track overhangs the trailing gutter by ~2 pt.
+        app.rosaryguide.core.designsystem.component.GuideSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             enabled = enabled,
-            colors = settingsSwitchColors(),
+            modifier = Modifier.offset(x = 2.dp),
         )
+    }
+}
+
+/**
+ * iOS SettingsTimeRow: icon + title, then the compact `UIDatePicker` capsule (tertiary
+ * system fill, 36 pt tall, ~13 pt side padding, ink time text at ~16.5 pt).
+ */
+@Composable
+fun SettingsTimeRow(
+    title: String,
+    time: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+) {
+    val palette = LocalThemePalette.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .sizeIn(minHeight = 56.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(imageVector = icon, contentDescription = null, tint = palette.ink, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.width(RosarySpace.lg))
+        }
+        Text(title, style = RosaryType.bodyPray, color = palette.ink, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(RosarySpace.md))
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier
+                .height(36.dp)
+                .clip(RoundedCornerShape(percent = 50))
+                .background(if (palette.isDark) Color(0xFF1C1C1F) else Color(0xFFEFEFF0))
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+                .semantics { contentDescription = title }
+                .padding(horizontal = 13.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(time, style = RosaryType.bodyPray.copy(fontSize = 16.5.sp), color = palette.ink, maxLines = 1)
+        }
     }
 }
 
@@ -366,18 +420,38 @@ fun SettingsFootnote(text: String, modifier: Modifier = Modifier) {
         color = palette.dim,
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = RosarySpace.sm, bottom = RosarySpace.md),
+            // iOS SettingsFootnote: `.padding(.top, Space.lg − sectionGap)` inside a
+            // sectionGap-spaced stack, so it sits Space.lg below the rows.
+            .padding(top = RosarySpace.lg, bottom = RosarySpace.md),
     )
+}
+
+/**
+ * iOS SettingsLastRowTrim: the last row of a DividedRows group lays out Space.lg shorter,
+ * content top-aligned (it keeps drawing in the trimmed space).
+ */
+fun Modifier.settingsLastRowTrim(): Modifier = this.layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val height = (placeable.height - 16.dp.roundToPx() /* Space.lg */).coerceAtLeast(0)
+    layout(placeable.width, height) { placeable.place(0, 0) }
 }
 
 @Composable
 fun SettingsDivider() {
     val palette = LocalThemePalette.current
-    // iOS SettingsDivider: separator × 0.72 at 1/3 pt. Sampled from the refs it renders
-    // #EEEEEF on white and #1E1E20 on black; palette.hair at full strength was darker.
-    HorizontalDivider(
-        color = if (palette.isDark) SettingsDividerDark else SettingsDividerLight,
-        thickness = Hairline.thickness,
+    // iOS SettingsDivider: separator × 0.72 at 1/3 pt, drawn as an overlay on the bottom
+    // of the row above (it adds no height, so rows keep the 56 pt pitch). Sampled from the
+    // refs it renders #EEEEEF on white and #1E1E20 on black.
+    val color = if (palette.isDark) SettingsDividerDark else SettingsDividerLight
+    val thickness = Hairline.thickness
+    androidx.compose.foundation.layout.Spacer(
+        Modifier
+            .fillMaxWidth()
+            .height(0.dp)
+            .drawBehind {
+                val t = thickness.toPx()
+                drawRect(color, topLeft = androidx.compose.ui.geometry.Offset(0f, -t), size = androidx.compose.ui.geometry.Size(size.width, t))
+            },
     )
 }
 

@@ -1,6 +1,7 @@
 package app.rosaryguide.core.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,6 +50,8 @@ fun GuestBackupCard(
             .fillMaxWidth()
             .clip(shape)
             .background(palette.cardSurface(pageStyle))
+            // iOS guideSurface: fill plus a 1 pt cardSurfaceStroke rim.
+            .border(1.dp, palette.cardSurfaceStroke, shape)
             .padding(horizontal = RosarySpace.lg, vertical = RosarySpace.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -56,9 +59,10 @@ fun GuestBackupCard(
             painter = painterResource(R.drawable.ic_icloud_arrow_up),
             contentDescription = null,
             colorFilter = ColorFilter.tint(palette.ink),
-            modifier = Modifier.size(34.dp),
+            // The SF Symbol's layout box is taller than its ink: ~1.5 pt above, ~4.5 pt below.
+            modifier = Modifier.padding(top = 1.5.dp).size(41.dp, 36.dp),
         )
-        Spacer(Modifier.height(RosarySpace.md))
+        Spacer(Modifier.height(RosarySpace.md + 4.5.dp))
         Text(
             text = headline,
             style = RosaryType.bodyPray,
@@ -68,7 +72,7 @@ fun GuestBackupCard(
         Spacer(Modifier.height(RosarySpace.xs))
         Text(
             text = "Sign in or create an account to keep your intentions and history safe across devices",
-            style = RosaryType.bodyPray,
+            style = RosaryType.bodyPray, // iOS bodySmall = callout 16
             color = palette.dim,
             textAlign = TextAlign.Center,
         )

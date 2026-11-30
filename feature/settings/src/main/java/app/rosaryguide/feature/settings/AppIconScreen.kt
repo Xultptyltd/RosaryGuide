@@ -50,55 +50,55 @@ fun AppIconScreen(
 ) {
     val palette = LocalThemePalette.current
     val shape = RoundedCornerShape(RosarySpace.containerRadius)
+    val cardFill = palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Plain)
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(palette.bg),
     ) {
         GuideDetailTopBar(title = "App icon", onBack = onBack, milkyOnPlain = true, chevronBack = true)
+        // iOS SettingsDetailScaffold: contentTop 16 under the bar, sections sectionGap (44) apart.
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = RosarySpace.gutter)
-                .padding(bottom = RosarySpace.xxl),
+                .padding(top = RosarySpace.lg, bottom = RosarySpace.xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             AppIconHomePreview(selected = selected)
-            Spacer(Modifier.height(RosarySpace.xl))
-            Text(
+            Spacer(Modifier.height(RosarySpace.section))
+            app.rosaryguide.core.designsystem.component.GuideSectionLabel(
                 text = "Available",
+                strong = true,
                 style = RosaryType.bodyPray,
-                color = palette.ink,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = RosarySpace.sm),
+                modifier = Modifier.fillMaxWidth(),
             )
-            AppIconOption.entries.forEach { option ->
+            // VStack(spacing: lg); the label already pads xs below itself.
+            Spacer(Modifier.height(RosarySpace.lg - RosarySpace.xs))
+            AppIconOption.entries.forEachIndexed { index, option ->
                 val isOn = option == selected
+                if (index > 0) Spacer(Modifier.height(RosarySpace.sm))
+                // iOS row: HStack(spacing lg) padded md on a guideCard (fill + 1 pt rim).
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(shape)
-                        .background(palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Plain))
+                        .background(cardFill)
+                        .border(1.dp, palette.cardSurfaceStroke, shape)
                         .clickable { onSelect(option) }
                         .padding(RosarySpace.md),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Image(
-                        painter = painterResource(previewOf(option)),
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape((56 * 0.225).dp)),
-                    )
+                    AppIconThumbnail(option, 56.dp)
                     Text(
                         text = option.title,
                         style = RosaryType.bodyPray,
                         color = palette.ink,
+                        maxLines = 1,
                         modifier = Modifier
                             .weight(1f)
-                            .padding(start = RosarySpace.md),
+                            .padding(start = RosarySpace.lg),
                     )
                     if (isOn) {
                         Icon(
@@ -109,10 +109,24 @@ fun AppIconScreen(
                         )
                     }
                 }
-                Spacer(Modifier.height(RosarySpace.sm))
             }
         }
     }
+}
+
+/** iOS AppIconThumbnail: continuous 22.5% corner with a 1 pt selectionStroke rim. */
+@Composable
+private fun AppIconThumbnail(option: AppIconOption, size: androidx.compose.ui.unit.Dp) {
+    val palette = LocalThemePalette.current
+    val corner = RoundedCornerShape(size * 0.225f)
+    Image(
+        painter = painterResource(previewOf(option)),
+        contentDescription = null,
+        modifier = Modifier
+            .size(size)
+            .clip(corner)
+            .border(1.dp, palette.strokeSubtle, corner),
+    )
 }
 
 private fun previewOf(option: AppIconOption): Int = when (option) {
@@ -124,59 +138,71 @@ private fun previewOf(option: AppIconOption): Int = when (option) {
 
 @Composable
 private fun AppIconHomePreview(selected: AppIconOption) {
+    // iOS AppIconHomePreview: a phone outline (2 pt selectionStroke, 44 pt top corners) cropped
+    // at 236 pt, its screen (bg, 36 pt top corners) inset 8 pt, showing a 4-column grid of
+    // 52 pt tiles (column gap 12, row gap 16, padded lg / top xl), all on a guideCard.
     val palette = LocalThemePalette.current
-    val phone = RoundedCornerShape(36.dp)
+    val card = RoundedCornerShape(RosarySpace.containerRadius)
+    val frameShape = RoundedCornerShape(topStart = 44.dp, topEnd = 44.dp)
+    val screenShape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)
+    val tile = 52.dp
     val placeholders = listOf("Calendar", "Photos", "Camera", "Mail", "Notes", "Reminders", "Clock")
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(phone)
+            .height(236.dp)
+            .clip(card)
             .background(palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Plain))
-            .padding(horizontal = 28.dp, vertical = 28.dp),
+            .border(1.dp, palette.cardSurfaceStroke, card)
+            .padding(start = RosarySpace.xl, end = RosarySpace.xl, top = RosarySpace.lg),
     ) {
-        val cell = 56.dp
-        val gap = 16.dp
-        // Two rows of four: selected icon first, then seven placeholders.
-        val labels = listOf("Rosary Guide") + placeholders
-        labels.chunked(4).forEach { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
-            ) {
-                row.forEachIndexed { index, label ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(cell + 8.dp)) {
-                        if (label == "Rosary Guide") {
-                            Image(
-                                painter = painterResource(previewOf(selected)),
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(cell)
-                                    .clip(RoundedCornerShape((56 * 0.225).dp)),
-                            )
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .size(cell)
-                                    .clip(RoundedCornerShape((56 * 0.225).dp))
-                                    .background(if (palette.isDark) Color(0xFF3A3A3C) else Color(0xFFE8E8ED)),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                PlaceholderGlyph(label, tint = palette.dim)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(236.dp)
+                .border(2.dp, palette.strokeSubtle, frameShape)
+                .padding(start = RosarySpace.sm, end = RosarySpace.sm, top = RosarySpace.sm)
+                .clip(screenShape)
+                .background(palette.bg)
+                .padding(start = RosarySpace.lg, end = RosarySpace.lg, top = RosarySpace.xl),
+            verticalArrangement = Arrangement.spacedBy(RosarySpace.lg),
+        ) {
+            val labels = listOf("Rosary Guide") + placeholders
+            labels.chunked(4).forEach { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(RosarySpace.md),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    row.forEach { label ->
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(RosarySpace.xs),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            if (label == "Rosary Guide") {
+                                AppIconThumbnail(selected, tile)
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(tile)
+                                        .clip(RoundedCornerShape(tile * 0.225f))
+                                        .background(palette.surface),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    PlaceholderGlyph(label, tint = palette.dim)
+                                }
                             }
+                            Text(
+                                text = label,
+                                style = RosaryType.captionPray,
+                                color = palette.ink,
+                                textAlign = TextAlign.Center,
+                            )
                         }
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = label,
-                            style = RosaryType.captionPray,
-                            color = palette.ink,
-                            maxLines = 2,
-                            textAlign = TextAlign.Center,
-                            overflow = TextOverflow.Clip,
-                        )
                     }
                 }
             }
-            Spacer(Modifier.height(gap))
         }
     }
 }
@@ -184,7 +210,8 @@ private fun AppIconHomePreview(selected: AppIconOption) {
 
 @Composable
 private fun PlaceholderGlyph(label: String, tint: Color) {
-    Canvas(Modifier.size(26.dp)) {
+    // iOS decorativeGridIcon(size: tile × 0.42) ≈ 22 pt glyphs.
+    Canvas(Modifier.size(24.dp)) {
         val s = this.size.minDimension
         val stroke = Stroke(width = s * 0.08f, cap = StrokeCap.Round)
         when (label) {

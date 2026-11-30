@@ -9,6 +9,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -86,7 +88,7 @@ fun NotificationsSettingsScreen(
             NotificationPermissionState.Granted -> apply(true)
             NotificationPermissionState.NotDetermined -> {
                 if (Build.VERSION.SDK_INT >= 33) {
-                    launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    markNotificationPermissionAsked(context); launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
                     apply(true)
                 }
@@ -109,36 +111,39 @@ fun NotificationsSettingsScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = RosarySpace.gutter)
-                .padding(bottom = RosarySpace.xxl),
+                // iOS SettingsDetailScaffold: GuideDetailChrome.contentTop (16) under the bar.
+                .padding(top = RosarySpace.lg, bottom = RosarySpace.xxl),
         ) {
             SettingsToggleRow(
                 title = "Daily rosary reminder",
-                icon = Icons.Filled.Notifications,
+                icon = SettingsSymbols.bell,
                 checked = settings.dailyReminderEnabled,
                 onCheckedChange = { requestOrApply(it, onDailyEnabled) },
             )
             if (settings.dailyReminderEnabled) {
                 SettingsDivider()
-                SettingsNavigationRow(
+                SettingsTimeRow(
                     title = "Reminder time",
-                    icon = Icons.Filled.DateRange,
-                    value = TimeOfDay.format(settings.dailyReminderMinutes),
+                    icon = SettingsSymbols.clock,
+                    time = TimeOfDay.format(settings.dailyReminderMinutes),
                     onClick = { timePickerTarget = "daily" },
                 )
             }
             SettingsDivider()
             SettingsToggleRow(
                 title = "Feast day alerts",
-                icon = Icons.Filled.DateRange,
+                icon = SettingsSymbols.calendar,
                 checked = settings.feastAlertsEnabled,
                 onCheckedChange = { requestOrApply(it, onFeastEnabled) },
+                // Last row of the group (toggle rows trim; iOS time rows don't).
+                modifier = if (settings.feastAlertsEnabled) Modifier else Modifier.settingsLastRowTrim(),
             )
             if (settings.feastAlertsEnabled) {
                 SettingsDivider()
-                SettingsNavigationRow(
+                SettingsTimeRow(
                     title = "Alert time",
-                    icon = Icons.Filled.DateRange,
-                    value = TimeOfDay.format(settings.feastAlertMinutes),
+                    icon = SettingsSymbols.clock,
+                    time = TimeOfDay.format(settings.feastAlertMinutes),
                     onClick = { timePickerTarget = "feast" },
                 )
             }
@@ -146,20 +151,25 @@ fun NotificationsSettingsScreen(
             val planEmpty = !settings.dailyReminderEnabled && !settings.feastAlertsEnabled
             when {
                 permission == NotificationPermissionState.NotDetermined && !planEmpty -> {
-                    SettingsDivider()
+                    // iOS: a separate DividedRows group, sectionGap (44) below.
+                    Spacer(Modifier.height(RosarySpace.section))
                     SettingsNavigationRow(
+                        modifier = Modifier.settingsLastRowTrim(),
                         title = "Allow notifications",
+                        icon = SettingsSymbols.bellBadge,
+                        showChevron = false,
                         onClick = {
                             if (Build.VERSION.SDK_INT >= 33) {
-                                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                markNotificationPermissionAsked(context); launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
                             }
                         },
                     )
                     SettingsFootnote("Your reminders came from your account. Allow notifications on this phone so they can be shown.")
                 }
                 permission == NotificationPermissionState.Denied && (permissionWasDenied || !planEmpty) -> {
-                    SettingsDivider()
+                    Spacer(Modifier.height(RosarySpace.section))
                     SettingsNavigationRow(
+                        modifier = Modifier.settingsLastRowTrim(),
                         title = "Turn on in Android Settings",
                         external = true,
                         onClick = {
@@ -203,8 +213,10 @@ private fun currentPermission(context: android.content.Context): NotificationPer
     val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
         android.content.pm.PackageManager.PERMISSION_GRANTED
     if (granted) return NotificationPermissionState.Granted
-    // After a denial areNotificationsEnabled is typically false; treat first-ask as not determined
-    // only when the system still considers notifications enabled at the app level.
+    // iOS .notDetermined: the app has never asked on this device (for example reminders
+    // restored from the account). On API 33+ an unasked runtime permission also reports
+    // notifications disabled, so remember whether we have asked.
+    if (!notificationPermissionAsked(context)) return NotificationPermissionState.NotDetermined
     return if (NotificationManagerCompat.from(context).areNotificationsEnabled()) {
         NotificationPermissionState.NotDetermined
     } else {
@@ -259,4 +271,13 @@ private fun MaterialTimePickerDialog(
         },
         containerColor = palette.bg,
     )
+}
+
+private const val NotificationPrefs = "rg_notification_permission"
+
+private fun notificationPermissionAsked(context: android.content.Context): Boolean =
+    context.getSharedPreferences(NotificationPrefs, android.content.Context.MODE_PRIVATE).getBoolean("asked", false)
+
+private fun markNotificationPermissionAsked(context: android.content.Context) {
+    context.getSharedPreferences(NotificationPrefs, android.content.Context.MODE_PRIVATE).edit().putBoolean("asked", true).apply()
 }
