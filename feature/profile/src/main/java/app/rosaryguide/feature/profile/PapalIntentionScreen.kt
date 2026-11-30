@@ -41,12 +41,21 @@ fun PapalIntentionScreen(
 ) {
     val palette = LocalThemePalette.current
     var added by remember { mutableStateOf(alreadyAdded) }
+    // iOS shows this page on the ambient page wash (same as Journey and the Profile hub).
+    androidx.compose.foundation.layout.Box(modifier = modifier.fillMaxSize()) {
+    app.rosaryguide.core.designsystem.component.AppPageBackground()
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
-        GuideDetailTopBar(title = "Holy Father’s intention", onBack = onBack, milkyOnPlain = true, chevronBack = true)
+        GuideDetailTopBar(
+            title = "Holy Father’s intention",
+            onBack = onBack,
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+            milkyOnPlain = true,
+            chevronBack = true,
+        )
         Column(Modifier.padding(horizontal = RosarySpace.gutter).padding(bottom = RosarySpace.xl)) {
             Image(
                 painter = painterResource(R.drawable.pope_leo_wide),
@@ -82,5 +91,6 @@ fun PapalIntentionScreen(
                 )
             }
         }
+    }
     }
 }
