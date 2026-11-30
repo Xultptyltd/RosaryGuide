@@ -369,7 +369,7 @@ private fun ProfileHome(
         Spacer(Modifier.height(RosarySpace.lg + RosarySpace.sm + RosarySpace.lg))
         IntentionsHeader(onToggleHide = onToggleHide, hidden = hidden, showToggle = active.isNotEmpty(), modifier = gutter)
         if (active.isEmpty()) {
-            IntentionsEmptyCard(onAdd = onAdd)
+            IntentionsEmptyCard(onAdd = onAdd, modifier = gutter)
         } else {
             Column(modifier = gutter.fillMaxWidth()) {
             val hero = preview.firstOrNull { it.isPinned } ?: preview.first()
@@ -407,15 +407,18 @@ private fun ProfileHome(
         }
         if (pope != null && !app.rosaryguide.core.data.journey.PapalIntention.isAdded(pope, active)) {
             Column(modifier = gutter.fillMaxWidth()) {
-            SectionBand(verticalSpacing = 0.dp)
+            // iOS: the profile VStack's lg spacing sits on both sides of the boundary
+            // and between the label and the card.
+            SectionBand()
             GuideSectionLabel(text = "Holy Father’s intention", strong = true)
+            Spacer(Modifier.height(RosarySpace.lg - RosarySpace.xs))
             Box(Modifier.clickable(onClick = onOpenPapal)) { HolyFatherCard(pope) }
             }
         }
         // Milestones live on the Journey screen, not the Profile hub, matching iOS OfferView.
         if (!isSignedIn) {
             Column(modifier = gutter.fillMaxWidth()) {
-            SectionBand(verticalSpacing = 0.dp)
+            SectionBand()
             GuestBackupCard(onCreateAccount = onSignIn, today = today, zone = zone, earliestActivityEpochMs = earliestActivityEpochMs)
             }
         }

@@ -227,7 +227,9 @@ private fun MilestonesTab(milestones: JourneyMilestones, hasPrayer: Boolean) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(RosarySpace.containerRadius))
-                .background(palette.surface)
+                // iOS guideCard on the grouped page: white card with the 1 pt rim.
+                .background(palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Grouped))
+                .border(Hairline.thickness, palette.cardSurfaceStroke, RoundedCornerShape(RosarySpace.containerRadius))
                 .padding(RosarySpace.xl),
             verticalArrangement = Arrangement.spacedBy(RosarySpace.lg),
         ) {
@@ -304,7 +306,8 @@ fun MilestoneRow(item: JourneyMilestones.Item, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(RosarySpace.containerRadius))
-            .background(palette.surface)
+            .background(palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Grouped))
+            .border(Hairline.thickness, palette.cardSurfaceStroke, RoundedCornerShape(RosarySpace.containerRadius))
             .padding(RosarySpace.lg),
         verticalAlignment = if (item.completed) Alignment.CenterVertically else Alignment.Top,
     ) {
