@@ -1,8 +1,11 @@
 package app.rosaryguide.core.data.prefs
 
+import app.rosaryguide.core.data.notify.NotificationPrompt
 import app.rosaryguide.core.data.notify.ReviewPromptGate
+import app.rosaryguide.core.data.sync.SyncedPreferences
 import app.rosaryguide.core.data.notify.TimeOfDay
 import app.rosaryguide.core.model.RosaryConfig
+import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -21,6 +24,45 @@ class SettingsStoreTest {
         assertTrue(settings.current.feastAlertsEnabled)
         assertEquals(9 * 60, settings.current.feastAlertMinutes)
         assertEquals(TimeOfDay.DEFAULT_REMINDER_MINUTES, 9 * 60)
+        val synced = SyncedPreferences()
+        assertTrue(synced.dailyReminderEnabled)
+        assertTrue(synced.feastAlertsEnabled)
+        assertEquals(SyncedPreferences.DEFAULT_DAILY_REMINDER_MINUTES, synced.dailyReminderMinutes)
+        assertEquals(SyncedPreferences.DEFAULT_FEAST_ALERT_MINUTES, synced.feastAlertMinutes)
+        assertEquals(9 * 60, SyncedPreferences.DEFAULT_DAILY_REMINDER_MINUTES)
+        assertEquals(9 * 60, SyncedPreferences.DEFAULT_FEAST_ALERT_MINUTES)
+    }
+
+    @Test
+    fun testSyncedNotificationSettingsReplaceUnsavedLocalDefaults() {
+        val settings = SettingsStore(InMemorySettingsPreferences())
+        assertTrue(settings.current.dailyReminderEnabled)
+        assertEquals(9 * 60, settings.current.dailyReminderMinutes)
+        settings.applySynced {
+            it.copy(
+                dailyReminderEnabled = false,
+                dailyReminderMinutes = 19 * 60,
+                feastAlertsEnabled = false,
+                feastAlertMinutes = 8 * 60,
+            )
+        }
+        assertFalse(settings.current.dailyReminderEnabled)
+        assertEquals(19 * 60, settings.current.dailyReminderMinutes)
+        assertFalse(settings.current.feastAlertsEnabled)
+        assertEquals(8 * 60, settings.current.feastAlertMinutes)
+    }
+
+    @Test
+    fun testAskedFlagIsDeviceLocalAndSticky() {
+        val prefs = InMemoryAppPreferences()
+        assertFalse(kotlinx.coroutines.runBlocking { prefs.flags.first() }.askedForNotifications)
+        assertEquals(NotificationPrompt.ASKED_KEY, "settings.notifications.askedForNotifications")
+        kotlinx.coroutines.runBlocking {
+            prefs.setAskedForNotifications(true)
+            assertTrue(prefs.flags.first().askedForNotifications)
+            prefs.setAskedForNotifications(true)
+            assertTrue(prefs.flags.first().askedForNotifications)
+        }
     }
 
     @Test
@@ -68,6 +110,8 @@ class SettingsStoreTest {
 
     @Test
     fun testTimeOfDayRoundTripsNineOClock() {
+        assertEquals(9 * 60, SyncedPreferences.DEFAULT_DAILY_REMINDER_MINUTES)
+        assertEquals(9 * 60, SyncedPreferences.DEFAULT_FEAST_ALERT_MINUTES)
         assertEquals(9 * 60, TimeOfDay.DEFAULT_REMINDER_MINUTES)
         assertEquals(9, TimeOfDay.hour(9 * 60))
         assertEquals(0, TimeOfDay.minute(9 * 60))

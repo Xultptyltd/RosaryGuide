@@ -105,6 +105,10 @@ data class SyncedPreferences(
     companion object {
         const val NEVER = 0L
         private const val MAX_MINUTES = 24 * 60 - 1
+        /** iOS `SyncedPreferences.defaultDailyReminderMinutes`. Applied when no value is saved. */
+        const val DEFAULT_DAILY_REMINDER_MINUTES = TimeOfDay.DEFAULT_REMINDER_MINUTES
+        /** iOS `SyncedPreferences.defaultFeastAlertMinutes`. Applied when no value is saved. */
+        const val DEFAULT_FEAST_ALERT_MINUTES = TimeOfDay.DEFAULT_REMINDER_MINUTES
 
         /**
          * Last write wins per field, by each field's own change time; ties go to the account copy.
@@ -166,7 +170,7 @@ data class SyncedPreferences(
                 dailyReminderMinutes = dailyMinutes,
                 feastAlertsEnabled = feastEnabled,
                 // Documents written before this field existed get the 9:00 am default.
-                feastAlertMinutes = data["feastAlertMinutes"].asInt() ?: TimeOfDay.DEFAULT_REMINDER_MINUTES,
+                feastAlertMinutes = data["feastAlertMinutes"].asInt() ?: DEFAULT_FEAST_ALERT_MINUTES,
                 appIcon = appIcon,
                 updatedAt = updatedAt,
                 rosaryConfig = data["rosaryConfig"].asMap()?.let(::rosaryConfigFromFirestore),
