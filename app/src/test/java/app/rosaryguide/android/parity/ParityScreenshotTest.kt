@@ -481,7 +481,7 @@ class ParityScreenshotTest {
                     showTabBar = showTabBar,
                     selectedTab = when {
                         stem == "learn" || stem.startsWith("learn-") ||
-                            stem in setOf("rosary-prayers", "all-prayers", "prayer-reader") -> AppTab.Learn
+                            stem in setOf("rosary-prayers", "all-prayers", "prayer-reader", "fifteen-promises") -> AppTab.Learn
                         stem == "feasts" || stem == "feasts-empty" || stem.startsWith("feast-") -> AppTab.Feasts
                         stem == "profile" || stem == "profile-empty" || stem == "profile-backup" ||
                             stem == "all-intentions" || stem.startsWith("archived-intentions") ||
@@ -863,7 +863,7 @@ class ParityScreenshotTest {
     }
 
     @Composable
-    private fun Notifications(quotesOn: Boolean = false) {
+    private fun Notifications(quotesOn: Boolean = true) {
         NotificationsSettingsScreen(
             settings = settings.copy(quoteAlertsEnabled = quotesOn),
             onDailyEnabled = {},
