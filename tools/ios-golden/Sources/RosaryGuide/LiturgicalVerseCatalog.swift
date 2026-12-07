@@ -139,327 +139,326 @@ enum LiturgicalVerseCatalog {
         // MARK: Fixed calendar
         "mary-mother-of-god": LiturgicalVerse(
             id: "feast-mary-mother-of-god",
-            text: "They came with haste and found both Mary and Joseph, and the baby was lying in the feeding trough. … But Mary kept all these sayings, pondering them in her heart.",
+            text: "And they came with haste; and they found Mary and Joseph, and the infant lying in the manger. … But Mary kept all these words, pondering them in her heart.",
             reference: "Luke 2:16, 19",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "But Mary kept all these sayings, pondering them in her heart."
+            homeExcerpt: "But Mary kept all these words, pondering them in her heart."
         ),
         "epiphany": LiturgicalVerse(
             id: "feast-epiphany",
-            text: "Now when Jesus was born in Bethlehem of Judea in the days of King Herod, behold, wise men from the east came to Jerusalem, saying, “Where is he who is born King of the Jews? For we saw his star in the east, and have come to worship him.” … They came into the house and saw the young child with Mary, his mother, and they fell down and worshiped him.",
+            text: "When Jesus therefore was born in Bethlehem of Juda, in the days of king Herod, behold, there came wise men from the east to Jerusalem. Saying, Where is he that is born king of the Jews? For we have seen his star in the east, and are come to adore him. … And entering into the house, they found the child with Mary his mother, and falling down they adored him; and opening their treasures, they offered him gifts; gold, frankincense, and myrrh.",
             reference: "Matthew 2:1-2, 11",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Where is he who is born King of the Jews? For we saw his star in the east, and have come to worship him."
+            homeExcerpt: "Where is he that is born king of the Jews? For we have seen his star in the east, and are come to adore him."
         ),
         "presentation": LiturgicalVerse(
             id: "feast-presentation",
-            text: "“Now you are releasing your servant, Master, according to your word, in peace; for my eyes have seen your salvation, which you have prepared before the face of all peoples; a light for revelation to the nations, and the glory of your people Israel.”",
+            text: "Now thou dost dismiss thy servant, O Lord, according to thy word in peace; Because my eyes have seen thy salvation, Which thou hast prepared before the face of all peoples: A light to the revelation of the Gentiles, and the glory of thy people Israel.",
             reference: "Luke 2:29-32",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Now you are releasing your servant, Master, according to your word, in peace; for my eyes have seen your salvation…"
+            homeExcerpt: "Now thou dost dismiss thy servant, O Lord, according to thy word in peace; Because my eyes have seen thy salvation."
         ),
         "lourdes": LiturgicalVerse(
             id: "feast-lourdes",
-            text: "Having come in, the angel said to her, “Rejoice, you highly favored one! The Lord is with you. Blessed are you among women!”",
+            text: "And the angel being come in, said unto her: Hail, full of grace, the Lord is with thee: blessed art thou among women.",
             reference: "Luke 1:28",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Rejoice, you highly favored one! The Lord is with you."
+            homeExcerpt: "Hail, full of grace, the Lord is with thee: blessed art thou among women."
         ),
         "joseph": LiturgicalVerse(
             id: "feast-joseph",
-            text: "But when he thought about these things, behold, an angel of the Lord appeared to him in a dream, saying, “Joseph, son of David, don’t be afraid to take to yourself Mary as your wife, for that which is conceived in her is of the Holy Spirit. She shall give birth to a son. You shall name him Jesus, for it is he who shall save his people from their sins.”",
+            text: "But while he thought on these things, behold the angel of the Lord appeared to him in his sleep, saying: Joseph, son of David, fear not to take unto thee Mary thy wife, for that which is conceived in her, is of the Holy Ghost. And she shall bring forth a son: and thou shalt call his name JESUS. For he shall save his people from their sins.",
             reference: "Matthew 1:20-21",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Joseph, son of David, don’t be afraid to take to yourself Mary as your wife, for that which is conceived in her is of the Holy Spirit."
+            homeExcerpt: "Joseph, son of David, fear not to take unto thee Mary thy wife, for that which is conceived in her, is of the Holy Ghost."
         ),
         "annunciation": LiturgicalVerse(
             id: "feast-annunciation",
-            text: "Mary said, “Behold, the servant of the Lord; let it be done to me according to your word.”",
+            text: "And Mary said: Behold the handmaid of the Lord; be it done to me according to thy word. And the angel departed from her.",
             reference: "Luke 1:38",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Behold, the servant of the Lord; let it be done to me according to your word."
+            homeExcerpt: "Behold the handmaid of the Lord; be it done to me according to thy word."
         ),
         "fatima": LiturgicalVerse(
             id: "feast-fatima",
-            text: "Mary said, “Behold, the servant of the Lord; let it be done to me according to your word.” Then the angel departed from her.",
+            text: "And Mary said: Behold the handmaid of the Lord; be it done to me according to thy word. And the angel departed from her.",
             reference: "Luke 1:38",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Behold, the servant of the Lord; let it be done to me according to your word."
+            homeExcerpt: "Behold the handmaid of the Lord; be it done to me according to thy word."
         ),
         "visitation": LiturgicalVerse(
             id: "feast-visitation",
-            text: "When Elizabeth heard Mary’s greeting, the baby leaped in her womb; and Elizabeth was filled with the Holy Spirit. She called out with a loud voice and said, “Blessed are you among women, and blessed is the fruit of your womb!”",
+            text: "And it came to pass, that when Elizabeth heard the salutation of Mary, the infant leaped in her womb. And Elizabeth was filled with the Holy Ghost: And she cried out with a loud voice, and said: Blessed art thou among women, and blessed is the fruit of thy womb.",
             reference: "Luke 1:41-42",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Blessed are you among women, and blessed is the fruit of your womb!"
+            homeExcerpt: "Blessed art thou among women, and blessed is the fruit of thy womb."
         ),
         "peter-paul": LiturgicalVerse(
             id: "feast-peter-paul",
-            text: "Simon Peter answered, “You are the Christ, the Son of the living God.” Jesus answered him, “Blessed are you, Simon Bar Jonah, for flesh and blood has not revealed this to you, but my Father who is in heaven. I also tell you that you are Peter, and on this rock I will build my assembly, and the gates of Hades will not prevail against it.”",
+            text: "Simon Peter answered and said: Thou art Christ, the Son of the living God. And Jesus answering, said to him: Blessed art thou, Simon Bar-Jona: because flesh and blood hath not revealed it to thee, but my Father who is in heaven. And I say to thee: That thou art Peter; and upon this rock I will build my church, and the gates of hell shall not prevail against it.",
             reference: "Matthew 16:16-18",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "You are Peter, and on this rock I will build my assembly, and the gates of Hades will not prevail against it."
+            homeExcerpt: "Thou art Peter; and upon this rock I will build my church, and the gates of hell shall not prevail against it."
         ),
         "carmel": LiturgicalVerse(
             id: "feast-carmel",
-            text: "It came to pass, as he said these things, a certain woman out of the multitude lifted up her voice and said to him, “Blessed is the womb that bore you, and the breasts which nursed you!” But he said, “On the contrary, blessed are those who hear the word of God, and keep it.”",
+            text: "And it came to pass, as he spoke these things, a certain woman from the crowd, lifting up her voice, said to him: Blessed is the womb that bore thee, and the paps that gave thee suck. But he said: Yea rather, blessed are they who hear the word of God, and keep it.",
             reference: "Luke 11:27-28",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Blessed are those who hear the word of God, and keep it."
+            homeExcerpt: "Blessed are they who hear the word of God, and keep it."
         ),
         "assumption": LiturgicalVerse(
             id: "feast-assumption",
-            text: "Mary said, “My soul magnifies the Lord. My spirit has rejoiced in God my Savior, for he has looked at the humble state of his servant. For behold, from now on, all generations will call me blessed.”",
+            text: "And Mary said: My soul doth magnify the Lord. And my spirit hath rejoiced in God my Saviour. Because he hath regarded the humility of his handmaid; for behold from henceforth all generations shall call me blessed.",
             reference: "Luke 1:46-48",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "My soul magnifies the Lord. My spirit has rejoiced in God my Savior…"
+            homeExcerpt: "My soul doth magnify the Lord. And my spirit hath rejoiced in God my Saviour."
         ),
         "queenship": LiturgicalVerse(
             id: "feast-queenship",
-            text: "The angel said to her, “Don’t be afraid, Mary, for you have found favor with God. Behold, you will conceive in your womb and give birth to a son, and shall name him ‘Jesus.’ He will be great and will be called the Son of the Most High. The Lord God will give him the throne of his father David, and he will reign over the house of Jacob forever. There will be no end to his Kingdom.”",
+            text: "And the angel said to her: Fear not, Mary, for thou hast found grace with God. Behold thou shalt conceive in thy womb, and shalt bring forth a son; and thou shalt call his name Jesus. He shall be great, and shall be called the Son of the most High; and the Lord God shall give unto him the throne of David his father; and he shall reign in the house of Jacob for ever. And of his kingdom there shall be no end.",
             reference: "Luke 1:30-33",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "He will be great and will be called the Son of the Most High. … There will be no end to his Kingdom."
+            homeExcerpt: "He shall be great, and shall be called the Son of the most High; … And of his kingdom there shall be no end."
         ),
         "nativity-mary": LiturgicalVerse(
             id: "feast-nativity-mary",
-            text: "Jacob became the father of Joseph, the husband of Mary, from whom was born Jesus, who is called Christ. … Now the birth of Jesus Christ was like this: After his mother, Mary, was engaged to Joseph, before they came together, she was found pregnant by the Holy Spirit.",
+            text: "And Jacob begot Joseph the husband of Mary, of whom was born Jesus, who is called Christ. … Now the generation of Christ was in this wise. When as his mother Mary was espoused to Joseph, before they came together, she was found with child, of the Holy Ghost.",
             reference: "Matthew 1:16, 18",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Mary, from whom was born Jesus, who is called Christ."
+            homeExcerpt: "Mary, of whom was born Jesus, who is called Christ."
         ),
         "holy-name-mary": LiturgicalVerse(
             id: "feast-holy-name-mary",
-            text: "The angel said to her, “Don’t be afraid, Mary, for you have found favor with God. Behold, you will conceive in your womb and give birth to a son, and shall name him ‘Jesus.’”",
+            text: "And the angel said to her: Fear not, Mary, for thou hast found grace with God. Behold thou shalt conceive in thy womb, and shalt bring forth a son; and thou shalt call his name Jesus.",
             reference: "Luke 1:30-31",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Don’t be afraid, Mary, for you have found favor with God."
+            homeExcerpt: "Fear not, Mary, for thou hast found grace with God."
         ),
         "sorrows": LiturgicalVerse(
             id: "feast-sorrows",
-            text: "But standing by Jesus’ cross were his mother, his mother’s sister, Mary the wife of Clopas, and Mary Magdalene. Therefore when Jesus saw his mother, and the disciple whom he loved standing there, he said to his mother, “Woman, behold, your son!” Then he said to the disciple, “Behold, your mother!”",
+            text: "Now there stood by the cross of Jesus, his mother, and his mother’s sister, Mary of Cleophas, and Mary Magdalen. When Jesus therefore had seen his mother and the disciple standing whom he loved, he saith to his mother: Woman, behold thy son. After that, he saith to the disciple: Behold thy mother. And from that hour, the disciple took her to his own.",
             reference: "John 19:25-27",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Therefore when Jesus saw his mother, and the disciple whom he loved standing there, he said to his mother, “Woman, behold, your son!”"
+            homeExcerpt: "When Jesus therefore had seen his mother and the disciple standing whom he loved, he saith to his mother: Woman, behold thy son."
         ),
         "michael": LiturgicalVerse(
             id: "feast-michael",
-            text: "There was war in the sky. Michael and his angels made war on the dragon. The dragon and his angels made war. They didn’t prevail. No place was found for them any more in heaven.",
+            text: "And there was a great battle in heaven, Michael and his angels fought with the dragon, and the dragon fought and his angels: And they prevailed not, neither was their place found any more in heaven.",
             reference: "Revelation 12:7–8",
             readingLabel: "From the First Reading",
-            sourceLabel: "Scripture for this feast",
-            homeExcerpt: "There was war in the sky. Michael and his angels made war on the dragon. The dragon and his angels made war. They didn’t prevail."
+            sourceLabel: "Scripture for this feast"
         ),
         "guardian-angels": LiturgicalVerse(
             id: "feast-guardian-angels",
-            text: "See that you don’t despise one of these little ones, for I tell you that in heaven their angels always see the face of my Father who is in heaven.",
+            text: "See that you despise not one of these little ones: for I say to you, that their angels in heaven always see the face of my Father who is in heaven.",
             reference: "Matthew 18:10",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast"
         ),
         "rosary": LiturgicalVerse(
             id: "feast-rosary",
-            text: "Having come in, the angel said to her, “Rejoice, you highly favored one! The Lord is with you. Blessed are you among women!”",
+            text: "And the angel being come in, said unto her: Hail, full of grace, the Lord is with thee: blessed art thou among women.",
             reference: "Luke 1:28",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Rejoice, you highly favored one! The Lord is with you."
+            homeExcerpt: "Hail, full of grace, the Lord is with thee: blessed art thou among women."
         ),
         "all-saints": LiturgicalVerse(
             id: "feast-all-saints",
-            text: "Blessed are the pure in heart, for they shall see God. Blessed are the peacemakers, for they shall be called children of God.",
+            text: "Blessed are the clean of heart: for they shall see God. Blessed are the peacemakers: for they shall be called children of God.",
             reference: "Matthew 5:8-9",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast"
         ),
         "all-souls": LiturgicalVerse(
             id: "feast-all-souls",
-            text: "All those whom the Father gives me will come to me. He who comes to me I will in no way throw out. … This is the will of the one who sent me, that everyone who sees the Son and believes in him should have eternal life; and I will raise him up at the last day.",
+            text: "All that the Father giveth to me shall come to me; and him that cometh to me, I will not cast out. … And this is the will of my Father that sent me: that every one who seeth the Son, and believeth in him, may have life everlasting, and I will raise him up in the last day.",
             reference: "John 6:37, 40",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "He who comes to me I will in no way throw out. … I will raise him up at the last day."
+            homeExcerpt: "Him that cometh to me, I will not cast out. … I will raise him up in the last day."
         ),
         "presentation-mary": LiturgicalVerse(
             id: "feast-presentation-mary",
-            text: "For whoever does the will of my Father who is in heaven, he is my brother, and sister, and mother.",
+            text: "For whosoever shall do the will of my Father, that is in heaven, he is my brother, and sister, and mother.",
             reference: "Matthew 12:50",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast"
         ),
         "immaculate-conception": LiturgicalVerse(
             id: "feast-immaculate-conception",
-            text: "Having come in, the angel said to her, “Rejoice, you highly favored one! The Lord is with you. Blessed are you among women!”",
+            text: "And the angel being come in, said unto her: Hail, full of grace, the Lord is with thee: blessed art thou among women.",
             reference: "Luke 1:28",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Rejoice, you highly favored one! The Lord is with you."
+            homeExcerpt: "Hail, full of grace, the Lord is with thee: blessed art thou among women."
         ),
         "guadalupe": LiturgicalVerse(
             id: "feast-guadalupe",
-            text: "Why am I so favored, that the mother of my Lord should come to me? For behold, when the voice of your greeting came into my ears, the baby leaped in my womb for joy! Blessed is she who believed, for there will be a fulfillment of the things which have been spoken to her from the Lord!",
+            text: "And whence is this to me, that the mother of my Lord should come to me? For behold as soon as the voice of thy salutation sounded in my ears, the infant in my womb leaped for joy. And blessed art thou that hast believed, because those things shall be accomplished that were spoken to thee by the Lord.",
             reference: "Luke 1:43-45",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Why am I so favored, that the mother of my Lord should come to me?"
+            homeExcerpt: "And whence is this to me, that the mother of my Lord should come to me?"
         ),
         "christmas": LiturgicalVerse(
             id: "feast-christmas",
-            text: "The angel said to them, “Don’t be afraid, for behold, I bring you good news of great joy which will be to all the people. For there is born to you today, in David’s city, a Savior, who is Christ the Lord.”",
+            text: "And the angel said to them: Fear not; for, behold, I bring you good tidings of great joy, that shall be to all the people: For, this day, is born to you a Saviour, who is Christ the Lord, in the city of David.",
             reference: "Luke 2:10-11",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Don’t be afraid, for behold, I bring you good news of great joy which will be to all the people."
+            homeExcerpt: "Fear not; for, behold, I bring you good tidings of great joy, that shall be to all the people."
         ),
 
         // MARK: Movable (Easter / Advent cycle)
         "ash-wednesday": LiturgicalVerse(
             id: "feast-ash-wednesday",
-            text: "“Yet even now,” says the LORD, “turn to me with all your heart, and with fasting, and with weeping, and with mourning.” Tear your heart and not your garments, and turn to the LORD, your God; for he is gracious and merciful, slow to anger, and abundant in loving kindness, and relents from sending calamity.",
+            text: "Now therefore saith the Lord: Be converted to me with all your heart, in fasting, and in weeping, and in mourning. And rend your hearts, and not your garments, and turn to the Lord your God: for he is gracious and merciful, patient and rich in mercy, and ready to repent of the evil.",
             reference: "Joel 2:12-13",
             readingLabel: "From the First Reading",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Turn to me with all your heart, and with fasting, and with weeping, and with mourning. … Tear your heart and not your garments…"
+            homeExcerpt: "Be converted to me with all your heart, in fasting, and in weeping, and in mourning. … And rend your hearts, and not your garments."
         ),
         "palm-sunday": LiturgicalVerse(
             id: "feast-palm-sunday",
-            text: "The multitudes who went in front of him, and those who followed, kept shouting, “Hosanna to the son of David! Blessed is he who comes in the name of the Lord! Hosanna in the highest!”",
+            text: "And the multitudes that went before and that followed, cried, saying: Hosanna to the son of David: Blessed is he that cometh in the name of the Lord: Hosanna in the highest.",
             reference: "Matthew 21:9",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Hosanna to the son of David! Blessed is he who comes in the name of the Lord!"
+            homeExcerpt: "Hosanna to the son of David: Blessed is he that cometh in the name of the Lord: Hosanna in the highest."
         ),
         "holy-thursday": LiturgicalVerse(
             id: "feast-holy-thursday",
-            text: "If I then, the Lord and the Teacher, have washed your feet, you also ought to wash one another’s feet. For I have given you an example, that you should also do as I have done to you.",
+            text: "If then I being your Lord and Master, have washed your feet; you also ought to wash one another’s feet. For I have given you an example, that as I have done to you, so you do also.",
             reference: "John 13:14-15",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast"
         ),
         "good-friday": LiturgicalVerse(
             id: "feast-good-friday",
-            text: "Therefore when Jesus saw his mother, and the disciple whom he loved standing there, he said to his mother, “Woman, behold, your son!” Then he said to the disciple, “Behold, your mother!” … When Jesus therefore had received the vinegar, he said, “It is finished!” Then he bowed his head and gave up his spirit.",
+            text: "When Jesus therefore had seen his mother and the disciple standing whom he loved, he saith to his mother: Woman, behold thy son. After that, he saith to the disciple: Behold thy mother. And from that hour, the disciple took her to his own. … Jesus therefore, when he had taken the vinegar, said: It is consummated. And bowing his head, he gave up the ghost.",
             reference: "John 19:26-27, 30",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "When Jesus therefore had received the vinegar, he said, “It is finished!” Then he bowed his head and gave up his spirit."
+            homeExcerpt: "Jesus therefore, when he had taken the vinegar, said: It is consummated. And bowing his head, he gave up the ghost."
         ),
         "holy-saturday": LiturgicalVerse(
             id: "feast-holy-saturday",
-            text: "The angel answered the women, “Don’t be afraid, for I know that you seek Jesus, who has been crucified. He is not here, for he has risen, just like he said. Come, see the place where the Lord was lying.”",
+            text: "And the angel answering, said to the women: Fear not you; for I know that you seek Jesus who was crucified. He is not here, for he is risen, as he said. Come, and see the place where the Lord was laid.",
             reference: "Matthew 28:5-6",
             readingLabel: "From the Easter Vigil (Gospel)",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "He is not here, for he has risen, just like he said."
+            homeExcerpt: "He is not here, for he is risen, as he said."
         ),
         "easter": LiturgicalVerse(
             id: "feast-easter",
-            text: "The angel answered the women, “Don’t be afraid, for I know that you seek Jesus, who has been crucified. He is not here, for he has risen, just like he said.”",
+            text: "And the angel answering, said to the women: Fear not you; for I know that you seek Jesus who was crucified. He is not here, for he is risen, as he said. Come, and see the place where the Lord was laid.",
             reference: "Matthew 28:5-6",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Don’t be afraid, for I know that you seek Jesus, who has been crucified."
+            homeExcerpt: "Fear not you; for I know that you seek Jesus who was crucified."
         ),
         "divine-mercy": LiturgicalVerse(
             id: "feast-divine-mercy",
-            text: "When therefore it was evening on that day, the first day of the week, and when the doors were locked where the disciples were assembled, for fear of the Jews, Jesus came and stood in the middle and said to them, “Peace be to you.” … Thomas answered him, “My Lord and my God!”",
+            text: "Now when it was late that same day, the first of the week, and the doors were shut, where the disciples were gathered together, for fear of the Jews, Jesus came and stood in the midst, and said to them: Peace be to you. … Thomas answered, and said to him: My Lord, and my God.",
             reference: "John 20:19, 28",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Peace be to you. … Thomas answered him, “My Lord and my God!”"
+            homeExcerpt: "Peace be to you. … Thomas answered, and said to him: My Lord, and my God."
         ),
         "ascension": LiturgicalVerse(
             id: "feast-ascension",
-            text: "When he had said these things, as they were looking, he was taken up, and a cloud received him out of their sight. While they were looking steadfastly into the sky as he went, behold, two men stood by them in white clothing, who also said, “You men of Galilee, why do you stand looking into the sky? This Jesus, who was received up from you into the sky, will come back in the same way as you saw him going into the sky.”",
+            text: "And when he had said these things, while they looked on, he was raised up: and a cloud received him out of their sight. And while they were beholding him going up to heaven, behold two men stood by them in white garments. Who also said: Ye men of Galilee, why stand you looking up to heaven? This Jesus who is taken up from you into heaven, shall so come, as you have seen him going into heaven.",
             reference: "Acts 1:9-11",
             readingLabel: "From the First Reading",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "As they were looking, he was taken up, and a cloud received him out of their sight."
+            homeExcerpt: "While they looked on, he was raised up: and a cloud received him out of their sight."
         ),
         "pentecost": LiturgicalVerse(
             id: "feast-pentecost",
-            text: "They were all filled with the Holy Spirit and began to speak with other languages, as the Spirit gave them the ability to speak.",
+            text: "And they were all filled with the Holy Ghost, and they began to speak with divers tongues, according as the Holy Ghost gave them to speak.",
             reference: "Acts 2:4",
             readingLabel: "From the First Reading",
             sourceLabel: "Scripture for this feast"
         ),
         "mother-of-the-church": LiturgicalVerse(
             id: "feast-mother-of-the-church",
-            text: "Therefore when Jesus saw his mother, and the disciple whom he loved standing there, he said to his mother, “Woman, behold, your son!” Then he said to the disciple, “Behold, your mother!” From that hour, the disciple took her to his own home.",
+            text: "When Jesus therefore had seen his mother and the disciple standing whom he loved, he saith to his mother: Woman, behold thy son. After that, he saith to the disciple: Behold thy mother. And from that hour, the disciple took her to his own.",
             reference: "John 19:26-27",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Woman, behold, your son! … Behold, your mother!"
+            homeExcerpt: "Woman, behold thy son. … Behold thy mother."
         ),
         "trinity": LiturgicalVerse(
             id: "feast-trinity",
-            text: "Go and make disciples of all nations, baptizing them in the name of the Father and of the Son and of the Holy Spirit, teaching them to observe all things that I commanded you. Behold, I am with you always, even to the end of the age.",
+            text: "Going therefore, teach ye all nations; baptizing them in the name of the Father, and of the Son, and of the Holy Ghost. Teaching them to observe all things whatsoever I have commanded you: and behold I am with you all days, even to the consummation of the world.",
             reference: "Matthew 28:19-20",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Baptizing them in the name of the Father and of the Son and of the Holy Spirit… I am with you always, even to the end of the age."
+            homeExcerpt: "Baptizing them in the name of the Father, and of the Son, and of the Holy Ghost. … and behold I am with you all days, even to the consummation of the world."
         ),
         "corpus-christi": LiturgicalVerse(
             id: "feast-corpus-christi",
-            text: "I am the living bread which came down out of heaven. If anyone eats of this bread, he will live forever. Yes, the bread which I will give for the life of the world is my flesh.",
+            text: "I am the living bread which came down from heaven.",
             reference: "John 6:51",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast"
         ),
         "sacred-heart": LiturgicalVerse(
             id: "feast-sacred-heart",
-            text: "However, one of the soldiers pierced his side with a spear, and immediately blood and water came out. … Again another Scripture says, “They will look on him whom they pierced.”",
+            text: "But one of the soldiers with a spear opened his side, and immediately there came out blood and water. … And again another scripture saith: They shall look on him whom they pierced.",
             reference: "John 19:34, 37",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "One of the soldiers pierced his side with a spear, and immediately blood and water came out."
+            homeExcerpt: "But one of the soldiers with a spear opened his side, and immediately there came out blood and water."
         ),
         "immaculate-heart": LiturgicalVerse(
             id: "feast-immaculate-heart",
-            text: "And he went down with them and came to Nazareth. He was subject to them, and his mother kept all these sayings in her heart.",
+            text: "And he went down with them, and came to Nazareth, and was subject to them. And his mother kept all these words in her heart.",
             reference: "Luke 2:51",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "His mother kept all these sayings in her heart."
+            homeExcerpt: "And his mother kept all these words in her heart."
         ),
         "christ-the-king": LiturgicalVerse(
             id: "feast-christ-the-king",
-            text: "Jesus answered, “My Kingdom is not of this world.” … You say that I am a king. For this reason I have been born, and for this reason I have come into the world, that I should testify to the truth. Everyone who is of the truth listens to my voice.",
+            text: "Jesus answered: My kingdom is not of this world. If my kingdom were of this world, my servants would certainly strive that I should not be delivered to the Jews: but now my kingdom is not from hence. Pilate therefore said to him: Art thou a king then? Jesus answered: Thou sayest that I am a king. For this was I born, and for this came I into the world; that I should give testimony to the truth. Every one that is of the truth, heareth my voice.",
             reference: "John 18:36-37",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "For this reason I have been born, and for this reason I have come into the world, that I should testify to the truth."
+            homeExcerpt: "For this was I born, and for this came I into the world; that I should give testimony to the truth."
         ),
         "advent-1": LiturgicalVerse(
             id: "feast-advent-1",
-            text: "Watch therefore, for you don’t know in what hour your Lord comes. … Therefore also be ready, for in an hour that you don’t expect, the Son of Man will come.",
+            text: "Watch ye therefore, because ye know not what hour your Lord will come. … Wherefore be you also ready, because at what hour you know not the Son of man will come.",
             reference: "Matthew 24:42, 44",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "Watch therefore, for you don’t know in what hour your Lord comes."
+            homeExcerpt: "Watch ye therefore, because ye know not what hour your Lord will come."
         ),
         "baptism-movable": LiturgicalVerse(
             id: "feast-baptism-movable",
-            text: "Jesus, when he was baptized, went up directly from the water: and behold, the heavens were opened to him. He saw the Spirit of God descending as a dove, and coming on him. Behold, a voice out of the heavens said, “This is my beloved Son, with whom I am well pleased.”",
+            text: "And Jesus being baptized, forthwith came out of the water: and lo, the heavens were opened to him: and he saw the Spirit of God descending as a dove, and coming upon him. And behold a voice from heaven, saying: This is my beloved Son, in whom I am well pleased.",
             reference: "Matthew 3:16-17",
             readingLabel: "From the Gospel",
             sourceLabel: "Scripture for this feast",
-            homeExcerpt: "This is my beloved Son, with whom I am well pleased."
+            homeExcerpt: "This is my beloved Son, in whom I am well pleased."
         )
     ]
 
@@ -484,173 +483,173 @@ enum LiturgicalVerseCatalog {
     }
 
     /// Contemplative excerpts for a rosary home screen: Mary, prayer, mercy,
-    /// trust, incarnation, and the life of Christ. Text is the World English
-    /// Bible, Catholic Edition, as in FeastScriptures and the mysteries (brief
-    /// liturgical windows). Rotates deterministically by day-of-year.
+    /// trust, incarnation, and the life of Christ. Text is the Douay-Rheims Bible, Challoner revision, 1899 American edition,
+    /// as in FeastScriptures and the mysteries (brief liturgical windows). On-screen
+    /// references keep modern Catholic book names and numbering. Rotates deterministically by day-of-year.
     private static let dailyVerses: [(id: String, reference: String, full: String, excerpt: String?)] = [
         ("v01", "Luke 1:38",
-         "Mary said, “Behold, the servant of the Lord; let it be done to me according to your word.”", "Behold, the servant of the Lord; let it be done to me according to your word."),
+         "And Mary said: Behold the handmaid of the Lord; be it done to me according to thy word. And the angel departed from her.", "And Mary said: Behold the handmaid of the Lord; be it done to me according to thy word."),
         ("v02", "Luke 1:46-47",
-         "Mary said, “My soul magnifies the Lord. My spirit has rejoiced in God my Savior…”", "My soul magnifies the Lord. My spirit has rejoiced in God my Savior…"),
+         "And Mary said: My soul doth magnify the Lord. And my spirit hath rejoiced in God my Saviour.", "And Mary said: My soul doth magnify the Lord."),
         ("v03", "Luke 1:28",
-         "Having come in, the angel said to her, “Rejoice, you highly favored one! The Lord is with you. Blessed are you among women!”", "Rejoice, you highly favored one! The Lord is with you."),
+         "And the angel being come in, said unto her: Hail, full of grace, the Lord is with thee: blessed art thou among women.", nil),
         ("v04", "Luke 1:42",
-         "She called out with a loud voice and said, “Blessed are you among women, and blessed is the fruit of your womb!”", "Blessed are you among women, and blessed is the fruit of your womb!"),
+         "And she cried out with a loud voice, and said: Blessed art thou among women, and blessed is the fruit of thy womb.", nil),
         ("v05", "Luke 2:19",
-         "But Mary kept all these sayings, pondering them in her heart.", nil),
+         "But Mary kept all these words, pondering them in her heart.", nil),
         ("v06", "Luke 11:28",
-         "But he said, “On the contrary, blessed are those who hear the word of God, and keep it.”", "Blessed are those who hear the word of God, and keep it."),
+         "But he said: Yea rather, blessed are they who hear the word of God, and keep it.", nil),
         ("v07", "John 19:26-27",
-         "Therefore when Jesus saw his mother, and the disciple whom he loved standing there, he said to his mother, “Woman, behold, your son!” Then he said to the disciple, “Behold, your mother!”", "Therefore when Jesus saw his mother, and the disciple whom he loved standing there, he said to his mother, “Woman, behold, your son!”"),
+         "When Jesus therefore had seen his mother and the disciple standing whom he loved, he saith to his mother: Woman, behold thy son. After that, he saith to the disciple: Behold thy mother. And from that hour, the disciple took her to his own.", "When Jesus therefore had seen his mother and the disciple standing whom he loved, he saith to his mother: Woman, behold thy son."),
         ("v08", "Matthew 11:28",
-         "“Come to me, all you who labor and are heavily burdened, and I will give you rest.”", "Come to me, all you who labor and are heavily burdened, and I will give you rest."),
+         "Come to me, all you that labour, and are burdened, and I will refresh you.", nil),
         ("v09", "Matthew 11:29",
-         "Take my yoke upon you and learn from me, for I am gentle and humble in heart; and you will find rest for your souls.", nil),
+         "Take up my yoke upon you, and learn of me, because I am meek, and humble of heart: and you shall find rest to your souls.", nil),
         ("v10", "John 14:27",
-         "Peace I leave with you. My peace I give to you; not as the world gives, I give to you. Don’t let your heart be troubled, neither let it be fearful.", "Peace I leave with you. My peace I give to you; not as the world gives, I give to you."),
+         "Peace I leave with you, my peace I give unto you: not as the world giveth, do I give unto you. Let not your heart be troubled, nor let it be afraid.", "Peace I leave with you, my peace I give unto you: not as the world giveth, do I give unto you."),
         ("v11", "John 15:5",
-         "I am the vine. You are the branches. He who remains in me and I in him bears much fruit, for apart from me you can do nothing.", "I am the vine. You are the branches. He who remains in me and I in him bears much fruit…"),
+         "I am the vine: you the branches: he that abideth in me, and I in him, the same beareth much fruit: for without me you can do nothing.", nil),
         ("v12", "John 15:9",
-         "Even as the Father has loved me, I also have loved you. Remain in my love.", nil),
+         "As the Father hath loved me, I also have loved you.", nil),
         ("v13", "John 10:14-15",
-         "I am the good shepherd. I know my own, and I’m known by my own; even as the Father knows me, and I know the Father. I lay down my life for the sheep.", "I am the good shepherd. I know my own, and I’m known by my own…"),
+         "I am the good shepherd; and I know mine, and mine know me. As the Father knoweth me, and I know the Father: and I lay down my life for my sheep.", "I am the good shepherd; and I know mine, and mine know me."),
         ("v14", "Matthew 6:33",
-         "But seek first God’s Kingdom and his righteousness; and all these things will be given to you as well.", nil),
+         "Seek ye therefore first the kingdom of God, and his justice, and all these things shall be added unto you.", nil),
         ("v15", "Matthew 5:8",
-         "Blessed are the pure in heart, for they shall see God.", nil),
+         "Blessed are the clean of heart: for they shall see God.", nil),
         ("v16", "Matthew 5:9",
-         "Blessed are the peacemakers, for they shall be called children of God.", nil),
+         "Blessed are the peacemakers: for they shall be called children of God.", nil),
         ("v17", "Matthew 5:3",
-         "“Blessed are the poor in spirit, for theirs is the Kingdom of Heaven.”", "Blessed are the poor in spirit, for theirs is the Kingdom of Heaven."),
+         "Blessed are the poor in spirit: for theirs is the kingdom of heaven.", nil),
         ("v18", "Matthew 5:7",
-         "Blessed are the merciful, for they shall obtain mercy.", nil),
+         "Blessed are the merciful: for they shall obtain mercy.", nil),
         ("v19", "Luke 1:49",
-         "For he who is mighty has done great things for me. Holy is his name.", nil),
+         "Because he that is mighty, hath done great things to me; and holy is his name.", nil),
         ("v20", "Psalm 23:1-3",
-         "The LORD is my shepherd; I shall lack nothing. He makes me lie down in green pastures. He leads me beside still waters. He restores my soul.", "The LORD is my shepherd; I shall lack nothing. He makes me lie down in green pastures."),
+         "A psalm for David. The Lord ruleth me: and I shall want nothing. He hath set me in a place of pasture. He hath brought me up, on the water of refreshment: He hath converted my soul. He hath led me on the paths of justice, for his own name’s sake.", "The Lord ruleth me: and I shall want nothing."),
         ("v21", "Psalm 27:1",
-         "The LORD is my light and my salvation. Whom shall I fear? The LORD is the strength of my life. Of whom shall I be afraid?", "The LORD is my light and my salvation. Whom shall I fear?"),
+         "The psalm of David before he was anointed. The Lord is my light and my salvation, whom shall I fear? The Lord is the protector of my life: of whom shall I be afraid?", "The Lord is my light and my salvation, whom shall I fear?"),
         ("v22", "Psalm 46:10",
-         "“Be still, and know that I am God. I will be exalted among the nations. I will be exalted on the earth.”", "Be still, and know that I am God."),
+         "Be still and see that I am God; I will be exalted among the nations, and I will be exalted in the earth.", nil),
         ("v23", "Psalm 51:10",
-         "Create in me a clean heart, O God. Renew a right spirit within me.", nil),
+         "Create a clean heart in me, O God: and renew a right spirit within my bowels.", nil),
         ("v24", "Psalm 130:5",
-         "I wait for the LORD. My soul waits. I hope in his word.", nil),
+         "I have waited for thee, O Lord. My soul hath relied on his word: My soul hath hoped in the Lord.", nil),
         ("v25", "Psalm 34:8",
-         "Oh taste and see that the LORD is good. Blessed is the man who takes refuge in him.", nil),
+         "O taste, and see that the Lord is sweet: blessed is the man that hopeth in him.", nil),
         ("v26", "Psalm 91:11",
-         "For he will put his angels in charge of you, to guard you in all your ways.", nil),
+         "For he hath given his angels charge over thee; to keep thee in all thy ways.", nil),
         ("v27", "Isaiah 7:14",
-         "Therefore the Lord himself will give you a sign. Behold, the virgin will conceive, and bear a son, and shall call his name Immanuel.", "Behold, the virgin will conceive, and bear a son, and shall call his name Immanuel."),
+         "Therefore the Lord himself shall give you a sign. Behold a virgin shall conceive, and bear a son, and his name shall be called Emmanuel.", "Therefore the Lord himself shall give you a sign."),
         ("v28", "Isaiah 9:6",
-         "For a child is born to us. A son is given to us; and the government will be on his shoulders. His name will be called Wonderful Counselor, Mighty God, Everlasting Father, Prince of Peace.", "For a child is born to us. A son is given to us…"),
+         "For a CHILD IS BORN to us, and a son is given to us, and the government is upon his shoulder: and his name shall be called, Wonderful, Counsellor, God the Mighty, the Father of the world to come, the Prince of Peace.", nil),
         ("v29", "Isaiah 40:31",
-         "but those who wait for the LORD will renew their strength. They will mount up with wings like eagles. They will run, and not be weary. They will walk, and not faint.", "Those who wait for the LORD will renew their strength."),
+         "But they that hope in the Lord shall renew their strength, they shall take wings as eagles, they shall run and not be weary, they shall walk and not faint.", nil),
         ("v30", "Isaiah 41:10",
-         "Don’t you be afraid, for I am with you. Don’t be dismayed, for I am your God. I will strengthen you. Yes, I will help you. Yes, I will uphold you with the right hand of my righteousness.", "Don’t you be afraid, for I am with you. Don’t be dismayed, for I am your God."),
+         "Fear not, for I am with thee: turn not aside, for I am thy God: I have strengthened thee, and have helped thee, and the right hand of my just one hath upheld thee.", nil),
         ("v31", "Isaiah 43:1",
-         "Don’t be afraid, for I have redeemed you. I have called you by your name. You are mine.", nil),
+         "And now thus saith the Lord that created thee, O Jacob, and formed thee, O Israel: Fear not, for I have redeemed thee, and called thee by thy name: thou art mine.", nil),
         ("v32", "Isaiah 55:6",
-         "Seek the LORD while he may be found. Call on him while he is near.", nil),
+         "Seek ye the Lord, while he may be found: call upon him, while he is near.", nil),
         ("v33", "Micah 6:8",
-         "He has shown you, O man, what is good. What does the LORD require of you, but to act justly, to love mercy, and to walk humbly with your God?", "What does the LORD require of you, but to act justly, to love mercy, and to walk humbly with your God?"),
+         "I will shew thee, O man, what is good, and what the Lord requireth of thee: Verily, to do judgment, and to love mercy, and to walk solicitous with thy God.", nil),
         ("v34", "Jeremiah 29:11",
-         "For I know the thoughts that I think toward you,” says the LORD, “thoughts of peace, and not of evil, to give you hope and a future.", "Thoughts of peace, and not of evil, to give you hope and a future."),
+         "For I know the thoughts that I think towards you, saith the Lord, thoughts of peace, and not of affliction, to give you an end and patience.", nil),
         ("v35", "Lamentations 3:22-23",
-         "It is because of the LORD’s loving kindnesses that we are not consumed, because his mercies don’t fail. They are new every morning. Great is your faithfulness.", "It is because of the LORD’s loving kindnesses that we are not consumed, because his mercies don’t fail."),
+         "Heth. The mercies of the Lord that we are not consumed: because his commiserations have not failed. Heth. They are new every morning, great is thy faithfulness.", "Heth."),
         ("v36", "Matthew 1:23",
-         "“Behold, the virgin shall be with child, and shall give birth to a son. They shall call his name Immanuel,” which is, being interpreted, “God with us.”", "Behold, the virgin shall be with child, and shall give birth to a son. They shall call his name Immanuel…"),
+         "Behold a virgin shall be with child, and bring forth a son, and they shall call his name Emmanuel, which being interpreted is, God with us.", nil),
         ("v37", "Matthew 6:9-10",
-         "Our Father in heaven, may your name be kept holy. Let your Kingdom come. Let your will be done on earth as it is in heaven.", "Our Father in heaven, may your name be kept holy. Let your Kingdom come."),
+         "Thus therefore shall you pray: Our Father who art in heaven, hallowed be thy name. Thy kingdom come. Thy will be done on earth as it is in heaven.", "Thus therefore shall you pray: Our Father who art in heaven, hallowed be thy name."),
         ("v38", "Matthew 7:7",
-         "“Ask, and it will be given you. Seek, and you will find. Knock, and it will be opened for you.”", "Ask, and it will be given you…"),
+         "Ask, and it shall be given you: seek, and you shall find: knock, and it shall be opened to you.", nil),
         ("v39", "Matthew 18:20",
-         "For where two or three are gathered together in my name, there I am in the middle of them.", nil),
+         "For where there are two or three gathered together in my name, there am I in the midst of them.", nil),
         ("v40", "Matthew 28:20",
-         "Behold, I am with you always, even to the end of the age.", nil),
+         "Teaching them to observe all things whatsoever I have commanded you: and behold I am with you all days, even to the consummation of the world.", nil),
         ("v41", "Mark 10:15",
-         "Most certainly I tell you, whoever will not receive God’s Kingdom like a little child, he will in no way enter into it.", nil),
+         "Amen I say to you, whosoever shall not receive the kingdom of God as a little child, shall not enter into it.", nil),
         ("v42", "Luke 2:29-32",
-         "“Now you are releasing your servant, Master, according to your word, in peace; for my eyes have seen your salvation, which you have prepared before the face of all peoples; a light for revelation to the nations, and the glory of your people Israel.”", "Now you are releasing your servant, Master, according to your word, in peace; for my eyes have seen your salvation…"),
+         "Now thou dost dismiss thy servant, O Lord, according to thy word in peace; Because my eyes have seen thy salvation, Which thou hast prepared before the face of all peoples: A light to the revelation of the Gentiles, and the glory of thy people Israel.", nil),
         ("v43", "Luke 12:32",
-         "“Don’t be afraid, little flock, for it is your Father’s good pleasure to give you the Kingdom.”", "Don’t be afraid, little flock, for it is your Father’s good pleasure to give you the Kingdom."),
+         "Fear not, little flock, for it hath pleased your Father to give you a kingdom.", nil),
         ("v44", "Luke 18:13",
-         "But the tax collector, standing far away, wouldn’t even lift up his eyes to heaven, but beat his chest, saying, ‘God, be merciful to me, a sinner!’", "God, be merciful to me, a sinner!"),
+         "And the publican, standing afar off, would not so much as lift up his eyes towards heaven; but struck his breast, saying: O god, be merciful to me a sinner.", nil),
         ("v45", "John 1:14",
-         "The Word became flesh and lived among us. We saw his glory, such glory as of the only born Son of the Father, full of grace and truth.", "The Word became flesh and lived among us. … Full of grace and truth."),
+         "And the Word was made flesh, and dwelt among us, (and we saw his glory, the glory as it were of the only begotten of the Father,) full of grace and truth.", nil),
         ("v46", "John 3:16",
-         "For God so loved the world, that he gave his only born Son, that whoever believes in him should not perish, but have eternal life.", nil),
+         "For God so loved the world, as to give his only begotten Son; that whosoever believeth in him, may not perish, but may have life everlasting.", nil),
         ("v47", "John 6:35",
-         "Jesus said to them, “I am the bread of life. Whoever comes to me will not be hungry, and whoever believes in me will never be thirsty.”", "I am the bread of life. Whoever comes to me will not be hungry, and whoever believes in me will never be thirsty."),
+         "And Jesus said to them: I am the bread of life: he that cometh to me shall not hunger: and he that believeth in me shall never thirst.", nil),
         ("v48", "John 8:12",
-         "Again, therefore, Jesus spoke to them, saying, “I am the light of the world. He who follows me will not walk in the darkness, but will have the light of life.”", "I am the light of the world. He who follows me will not walk in the darkness, but will have the light of life."),
+         "Again therefore, Jesus spoke to them, saying: I am the light of the world: he that followeth me, walketh not in darkness, but shall have the light of life.", nil),
         ("v49", "John 11:25-26",
-         "Jesus said to her, “I am the resurrection and the life. He who believes in me will still live, even if he dies. Whoever lives and believes in me will never die. Do you believe this?”", "I am the resurrection and the life. He who believes in me will still live, even if he dies."),
+         "Jesus said to her: I am the resurrection and the life: he that believeth in me, although he be dead, shall live: And every one that liveth, and believeth in me, shall not die for ever. Believest thou this?", "Jesus said to her: I am the resurrection and the life: he that believeth in me, although he be dead, shall live: And every one that liveth, and believeth in me, shall not die for ever."),
         ("v50", "John 13:34",
-         "A new commandment I give to you, that you love one another. Just as I have loved you, you also love one another.", nil),
+         "A new commandment I give unto you: That you love one another, as I have loved you, that you also love one another.", nil),
         ("v51", "John 16:33",
-         "I have told you these things, that in me you may have peace. In the world you have trouble; but cheer up! I have overcome the world.", "In the world you have trouble; but cheer up! I have overcome the world."),
+         "These things I have spoken to you, that in me you may have peace. In the world you shall have distress: but have confidence, I have overcome the world.", "These things I have spoken to you, that in me you may have peace."),
         ("v52", "John 20:29",
-         "Jesus said to him, “Because you have seen me, you have believed. Blessed are those who have not seen and have believed.”", "Blessed are those who have not seen and have believed."),
+         "Jesus saith to him: Because thou hast seen me, Thomas, thou hast believed: blessed are they that have not seen, and have believed.", nil),
         ("v53", "Acts 2:42",
-         "They continued steadfastly in the apostles’ teaching and fellowship, in the breaking of bread, and prayer.", nil),
+         "And they were persevering in the doctrine of the apostles, and in the communication of the breaking of bread, and in prayers.", nil),
         ("v54", "Romans 8:28",
-         "We know that all things work together for good for those who love God, for those who are called according to his purpose.", nil),
+         "And we know that to them that love God, all things work together unto good, to such as, according to his purpose, are called to be saints.", nil),
         ("v55", "Romans 8:38-39",
-         "For I am persuaded that neither death, nor life, nor angels, nor principalities, nor things present, nor things to come, nor powers, nor height, nor depth, nor any other created thing will be able to separate us from God’s love which is in Christ Jesus our Lord.", "Nor any other created thing will be able to separate us from God’s love which is in Christ Jesus our Lord."),
+         "For I am sure that neither death, nor life, nor angels, nor principalities, nor powers, nor things present, nor things to come, nor might, Nor height, nor depth, nor any other creature, shall be able to separate us from the love of God, which is in Christ Jesus our Lord.", nil),
         ("v56", "Romans 12:12",
-         "rejoicing in hope, enduring in troubles, continuing steadfastly in prayer…", "Rejoicing in hope, enduring in troubles, continuing steadfastly in prayer…"),
+         "Rejoicing in hope. Patient in tribulation. Instant in prayer.", "Rejoicing in hope."),
         ("v57", "1 Corinthians 13:13",
-         "But now faith, hope, and love remain—these three. The greatest of these is love.", nil),
+         "And now there remain faith, hope, and charity, these three: but the greatest of these is charity.", nil),
         ("v58", "2 Corinthians 12:9",
-         "He has said to me, “My grace is sufficient for you, for my power is made perfect in weakness.”", "My grace is sufficient for you, for my power is made perfect in weakness."),
+         "And he said to me: My grace is sufficient for thee; for power is made perfect in infirmity. Gladly therefore will I glory in my infirmities, that the power of Christ may dwell in me.", "And he said to me: My grace is sufficient for thee; for power is made perfect in infirmity."),
         ("v59", "Galatians 2:20",
-         "I have been crucified with Christ, and it is no longer I who live, but Christ lives in me. That life which I now live in the flesh, I live by faith in the Son of God, who loved me and gave himself up for me.", "It is no longer I who live, but Christ lives in me."),
+         "And I live, now not I; but Christ liveth in me. And that I live now in the flesh: I live in the faith of the Son of God, who loved me, and delivered himself for me.", "And I live, now not I; but Christ liveth in me."),
         ("v60", "Ephesians 3:17-19",
-         "that Christ may dwell in your hearts through faith, to the end that you, being rooted and grounded in love, may be strengthened to comprehend with all the saints what is the width and length and height and depth, and to know Christ’s love which surpasses knowledge, that you may be filled with all the fullness of God.", "That Christ may dwell in your hearts through faith, to the end that you, being rooted and grounded in love…"),
+         "That Christ may dwell by faith in your hearts; that being rooted and founded in charity, You may be able to comprehend, with all the saints, what is the breadth, and length, and height, and depth: To know also the charity of Christ, which surpasseth all knowledge, that you may be filled unto all the fulness of God.", nil),
         ("v61", "Philippians 4:6-7",
-         "In nothing be anxious, but in everything, by prayer and petition with thanksgiving, let your requests be made known to God. And the peace of God, which surpasses all understanding, will guard your hearts and your thoughts in Christ Jesus.", "In nothing be anxious, but in everything, by prayer and petition with thanksgiving, let your requests be made known to God."),
+         "Be nothing solicitous; but in every thing, by prayer and supplication, with thanksgiving, let your petitions be made known to God. And the peace of God, which surpasseth all understanding, keep your hearts and minds in Christ Jesus.", "Be nothing solicitous; but in every thing, by prayer and supplication, with thanksgiving, let your petitions be made known to God."),
         ("v62", "Philippians 4:13",
-         "I can do all things through Christ who strengthens me.", nil),
+         "I can do all these things in him who strengtheneth me.", nil),
         ("v63", "Colossians 3:15",
-         "And let the peace of God rule in your hearts, to which also you were called in one body, and be thankful.", "And let the peace of God rule in your hearts…"),
+         "And let the peace of Christ rejoice in your hearts, wherein also you are called in one body: and be ye thankful.", nil),
         ("v64", "1 Thessalonians 5:16-18",
-         "Always rejoice. Pray without ceasing. In everything give thanks, for this is the will of God in Christ Jesus toward you.", "Always rejoice. Pray without ceasing. In everything give thanks…"),
+         "Always rejoice. Pray without ceasing. In all things give thanks; for this is the will of God in Christ Jesus concerning you all.", "Always rejoice."),
         ("v65", "Hebrews 11:1",
-         "Now faith is assurance of things hoped for, proof of things not seen.", nil),
+         "Now faith is the substance of things to be hoped for, the evidence of things that appear not.", nil),
         ("v66", "Hebrews 12:1-2",
-         "Therefore let’s also, seeing we are surrounded by so great a cloud of witnesses, lay aside every weight and the sin which so easily entangles us, and let’s run with perseverance the race that is set before us, looking to Jesus, the author and perfecter of faith…", "Let’s run with perseverance the race that is set before us, looking to Jesus, the author and perfecter of faith…"),
+         "And therefore we also having so great a cloud of witnesses over our head, laying aside every weight and sin which surrounds us, let us run by patience to the fight proposed to us: Looking on Jesus, the author and finisher of faith, who having joy set before him, endured the cross, despising the shame, and now sitteth on the right hand of the throne of God.", nil),
         ("v67", "James 1:5",
-         "But if any of you lacks wisdom, let him ask of God, who gives to all liberally and without reproach, and it will be given to him.", "If any of you lacks wisdom, let him ask of God, who gives to all liberally and without reproach…"),
+         "But if any of you want wisdom, let him ask of God, who giveth to all men abundantly, and upbraideth not; and it shall be given him.", nil),
         ("v68", "1 Peter 5:7",
-         "casting all your worries on him, because he cares for you.", "Casting all your worries on him, because he cares for you."),
+         "Casting all your care upon him, for he hath care of you.", nil),
         ("v69", "1 John 4:7",
-         "Beloved, let’s love one another, for love is of God; and everyone who loves has been born of God and knows God.", nil),
+         "Dearly beloved, let us love one another, for charity is of God. And every one that loveth, is born of God, and knoweth God.", nil),
         ("v70", "1 John 4:16",
-         "We know and have believed the love which God has for us. God is love, and he who remains in love remains in God, and God remains in him.", "God is love, and he who remains in love remains in God, and God remains in him."),
+         "And we have known, and have believed the charity, which God hath to us. God is charity: and he that abideth in charity, abideth in God, and God in him.", "And we have known, and have believed the charity, which God hath to us."),
         ("v71", "Revelation 21:4",
-         "He will wipe away every tear from their eyes. Death will be no more; neither will there be mourning, nor crying, nor pain any more. The first things have passed away.", "He will wipe away every tear from their eyes. Death will be no more…"),
+         "And God shall wipe away all tears from their eyes: and death shall be no more, nor mourning, nor crying, nor sorrow shall be any more, for the former things are passed away.", nil),
         ("v72", "Revelation 3:20",
-         "Behold, I stand at the door and knock. If anyone hears my voice and opens the door, then I will come in to him and will dine with him, and he with me.", "Behold, I stand at the door and knock."),
+         "Behold, I stand at the gate, and knock. If any man shall hear my voice, and open to me the door, I will come in to him, and will sup with him, and he with me.", "Behold, I stand at the gate, and knock."),
         ("v73", "Tobit 12:15",
-         "I am Raphael, one of the seven holy angels which present the prayers of the saints and go in before the glory of the Holy One.", nil),
+         "For I am the angel Raphael, one of the seven, who stand before the Lord.", nil),
         ("v74", "Sirach 2:1",
-         "My son, if you come to serve the Lord, prepare your soul for temptation.", nil),
+         "Son, when thou comest to the service of God, stand in justice and in fear, and prepare thy soul for temptation.", nil),
         ("v75", "Wisdom 3:1",
-         "But the souls of the righteous are in the hand of God, and no torment will touch them.", nil),
+         "But the souls of the just are in the hand of God, and the torment of death shall not touch them.", nil),
         ("v76", "Matthew 16:24",
-         "Then Jesus said to his disciples, “If anyone desires to come after me, let him deny himself, take up his cross, and follow me.”", "If anyone desires to come after me, let him deny himself, take up his cross, and follow me."),
+         "Then Jesus said to his disciples: If any man will come after me, let him deny himself, and take up his cross, and follow me.", nil),
         ("v77", "Luke 1:30-31",
-         "The angel said to her, “Don’t be afraid, Mary, for you have found favor with God. Behold, you will conceive in your womb and give birth to a son, and shall name him ‘Jesus.’”", "Don’t be afraid, Mary, for you have found favor with God."),
+         "And the angel said to her: Fear not, Mary, for thou hast found grace with God. Behold thou shalt conceive in thy womb, and shalt bring forth a son; and thou shalt call his name Jesus.", "And the angel said to her: Fear not, Mary, for thou hast found grace with God."),
         ("v78", "John 2:5",
-         "His mother said to the servants, “Whatever he says to you, do it.”", "Whatever he says to you, do it."),
+         "His mother saith to the waiters: Whatsoever he shall say to you, do ye.", nil),
         ("v79", "Acts 1:14",
-         "All these with one accord continued steadfastly in prayer and supplication, along with the women and Mary the mother of Jesus, and with his brothers.", nil),
+         "All these were persevering with one mind in prayer with the women, and Mary the mother of Jesus, and with his brethren.", nil),
         ("v80", "Romans 5:5",
-         "and hope doesn’t disappoint us, because God’s love has been poured into our hearts through the Holy Spirit who was given to us.", "Hope doesn’t disappoint us, because God’s love has been poured into our hearts through the Holy Spirit who was given to us."),
+         "And hope confoundeth not: because the charity of God is poured forth in our hearts, by the Holy Ghost, who is given to us.", nil),
         ("v81", "2 Timothy 1:7",
-         "For God didn’t give us a spirit of fear, but of power, love, and self-control.", nil),
+         "For God hath not given us the spirit of fear: but of power, and of love, and of sobriety.", nil),
         ("v82", "Jude 1:24-25",
-         "Now to him who is able to keep them from stumbling, and to present you faultless before the presence of his glory in great joy, to God our Savior, who alone is wise, be glory and majesty, dominion and power, both now and forever. Amen.", "Now to him who is able to keep them from stumbling, and to present you faultless before the presence of his glory in great joy…"),
+         "Now to him who is able to preserve you without sin, and to present you spotless before the presence of his glory with exceeding joy, in the coming of our Lord Jesus Christ, To the only God our Saviour through Jesus Christ our Lord, be glory and magnificence, empire and power, before all ages, and now, and for all ages of ages. Amen.", "Now to him who is able to preserve you without sin, and to present you spotless before the presence of his glory with exceeding joy, in the coming of our Lord Jesus Christ, To the only God our Saviour through Jesus Christ our Lord, be glory and magnificence, empire and power, before all ages, and now, and for all ages of ages."),
     ]
 }

@@ -32,8 +32,8 @@ fun RosaryConfig.Companion.fromFirestore(data: Map<String, Any?>): RosaryConfig 
         else -> default
     }
     val translation = when (val raw = data["translation"]) {
-        is String -> BibleTranslation.fromStoredValue(raw) ?: BibleTranslation.WebCatholic
-        else -> BibleTranslation.WebCatholic
+        is String -> BibleTranslation.fromStoredValue(raw) ?: BibleTranslation.DouayRheims
+        else -> BibleTranslation.DouayRheims
     }
     return RosaryConfig(
         translation = translation,

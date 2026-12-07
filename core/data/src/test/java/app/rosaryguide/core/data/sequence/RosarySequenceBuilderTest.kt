@@ -1,5 +1,6 @@
 package app.rosaryguide.core.data.sequence
 
+import app.rosaryguide.core.data.catalog.FeastScriptures
 import app.rosaryguide.core.data.catalog.MysteryCatalog
 import app.rosaryguide.core.data.catalog.MysteryScripture
 import app.rosaryguide.core.data.catalog.PrayerCatalog
@@ -187,25 +188,18 @@ class RosarySequenceBuilderTest {
     }
 
     @Test
-    fun testScriptureIsWebCatholicForMysteries() {
+    fun testScriptureIsDouayRheims() {
         val joyful = MysteryCatalog.all.first { it.id == "joyful-1" }
-        assertTrue(joyful.scriptureExcerpt.english.startsWith("Now in the sixth month, the angel Gabriel was sent from God"))
-        assertEquals(BibleTranslation.WebCatholic, RosaryConfig().translation)
+        assertTrue(joyful.scriptureExcerpt.english.startsWith("And in the sixth month, the angel Gabriel was sent from God"))
+        assertEquals(BibleTranslation.DouayRheims, RosaryConfig().translation)
+        assertEquals(listOf(BibleTranslation.DouayRheims, BibleTranslation.Vulgate), BibleTranslation.selectableCases)
         val plate = RosarySequenceBuilder.build(MysterySetKind.Joyful).first { it.isPlate }
-        assertTrue(plate.body.english.startsWith("Now in the sixth month"))
+        assertTrue(plate.body.english.startsWith("And in the sixth month"))
         val resurrection = MysteryCatalog.all.first { it.id == "glorious-1" }
         assertEquals("Luke 24:5-6", resurrection.scriptureReference)
-        assertEquals("Why do you seek the living among the dead? He isn’t here, but is risen.", resurrection.scriptureExcerpt.english)
-        val previous = listOf(
-            "handmaid of the Lord", "Hail, full of grace", "swaddling cloths",
-            "close of the age", "Truly, I say to you", "Fear not",
-        )
-        for (text in MysteryCatalog.all.map { it.scriptureExcerpt.english }) {
-            for (phrase in previous) {
-                assertFalse("$phrase: $text", text.contains(phrase, ignoreCase = true))
-            }
-            assertTrue(text.isNotEmpty())
-        }
+        assertEquals("Why seek you the living with the dead? He is not here, but is risen.", resurrection.scriptureExcerpt.english)
+        val annunciation = FeastScriptures.passages("annunciation").joinToString("") { it.text }
+        assertTrue(annunciation, annunciation.contains("Behold the handmaid of the Lord; be it done to me according to thy word."))
     }
 
     @Test
@@ -217,7 +211,7 @@ class RosarySequenceBuilderTest {
         assertEquals("webc", encoded["translation"]!!.jsonPrimitive.content)
         assertEquals(stored, decodeRosaryConfig(stored.toJsonString()))
         val unknown = decodeRosaryConfig("""{"translation":"kjv"}""")
-        assertEquals(BibleTranslation.WebCatholic, unknown.translation)
+        assertEquals(BibleTranslation.DouayRheims, unknown.translation)
     }
 
     @Test

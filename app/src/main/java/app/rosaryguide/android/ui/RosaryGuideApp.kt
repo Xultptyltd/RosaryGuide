@@ -520,7 +520,7 @@ private fun AppTabs(
     appearance: AppearancePreference = AppearancePreference.System,
     onAppearance: (AppearancePreference) -> Unit = {},
     language: app.rosaryguide.core.model.PrayerLanguage = app.rosaryguide.core.model.PrayerLanguage.English,
-    translation: app.rosaryguide.core.model.BibleTranslation = app.rosaryguide.core.model.BibleTranslation.WebCatholic,
+    translation: app.rosaryguide.core.model.BibleTranslation = app.rosaryguide.core.model.BibleTranslation.DouayRheims,
 ) {
     val navController = rememberNavController()
     val palette = LocalThemePalette.current

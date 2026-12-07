@@ -150,7 +150,7 @@ fun TodayScreen(
     /** Prayer language (iOS `settings.language`): mystery titles, fruits and set names follow it. */
     language: PrayerLanguage = PrayerLanguage.English,
     /** Bible translation for the mystery sheet's Scripture (iOS `MysteryScripture.display`). */
-    translation: BibleTranslation = BibleTranslation.WebCatholic,
+    translation: BibleTranslation = BibleTranslation.DouayRheims,
     /**
      * On a feast with its own set, the user chose the weekday set (iOS `DayClock.prefersWeekdaySet`).
      * Shared with Learn; the app resets it when the day changes.
@@ -1108,7 +1108,7 @@ private fun MysteryDetailPagerSheet(
     onPrayDecade: (Int) -> Unit,
     modifier: Modifier = Modifier,
     language: PrayerLanguage = PrayerLanguage.English,
-    translation: BibleTranslation = BibleTranslation.WebCatholic,
+    translation: BibleTranslation = BibleTranslation.DouayRheims,
 ) {
     val palette = LocalThemePalette.current
     val mysteries = MysteryCatalog.mysteries(set)
@@ -1154,7 +1154,7 @@ private fun MysteryDetailPage(
     mystery: Mystery,
     contextName: String,
     language: PrayerLanguage = PrayerLanguage.English,
-    translation: BibleTranslation = BibleTranslation.WebCatholic,
+    translation: BibleTranslation = BibleTranslation.DouayRheims,
 ) {
     val palette = LocalThemePalette.current
     val context = LocalContext.current

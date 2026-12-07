@@ -120,12 +120,15 @@ fun RosarySettingsRows(
             Box {
                 SettingsNavigationRow(
                     title = "Bible translation",
-                    value = config.translation.title,
+                    // A leftover `.webCatholic` value still decodes, but the picker offers
+                    // only Douay-Rheims and the Vulgate. Show it as Douay-Rheims without
+                    // rewriting storage until the user picks a translation.
+                    value = (if (config.translation == BibleTranslation.WebCatholic) BibleTranslation.DouayRheims else config.translation).title,
                     onClick = { translationMenu = true },
                     showChevron = false,
                 )
                 DropdownMenu(expanded = translationMenu, onDismissRequest = { translationMenu = false }) {
-                    BibleTranslation.entries.forEach { option ->
+                    BibleTranslation.selectableCases.forEach { option ->
                         DropdownMenuItem(
                             text = { Text(option.title) },
                             onClick = {

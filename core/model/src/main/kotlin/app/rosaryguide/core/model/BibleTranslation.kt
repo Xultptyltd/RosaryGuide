@@ -10,10 +10,14 @@ import kotlinx.serialization.encoding.Encoder
 
 /**
  * Bible translation for the mystery scripture on each decade's announcement.
- * Catholic editions only, all public domain.
+ * Catholic editions only, all public domain: the Douay-Rheims Bible (Challoner,
+ * 1899 American edition, eBible.org) and the Clementine Vulgate. A hidden
+ * `.webCatholic` case is kept so older stored values still decode.
  *
- * The deployed Firestore rules only allow 'rsv2ce', 'douayRheims' and 'vulgate',
- * so the default modern translation keeps the legacy token on the wire.
+ * The deployed Firestore rules only allow 'rsv2ce', 'douayRheims' and 'vulgate'.
+ * The hidden `.webCatholic` case still writes the legacy `rsv2ce` token so a
+ * rules change is not required. New defaults write `douayRheims`. Displayed
+ * English scripture is Douay-Rheims.
  */
 @Serializable(with = BibleTranslationSerializer::class)
 enum class BibleTranslation(val rawValue: String) {
@@ -30,15 +34,22 @@ enum class BibleTranslation(val rawValue: String) {
         }
 
     /**
-     * Token for `rosaryConfig.translation` in Firestore. The default modern
-     * translation keeps the legacy `rsv2ce` token there.
+     * Token for `rosaryConfig.translation` in Firestore. The hidden
+     * `.webCatholic` case still writes the legacy `rsv2ce` token.
      */
     val firestoreValue: String
         get() = if (this == WebCatholic) LEGACY_MODERN_RAW_VALUE else rawValue
 
     companion object {
-        /** Value saved by builds up to 1.589 (5) for the app's original modern translation. */
+        /** Value saved by earlier builds for the app's original modern translation. */
         const val LEGACY_MODERN_RAW_VALUE = "rsv2ce"
+
+        /**
+         * Translations offered in Settings. `.webCatholic` remains a hidden legacy
+         * case so stored `webc` / Firestore `rsv2ce` values still decode, without
+         * changing the deployed rules.
+         */
+        val selectableCases: List<BibleTranslation> = listOf(DouayRheims, Vulgate)
 
         fun fromStoredValue(raw: String): BibleTranslation? =
             if (raw == LEGACY_MODERN_RAW_VALUE) WebCatholic
@@ -57,6 +68,6 @@ object BibleTranslationSerializer : KSerializer<BibleTranslation> {
     override fun deserialize(decoder: Decoder): BibleTranslation {
         val raw = decoder.decodeString()
         return BibleTranslation.fromStoredValue(raw)
-            ?: BibleTranslation.WebCatholic
+            ?: BibleTranslation.DouayRheims
     }
 }

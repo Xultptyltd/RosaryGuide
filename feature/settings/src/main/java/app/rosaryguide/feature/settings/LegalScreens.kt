@@ -123,8 +123,7 @@ fun AcknowledgementsScreen(
                 SettingsDivider()
             }
             SettingsSection(title = "Scripture") {
-                ScriptureRow("World English Bible, Catholic Edition")
-                ScriptureRow("Douay-Rheims (Challoner, 1899)")
+                ScriptureRow("Douay-Rheims (Challoner, 1899 American edition)")
                 ScriptureRow("Clementine Vulgate")
             }
             SettingsSection(title = "Photos") {

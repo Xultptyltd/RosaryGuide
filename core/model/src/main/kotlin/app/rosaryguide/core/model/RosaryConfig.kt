@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class RosaryConfig(
-    val translation: BibleTranslation = BibleTranslation.WebCatholic,
+    val translation: BibleTranslation = BibleTranslation.DouayRheims,
     val fatimaPrayer: Boolean = true,
     /** O Sacrament Most Holy, after the Fatima prayer in each decade. */
     val oSacrament: Boolean = false,
