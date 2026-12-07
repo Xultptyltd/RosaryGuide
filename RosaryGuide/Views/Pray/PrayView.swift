@@ -1041,7 +1041,7 @@ struct PrayView: View {
                     if scrollGeo.size.height > 1 { intentionViewportHeight = scrollGeo.size.height }
                 }
                 .overlay(alignment: .bottom) {
-                    // Stacked: Add intention on the white / elevated surface, Next in Marian blue.
+                    // Stacked: Add intention on the white pill, Next in Marian blue.
                     VStack(spacing: AppTheme.Space.md) {
                         PillButton(title: "Add intention", filled: false, surface: true) {
                             intentionAddRequests += 1

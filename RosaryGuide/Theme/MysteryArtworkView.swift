@@ -489,7 +489,7 @@ struct PillButton: View {
     var filled: Bool = true
     /// Tertiary token (surface fill). Only read when `filled` is false.
     var tertiary: Bool = false
-    /// Prayer-flow Add intention: white page token in light, elevated `surface` in dark.
+    /// Prayer-flow Add intention: white pill (`todayPillFill`) with black label in light and dark.
     /// Only read when `filled` is false. Takes priority over `tertiary`.
     var surface: Bool = false
     /// Compact: `compactPillHeight` minimum, growing with large text instead of clipping.
@@ -517,7 +517,7 @@ struct PillButton: View {
                 .frame(minHeight: compact ? AppTheme.Component.compactPillHeight : AppTheme.Component.pillHeight)
                 .applyPillChrome(
                     fill: fillColor,
-                    // Hairline so the white light-mode fill reads on the white prayer page.
+                    // Hairline so the white fill reads on the white prayer page in light.
                     stroke: (surface && !filled && !onDark) ? palette.cardSurfaceStroke : nil
                 )
                 .contentShape(Capsule())
@@ -525,8 +525,8 @@ struct PillButton: View {
         .buttonStyle(.plain)
     }
 
-    /// White in light (`background` / `cardSurface(on: .grouped)`), elevated `surface` (#1C1C1E) in dark.
-    private var surfaceFill: Color { palette.cardSurface(on: .grouped) }
+    /// Always-white pill token, paired with `todayPillText` (black) for contrast on white.
+    private var surfaceFill: Color { palette.todayPillFill }
 
     private var fillColor: Color {
         if onDark { return palette.todayPillFill }
@@ -539,7 +539,7 @@ struct PillButton: View {
     private var labelColor: Color {
         if onDark { return palette.todayPillText }
         if filled { return palette.primaryButtonText }
-        if surface { return palette.textPrimary }
+        if surface { return palette.todayPillText }
         if tertiary { return palette.tertiaryButtonText }
         return palette.learnMoreButtonText
     }
