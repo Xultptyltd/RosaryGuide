@@ -23,6 +23,8 @@ struct RosaryGuideApp: App {
 
     init() {
         GuideChrome.applyAtLaunch()
+        // Before the scene appears, so a cold-launch notification tap is not missed.
+        NotificationDeepLink.shared.install()
         // On-device MetricKit diagnostics; registration runs off the main thread.
         MetricsCollector.shared.start()
         // AuthStore configures Firebase, so it is created before anything that syncs.
@@ -114,6 +116,7 @@ struct RosaryGuideApp: App {
             .environment(offer)
             .environment(auth)
             .environment(appIcon)
+            .environment(NotificationDeepLink.shared)
             .environment(sync)
             .environment(dayClock)
             .preferredColorScheme(settings.appearance.colorScheme)

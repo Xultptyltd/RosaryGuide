@@ -80,6 +80,7 @@ struct FeastMonthLayout {
 struct FeastsView: View {
     @Binding var prayLaunch: PrayLaunch?
     @Environment(\.palette) private var palette
+    @Environment(NotificationDeepLink.self) private var deepLink
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var calendarExpanded = false
@@ -183,6 +184,12 @@ struct FeastsView: View {
             .scrollDisabled(calendarDrag != nil)
             .tint(palette.accent)
             .guideRootChrome("Feasts", ambientBackground: true)
+            .navigationDestination(for: DatedFeast.self) { item in
+                FeastDetailView(prayLaunch: $prayLaunch, item: item)
+            }
+            .onChange(of: deepLink.pending, initial: true) { _, pending in
+                consumeDeepLink(pending)
+            }
             #if DEBUG
             // `-RGDebugOpenFeast`: opens the first upcoming feast's page for screenshots;
             // `-RGDebugFeastID <id>` picks a feast (next occurrence) instead.
@@ -200,6 +207,18 @@ struct FeastsView: View {
             }
             #endif
         }
+    }
+
+
+    private func consumeDeepLink(_ pending: NotificationRoute?) {
+        guard case let .feast(id, date) = pending else { return }
+        if let item = FeastCatalog.datedOccurrence(id: id, on: date, from: today, calendar: calendar) {
+            selectedDay = item.date
+            var path = NavigationPath()
+            path.append(item)
+            navigationPath = path
+        }
+        deepLink.clear()
     }
 
     private func weekStart(_ offset: Int) -> Date {
@@ -607,8 +626,10 @@ struct FeastDetailView: View {
                     .padding(.top, AppTheme.Space.xl)
                 GuideSectionBoundary()
                 keepTheDaySection
-                GuideSectionBoundary()
-                prayersForDaySection
+                if !prayersForDay.isEmpty {
+                    GuideSectionBoundary()
+                    prayersForDaySection
+                }
                 GuideSectionBoundary()
                 scriptureRosarySection
             }

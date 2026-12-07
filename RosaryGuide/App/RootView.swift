@@ -74,6 +74,7 @@ struct RootView: View {
     @Environment(OfferStore.self) private var offer
     @Environment(AuthStore.self) private var auth
     @Environment(\.palette) private var palette
+    @Environment(NotificationDeepLink.self) private var deepLink
     @State private var prayLaunch: PrayLaunch?
     @State private var completedFromHome = false
     @State private var homeScrollReset = 0
@@ -81,6 +82,9 @@ struct RootView: View {
 
     var body: some View {
         rootTabs
+            .onChange(of: deepLink.pending, initial: true) { _, pending in
+                if case .feast = pending { tab = .calendar }
+            }
             // The cover is modal, but the audit still walks the tab tree
             // behind it and flags leftover decorative nodes. Hide that tree
             // from accessibility while a Rosary is open.
@@ -159,6 +163,7 @@ struct RootView: View {
     .environment(OfferStore())
     .environment(AuthStore())
     .environment(DayClock())
+    .environment(NotificationDeepLink.shared)
 }
 
 /// Launch-argument hooks for reproducing transitions in the simulator. Always false in release.

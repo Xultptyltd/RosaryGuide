@@ -1,15 +1,41 @@
 import Foundation
 import UserNotifications
 
-/// Local notifications: the daily Rosary reminder and feast-day alerts.
+/// Local notifications: the daily Rosary reminder, feast-day alerts, and optional quotes.
 /// Everything is scheduled on the device; nothing goes through a server.
 enum NotificationService {
     static let dailyPrefix = "rosary.daily."
     static let feastPrefix = "rosary.feast."
+    static let quotePrefix = "rosary.quote."
 
-    /// iOS keeps at most 64 pending local notifications per app. The daily
-    /// reminder uses 7 (one repeating trigger per weekday), feasts up to 30.
-    private static let feastDayLimit = 30
+    /// iOS keeps at most 64 pending local notifications per app.
+    /// The daily reminder uses 7 (one repeating trigger per weekday). Feasts use up to 30.
+    /// Quotes, when enabled, take whatever slots remain (27 when reminder and feasts are also on).
+    static let pendingLimit = 64
+    static let feastDayLimit = 30
+    static let dailyWeekdayCount = 7
+    /// Used when reminder and feast alerts are also enabled: 64 − 7 − 30.
+    static let quoteDayLimitWhenAllEnabled = pendingLimit - dailyWeekdayCount - feastDayLimit
+
+    /// Default time for the daily quote (7:00 pm local). Off until the user turns it on.
+    static let defaultQuoteMinutes = 19 * 60
+
+    /// UserDefaults key for the calendar day that maps to the first quote in the rotation.
+    static let quoteAnchorKey = "settings.notifications.quoteAnchorDay"
+
+    /// Keys written into a notification's `userInfo` so a tap can be routed.
+    enum UserInfoKey {
+        static let type = "type"
+        static let feastId = "feastId"
+        static let feastIds = "feastIds"
+        static let feastDate = "feastDate"
+        static let quoteId = "quoteId"
+    }
+
+    enum PayloadType {
+        static let feast = "feast"
+        static let quote = "quote"
+    }
 
     /// What should be scheduled, taken from SettingsStore.
     struct Plan: Equatable, Sendable {
@@ -17,8 +43,10 @@ enum NotificationService {
         var dailyMinutes: Int
         var feastsEnabled: Bool
         var feastMinutes: Int = SyncedPreferences.defaultFeastAlertMinutes
+        var quotesEnabled: Bool = false
+        var quoteMinutes: Int = NotificationService.defaultQuoteMinutes
 
-        var isEmpty: Bool { !dailyEnabled && !feastsEnabled }
+        var isEmpty: Bool { !dailyEnabled && !feastsEnabled && !quotesEnabled }
     }
 
     static func authorizationStatus() async -> UNAuthorizationStatus {
@@ -54,12 +82,14 @@ enum NotificationService {
     }
 
     /// Replaces every pending Rosary Guide notification with what the plan asks for.
-    /// Safe to call often (launch, foreground, settings change).
-    static func reschedule(_ plan: Plan, now: Date = .now) async {
+    /// Safe to call often (launch, foreground, settings change). Rebuilding feast
+    /// requests also backfills `feastId` on notifications that were scheduled before
+    /// the deep link existed.
+    static func reschedule(_ plan: Plan, now: Date = .now, defaults: UserDefaults = .standard) async {
         let center = UNUserNotificationCenter.current()
         let ours = await center.pendingNotificationRequests()
             .map(\.identifier)
-            .filter { $0.hasPrefix(dailyPrefix) || $0.hasPrefix(feastPrefix) }
+            .filter { $0.hasPrefix(dailyPrefix) || $0.hasPrefix(feastPrefix) || $0.hasPrefix(quotePrefix) }
         center.removePendingNotificationRequests(withIdentifiers: ours)
 
         guard !plan.isEmpty else { return }
@@ -74,6 +104,10 @@ enum NotificationService {
         }
         if plan.feastsEnabled {
             requests += feastRequests(minutes: plan.feastMinutes, now: now)
+        }
+        if plan.quotesEnabled {
+            let remaining = max(0, pendingLimit - requests.count)
+            requests += quoteRequests(minutes: plan.quoteMinutes, now: now, limit: remaining, defaults: defaults)
         }
         for request in requests {
             try? await center.add(request)
@@ -139,6 +173,36 @@ enum NotificationService {
         return takesArticle.contains { name.hasPrefix($0 + " ") } ? "the " + name : name
     }
 
+    /// yyyy-MM-dd of the feast day, for `userInfo` and for resolving a tap.
+    static func feastDateString(_ date: Date, calendar: Calendar = LiturgicalCalendar.gregorian) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    static func feastDate(from string: String, calendar: Calendar = LiturgicalCalendar.gregorian) -> Date? {
+        let bits = string.split(separator: "-").compactMap { Int($0) }
+        guard bits.count == 3 else { return nil }
+        return calendar.date(from: DateComponents(year: bits[0], month: bits[1], day: bits[2]))
+    }
+
+    /// Payload for a day's feast-day alert. The highest-rank feast is `feastId` (the page a tap opens).
+    static func feastUserInfo(feasts: [Feast], day: Date, calendar: Calendar = LiturgicalCalendar.gregorian) -> [String: Any] {
+        let ranked = feasts.sorted {
+            $0.rank.precedence != $1.rank.precedence
+                ? $0.rank.precedence > $1.rank.precedence
+                : $0.id < $1.id
+        }
+        var info: [String: Any] = [
+            UserInfoKey.type: PayloadType.feast,
+            UserInfoKey.feastDate: feastDateString(day, calendar: calendar)
+        ]
+        if let primary = ranked.first {
+            info[UserInfoKey.feastId] = primary.id
+        }
+        info[UserInfoKey.feastIds] = ranked.map(\.id)
+        return info
+    }
+
     /// One alert at the chosen time (default 9:00 am) on each upcoming feast day in the
     /// app's own feast calendar.
     private static func feastRequests(minutes: Int, now: Date) -> [UNNotificationRequest] {
@@ -160,6 +224,7 @@ enum NotificationService {
                 content.body = feastBody(feasts.map(\.feast))
                 content.sound = .default
                 content.threadIdentifier = "rosary.feast"
+                content.userInfo = feastUserInfo(feasts: feasts.map(\.feast), day: day, calendar: calendar)
 
                 let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
                 let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
@@ -172,6 +237,124 @@ enum NotificationService {
             }
             .prefix(feastDayLimit)
             .map { $0 }
+    }
+
+    // MARK: - Daily quote
+
+    /// Upcoming fire dates (today if the time has not passed, otherwise tomorrow) for `limit` days.
+    static func quoteFireDates(minutes: Int, now: Date, limit: Int, calendar: Calendar = .current) -> [Date] {
+        guard limit > 0 else { return [] }
+        let hour = max(0, min(23, minutes / 60))
+        let minute = max(0, min(59, minutes % 60))
+        let today = calendar.startOfDay(for: now)
+        var dates: [Date] = []
+        var offset = 0
+        while dates.count < limit, offset < limit + 2 {
+            defer { offset += 1 }
+            guard
+                let day = calendar.date(byAdding: .day, value: offset, to: today),
+                let fire = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day),
+                fire > now
+            else { continue }
+            dates.append(fire)
+        }
+        return dates
+    }
+
+    /// The calendar day used as index 0 of the quote rotation. Stored so rescheduling
+    /// does not shuffle already-planned days. Created on the first schedule.
+    static func quoteAnchorDay(firstFire: Date, defaults: UserDefaults, calendar: Calendar = .current) -> Date {
+        if let stored = defaults.object(forKey: quoteAnchorKey) as? Date {
+            return calendar.startOfDay(for: stored)
+        }
+        let anchor = calendar.startOfDay(for: firstFire)
+        defaults.set(anchor, forKey: quoteAnchorKey)
+        return anchor
+    }
+
+    /// Rotates through `QuoteCatalog.all` with no repeat until the pool is exhausted, then wraps.
+    static func quote(on day: Date, anchor: Date, calendar: Calendar = .current, pool: [CompletionQuote] = QuoteCatalog.all) -> CompletionQuote {
+        precondition(!pool.isEmpty)
+        let start = calendar.startOfDay(for: anchor)
+        let target = calendar.startOfDay(for: day)
+        let days = calendar.dateComponents([.day], from: start, to: target).day ?? 0
+        let index = ((days % pool.count) + pool.count) % pool.count
+        return pool[index]
+    }
+
+    /// Planned quote notifications: fire date and quote, stable across reschedules.
+    static func quoteAssignments(
+        minutes: Int,
+        now: Date,
+        limit: Int,
+        defaults: UserDefaults,
+        calendar: Calendar = .current
+    ) -> [(date: Date, quote: CompletionQuote)] {
+        let fires = quoteFireDates(minutes: minutes, now: now, limit: limit, calendar: calendar)
+        guard let first = fires.first else { return [] }
+        let anchor = quoteAnchorDay(firstFire: first, defaults: defaults, calendar: calendar)
+        return fires.map { fire in
+            (date: fire, quote: quote(on: fire, anchor: anchor, calendar: calendar))
+        }
+    }
+
+    static func quoteUserInfo(quote: CompletionQuote) -> [String: Any] {
+        [
+            UserInfoKey.type: PayloadType.quote,
+            UserInfoKey.quoteId: quote.id
+        ]
+    }
+
+    private static func quoteRequests(
+        minutes: Int,
+        now: Date,
+        limit: Int,
+        defaults: UserDefaults
+    ) -> [UNNotificationRequest] {
+        let calendar = Calendar.current
+        return quoteAssignments(minutes: minutes, now: now, limit: limit, defaults: defaults, calendar: calendar).map { item in
+            let content = UNMutableNotificationContent()
+            content.title = item.quote.attribution
+            content.body = item.quote.text
+            content.sound = .default
+            content.threadIdentifier = "rosary.quote"
+            content.userInfo = quoteUserInfo(quote: item.quote)
+
+            let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: item.date)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+            let id = feastDateString(item.date, calendar: calendar)
+            return UNNotificationRequest(identifier: "\(quotePrefix)\(id)", content: content, trigger: trigger)
+        }
+    }
+}
+
+/// A destination opened from a notification tap. Parsing is pure so it can be unit-tested
+/// and ported (Android: same `userInfo` / extras keys).
+enum NotificationRoute: Equatable, Sendable {
+    case feast(id: String, date: Date?)
+
+    /// Reads the feast id and optional day from a notification payload.
+    /// Returns nil when the payload has no feast id (legacy notifications scheduled
+    /// before this key existed, or a non-feast notification).
+    static func from(userInfo: [AnyHashable: Any], calendar: Calendar = LiturgicalCalendar.gregorian) -> NotificationRoute? {
+        let feastId = (userInfo[NotificationService.UserInfoKey.feastId] as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let feastId, !feastId.isEmpty else { return nil }
+        let date: Date?
+        if let raw = userInfo[NotificationService.UserInfoKey.feastDate] as? String {
+            date = NotificationService.feastDate(from: raw, calendar: calendar)
+        } else {
+            date = nil
+        }
+        return .feast(id: feastId, date: date)
+    }
+
+    /// Resolves this route to a dated feast for navigation, even if Home has not loaded.
+    func datedFeast(from now: Date = .now, calendar: Calendar = .current) -> DatedFeast? {
+        switch self {
+        case .feast(let id, let date):
+            return FeastCatalog.datedOccurrence(id: id, on: date, from: now, calendar: calendar)
+        }
     }
 }
 
@@ -195,4 +378,3 @@ enum NotificationPrompt {
         status == .notDetermined && !hasAsked
     }
 }
-

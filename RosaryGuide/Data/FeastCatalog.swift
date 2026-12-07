@@ -27,6 +27,30 @@ enum FeastCatalog {
         .sorted { $0.date != $1.date ? $0.date < $1.date : $0.feast.rank.precedence > $1.feast.rank.precedence }
     }
 
+    static func feast(id: String) -> Feast? {
+        all.first { $0.id == id }
+    }
+
+    /// The occurrence a feast-day notification should open. Prefers the day in `date`
+    /// (the notification's feast date); if that is missing or cannot be matched, the
+    /// next upcoming occurrence from `from`.
+    static func datedOccurrence(
+        id: String,
+        on date: Date?,
+        from now: Date = .now,
+        calendar: Calendar = .current
+    ) -> DatedFeast? {
+        if let date {
+            let year = LiturgicalCalendar.year(of: date)
+            if let match = dated(in: year, calendar: calendar).first(where: {
+                $0.feast.id == id && calendar.isDate($0.date, inSameDayAs: date)
+            }) {
+                return match
+            }
+        }
+        return upcoming(from: now, limit: 800, calendar: calendar).first { $0.feast.id == id }
+    }
+
     // MARK: - Fixed
 
     private static let fixed: [Feast] = [
