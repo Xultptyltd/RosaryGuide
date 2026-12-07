@@ -10,14 +10,16 @@ enum NotificationService {
 
     /// iOS keeps at most 64 pending local notifications per app.
     /// The daily reminder uses 7 (one repeating trigger per weekday). Feasts use up to 30.
-    /// Quotes, when enabled, take whatever slots remain (27 when reminder and feasts are also on).
+    /// Sunday quotes, when enabled, take whatever slots remain (27 Sundays, about
+    /// half a year, when reminder and feasts are also on). A weekly fire is cheap,
+    /// so those remaining slots are all used for upcoming Sundays.
     static let pendingLimit = 64
     static let feastDayLimit = 30
     static let dailyWeekdayCount = 7
     /// Used when reminder and feast alerts are also enabled: 64 − 7 − 30.
     static let quoteDayLimitWhenAllEnabled = pendingLimit - dailyWeekdayCount - feastDayLimit
 
-    /// Default time for the daily quote (7:00 pm local). Off until the user turns it on.
+    /// Default time for the Sunday quote (7:00 pm local). On until the user turns it off.
     static let defaultQuoteMinutes = 19 * 60
 
     /// UserDefaults key for the calendar day that maps to the first quote in the rotation.
@@ -43,7 +45,7 @@ enum NotificationService {
         var dailyMinutes: Int
         var feastsEnabled: Bool
         var feastMinutes: Int = SyncedPreferences.defaultFeastAlertMinutes
-        var quotesEnabled: Bool = false
+        var quotesEnabled: Bool = true
         var quoteMinutes: Int = NotificationService.defaultQuoteMinutes
 
         var isEmpty: Bool { !dailyEnabled && !feastsEnabled && !quotesEnabled }
@@ -239,9 +241,10 @@ enum NotificationService {
             .map { $0 }
     }
 
-    // MARK: - Daily quote
+    // MARK: - Sunday quote
 
-    /// Upcoming fire dates (today if the time has not passed, otherwise tomorrow) for `limit` days.
+    /// Upcoming Sunday fire dates (this Sunday if the time has not passed) for `limit` weeks.
+    /// Gregorian `weekday` is 1 for Sunday, independent of the calendar's firstWeekday.
     static func quoteFireDates(minutes: Int, now: Date, limit: Int, calendar: Calendar = .current) -> [Date] {
         guard limit > 0 else { return [] }
         let hour = max(0, min(23, minutes / 60))
@@ -249,10 +252,12 @@ enum NotificationService {
         let today = calendar.startOfDay(for: now)
         var dates: [Date] = []
         var offset = 0
-        while dates.count < limit, offset < limit + 2 {
+        // Walk day by day far enough to collect `limit` Sundays after `now`.
+        while dates.count < limit, offset < (limit + 2) * 7 {
             defer { offset += 1 }
             guard
                 let day = calendar.date(byAdding: .day, value: offset, to: today),
+                calendar.component(.weekday, from: day) == 1,
                 let fire = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day),
                 fire > now
             else { continue }
@@ -278,7 +283,9 @@ enum NotificationService {
         let start = calendar.startOfDay(for: anchor)
         let target = calendar.startOfDay(for: day)
         let days = calendar.dateComponents([.day], from: start, to: target).day ?? 0
-        let index = ((days % pool.count) + pool.count) % pool.count
+        // One quote per Sunday: index by whole weeks from the Sunday anchor.
+        let weeks = days / 7
+        let index = ((weeks % pool.count) + pool.count) % pool.count
         return pool[index]
     }
 

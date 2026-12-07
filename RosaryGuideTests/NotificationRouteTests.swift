@@ -97,24 +97,34 @@ final class QuoteNotificationTests: XCTestCase {
         calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
     }
 
-    func testDefaultQuoteTimeIs7pmAndQuotesStartOff() {
+    func testDefaultQuoteTimeIs7pmOnSundaysAndQuotesStartOn() {
         XCTAssertEqual(NotificationService.defaultQuoteMinutes, 19 * 60)
         let store = SettingsStore(defaults: defaults)
-        XCTAssertFalse(store.quoteAlertsEnabled)
+        XCTAssertTrue(store.quoteAlertsEnabled)
         XCTAssertEqual(store.quoteAlertMinutes, 19 * 60)
-        XCTAssertFalse(store.notificationPlan.quotesEnabled)
+        XCTAssertTrue(store.notificationPlan.quotesEnabled)
+    }
+
+    func testSavedQuoteToggleAndTimeAreNotOverwritten() {
+        defaults.set(false, forKey: "settings.notifications.quoteAlerts")
+        defaults.set(8 * 60, forKey: "settings.notifications.quoteAlertMinutes")
+        let store = SettingsStore(defaults: defaults)
+        XCTAssertFalse(store.quoteAlertsEnabled)
+        XCTAssertEqual(store.quoteAlertMinutes, 8 * 60)
     }
 
     func testRotationDoesNotRepeatUntilPoolIsExhausted() {
-        let anchor = date(2026, 12, 7)
+        // Sunday 13 December 2026 is the first fire after the Monday this test uses elsewhere.
+        let anchor = date(2026, 12, 13)
+        XCTAssertEqual(calendar.component(.weekday, from: anchor), 1)
         let pool = QuoteCatalog.all
         XCTAssertGreaterThanOrEqual(pool.count, 2)
         let firstCycle = (0..<pool.count).map { offset -> String in
-            let day = calendar.date(byAdding: .day, value: offset, to: anchor)!
+            let day = calendar.date(byAdding: .day, value: offset * 7, to: anchor)!
             return NotificationService.quote(on: day, anchor: anchor, calendar: calendar).id
         }
         XCTAssertEqual(Set(firstCycle).count, pool.count, "every quote should appear once before a repeat")
-        let next = calendar.date(byAdding: .day, value: pool.count, to: anchor)!
+        let next = calendar.date(byAdding: .day, value: pool.count * 7, to: anchor)!
         XCTAssertEqual(
             NotificationService.quote(on: next, anchor: anchor, calendar: calendar).id,
             firstCycle[0],
@@ -123,6 +133,7 @@ final class QuoteNotificationTests: XCTestCase {
     }
 
     func testAssignmentsAreStableAcrossReschedule() {
+        // Monday 7 December 2026, noon: the next Sunday is the 13th.
         let now = date(2026, 12, 7, hour: 12)
         let first = NotificationService.quoteAssignments(
             minutes: NotificationService.defaultQuoteMinutes,
@@ -141,9 +152,12 @@ final class QuoteNotificationTests: XCTestCase {
         XCTAssertEqual(first.map(\.quote.id), second.map(\.quote.id))
         XCTAssertEqual(first.map(\.date), second.map(\.date))
         XCTAssertEqual(first.count, 14)
-        // First fire is 7:00 pm today, since noon has already passed the morning but not 19:00.
         XCTAssertEqual(calendar.component(.hour, from: first[0].date), 19)
-        XCTAssertEqual(calendar.component(.day, from: first[0].date), 7)
+        XCTAssertEqual(calendar.component(.day, from: first[0].date), 13)
+        XCTAssertTrue(first.allSatisfy { calendar.component(.weekday, from: $0.date) == 1 })
+        // One week between consecutive fires.
+        let week = calendar.date(byAdding: .day, value: 7, to: first[0].date)!
+        XCTAssertEqual(first[1].date, week)
     }
 
     func testQuoteBudgetLeavesRoomForReminderAndFeasts() {
@@ -170,7 +184,9 @@ final class QuoteNotificationTests: XCTestCase {
     }
 
     func testTodaysQuoteIsSkippedOnceTheTimeHasPassed() {
-        let now = date(2026, 12, 7, hour: 19, minute: 1)
+        // Sunday 13 December 2026, just after 7:00 pm: the next fire is Sunday the 20th.
+        let now = date(2026, 12, 13, hour: 19, minute: 1)
+        XCTAssertEqual(calendar.component(.weekday, from: now), 1)
         let fires = NotificationService.quoteFireDates(
             minutes: NotificationService.defaultQuoteMinutes,
             now: now,
@@ -178,8 +194,21 @@ final class QuoteNotificationTests: XCTestCase {
             calendar: calendar
         )
         XCTAssertEqual(fires.count, 3)
-        XCTAssertEqual(calendar.component(.day, from: fires[0]), 8)
+        XCTAssertEqual(calendar.component(.day, from: fires[0]), 20)
         XCTAssertEqual(calendar.component(.hour, from: fires[0]), 19)
+        XCTAssertTrue(fires.allSatisfy { calendar.component(.weekday, from: $0) == 1 })
+    }
+
+    func testThisSundayIsUsedWhenTheTimeHasNotPassed() {
+        let now = date(2026, 12, 13, hour: 12)
+        let fires = NotificationService.quoteFireDates(
+            minutes: NotificationService.defaultQuoteMinutes,
+            now: now,
+            limit: 2,
+            calendar: calendar
+        )
+        XCTAssertEqual(calendar.component(.day, from: fires[0]), 13)
+        XCTAssertEqual(calendar.component(.day, from: fires[1]), 20)
     }
 }
 

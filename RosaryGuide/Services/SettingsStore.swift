@@ -120,7 +120,7 @@ final class SettingsStore {
         }
     }
 
-    /// Daily Rosary quote notification. Device-only (not synced); default is off.
+    /// Sunday Rosary quote notification. Device-only (not synced); default is on.
     var quoteAlertsEnabled: Bool {
         didSet {
             defaults.set(quoteAlertsEnabled, forKey: Keys.quoteAlerts)
@@ -205,7 +205,8 @@ final class SettingsStore {
             ?? SyncedPreferences.defaults.feastAlertsEnabled
         feastAlertMinutes = defaults.object(forKey: Keys.feastAlertMinutes) as? Int
             ?? SyncedPreferences.defaults.feastAlertMinutes
-        quoteAlertsEnabled = (defaults.object(forKey: Keys.quoteAlerts) as? Bool) ?? false
+        // Only the missing-key default is on; a saved toggle or time is left alone.
+        quoteAlertsEnabled = (defaults.object(forKey: Keys.quoteAlerts) as? Bool) ?? true
         quoteAlertMinutes = defaults.object(forKey: Keys.quoteAlertMinutes) as? Int
             ?? NotificationService.defaultQuoteMinutes
         hideIntentionText = defaults.bool(forKey: Keys.hideIntentionText)
