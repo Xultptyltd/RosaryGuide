@@ -164,9 +164,9 @@ enum PrayerCatalog {
 
     static let sacramentMostHoly = Prayer(
         id: "sacrament-most-holy",
-        title: BilingualText(english: "O Sacrament most holy", latin: "O Sacramentum sanctissimum"),
+        title: BilingualText(english: "O Sacrament Most Holy", latin: "O Sacramentum sanctissimum"),
         text: BilingualText(
-            english: "O Sacrament most holy, O Sacrament divine, all praise and all thanksgiving be every moment thine. Amen.",
+            english: "O Sacrament Most Holy, O Sacrament divine, all praise and all thanksgiving be every moment thine. Amen.",
             latin: "O Sacraméntum sanctíssimum, o Sacraméntum divínum, omnis laus et omnis gratiárum áctio sit omni moménto tua. Amen."
         )
     )

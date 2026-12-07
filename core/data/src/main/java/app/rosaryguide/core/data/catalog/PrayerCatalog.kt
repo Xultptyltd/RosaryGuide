@@ -66,8 +66,8 @@ object PrayerCatalog {
         ),
         Prayer(
             id = "sacrament-most-holy",
-            title = BilingualText("O Sacrament most holy", "O Sacramentum sanctissimum"),
-            text = BilingualText("O Sacrament most holy, O Sacrament divine, all praise and all thanksgiving be every moment thine. Amen.", "O Sacraméntum sanctíssimum, o Sacraméntum divínum, omnis laus et omnis gratiárum áctio sit omni moménto tua. Amen."),
+            title = BilingualText("O Sacrament Most Holy", "O Sacramentum sanctissimum"),
+            text = BilingualText("O Sacrament Most Holy, O Sacrament divine, all praise and all thanksgiving be every moment thine. Amen.", "O Sacraméntum sanctíssimum, o Sacraméntum divínum, omnis laus et omnis gratiárum áctio sit omni moménto tua. Amen."),
         ),
         Prayer(
             id = "litany-of-loreto",

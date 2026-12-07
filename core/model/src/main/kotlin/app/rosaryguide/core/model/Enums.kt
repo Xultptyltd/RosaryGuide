@@ -21,7 +21,7 @@ enum class PrayerLanguage {
         get() = when (this) {
             English -> "English"
             Latin -> "Latin"
-            Bilingual -> "English + Latin"
+            Bilingual -> "Both"
         }
 
     val shortTitle: String get() = chip

@@ -53,9 +53,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import app.rosaryguide.core.data.calendar.WeekStart
 import app.rosaryguide.core.data.journey.JourneyDayDetail
+import app.rosaryguide.core.data.calendar.MysteryCalendar
 import app.rosaryguide.core.data.journey.PopeIntentionCatalog
 import app.rosaryguide.core.data.journey.PopeMonthIntention
 import app.rosaryguide.core.data.session.IntentionPrivacy
+import app.rosaryguide.core.data.session.IntentionListing
 import app.rosaryguide.core.data.session.OfferIntention
 import app.rosaryguide.core.data.session.SessionStore
 import app.rosaryguide.core.designsystem.theme.PageStyle
@@ -121,12 +123,23 @@ fun ProfileScreen(
     LaunchedEffect(launch.sampleIntentions, launch.sampleHistory) {
         if (launch.sampleIntentions && sessionStore.activeIntentions.isEmpty()) {
             // Debug fixture: stamp "Created" with the app's day (clock_date in captures), not the wall clock.
-            val createdAt = today.atTime(9, 0).atZone(zone).toInstant().toEpochMilli()
+            // iOS debug samples (9f91fa3): prayed (most recent first), then never-prayed.
+            val now = today.atTime(9, 0).atZone(zone).toInstant().toEpochMilli()
+            val dayMs = 86_400_000L
             listOf(
-                sessionStore.addIntention("Peace in the world", category = app.rosaryguide.core.data.session.IntentionCategory.World, emoji = "⛪"),
-                sessionStore.addIntention("For Grandma's recovery", category = app.rosaryguide.core.data.session.IntentionCategory.Someone, emoji = "👨‍👩‍👧"),
-                sessionStore.addIntention("Patience with my family", category = app.rosaryguide.core.data.session.IntentionCategory.Personal, emoji = "💚"),
-            ).forEach { sessionStore.updateIntention(it.copy(createdAtEpochMs = createdAt)) }
+                Triple("Peace in the world", app.rosaryguide.core.data.session.IntentionCategory.World, "⛪") to (null to 0L),
+                Triple("For Grandma's recovery", app.rosaryguide.core.data.session.IntentionCategory.Someone, "👨‍👩‍👧") to (now - dayMs * 7 to -dayMs * 30),
+                Triple("Patience with my family", app.rosaryguide.core.data.session.IntentionCategory.Personal, "💚") to (now - 3_600_000L to -dayMs * 30),
+            ).forEach { (meta, dates) ->
+                val (title, category, emoji) = meta
+                val added = sessionStore.addIntention(title, category = category, emoji = emoji)
+                sessionStore.updateIntention(
+                    added.copy(
+                        createdAtEpochMs = now + dates.second,
+                        lastCarriedAtEpochMs = dates.first,
+                    ),
+                )
+            }
         }
         if (launch.sampleHistory && sessionStore.completed.isEmpty()) {
             seedSampleHistory(sessionStore, today, zone)
@@ -155,7 +168,11 @@ fun ProfileScreen(
     var journeyHistoryTab by remember { mutableStateOf(launch.journeyHistory) }
     var historyDay by remember { mutableStateOf(launch.historyDay) }
 
-    val active = intentions.filter { !it.isArchived }
+    val todaySet = remember(today) { MysteryCalendar.assignment(today).set }
+    val nowEpochMs = remember(today, zone) { today.atTime(12, 0).atZone(zone).toInstant().toEpochMilli() }
+    val active = remember(intentions, todaySet, nowEpochMs) {
+        IntentionListing.sorted(intentions, todaySet, nowEpochMs)
+    }
     val archived = intentions.filter { it.isArchived }
     val hidden = journey.hideIntentionText
     val pope = remember(today) { PopeIntentionCatalog.intention(today) }

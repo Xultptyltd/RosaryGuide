@@ -144,6 +144,8 @@ fun MysterySetScreen(
     set: MysterySetKind,
     modifier: Modifier = Modifier,
     onPray: (MysterySetKind) -> Unit = {},
+    /** Hide "Pray these mysteries" when this is opened from the finish screen. */
+    showsPrayAction: Boolean = true,
 ) {
     val palette = LocalThemePalette.current
     val context = LocalContext.current
@@ -155,7 +157,7 @@ fun MysterySetScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = RosarySpace.gutter)
-            .padding(top = RosarySpace.xl, bottom = RosarySpace.tabBarContentClearance),
+            .padding(top = RosarySpace.xl, bottom = if (showsPrayAction) RosarySpace.tabBarContentClearance else RosarySpace.xl),
     ) {
         if (heroId != 0) {
             val painter = painterResource(heroId)
@@ -256,8 +258,10 @@ fun MysterySetScreen(
                 }
             }
         }
-        Spacer(Modifier.height(RosarySpace.xl))
-        GuidePrimaryButton(title = "Pray these mysteries", onClick = { onPray(set) })
+        if (showsPrayAction) {
+            Spacer(Modifier.height(RosarySpace.xl))
+            GuidePrimaryButton(title = "Pray these mysteries", onClick = { onPray(set) })
+        }
     }
 }
 

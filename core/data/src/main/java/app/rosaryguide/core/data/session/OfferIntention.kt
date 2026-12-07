@@ -1,5 +1,6 @@
 package app.rosaryguide.core.data.session
 
+import app.rosaryguide.core.model.MysterySetKind
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -133,3 +134,15 @@ object IntentionLastPrayed {
             .format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG).withLocale(locale))
     }
 }
+
+/** True when [expiresAtEpochMs] is in the past. Nil expiry never expires. */
+fun OfferIntention.isExpired(nowEpochMs: Long): Boolean =
+    expiresAtEpochMs?.let { it <= nowEpochMs } ?: false
+
+/** First mystery set in [OfferIntention.suggestOn], if it parses. */
+fun OfferIntention.associatedMystery(): MysterySetKind? =
+    suggestOn.firstNotNullOfOrNull { raw ->
+        MysterySetKind.entries.find { it.name.equals(raw, ignoreCase = true) }
+    }
+
+fun OfferIntention.isSuggested(on: MysterySetKind): Boolean = associatedMystery() == on

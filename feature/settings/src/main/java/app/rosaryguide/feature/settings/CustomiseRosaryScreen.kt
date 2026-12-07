@@ -141,7 +141,7 @@ fun RosarySettingsRows(
                 onConfigChange(config.copy(fatimaPrayer = it))
             }
             SettingsDivider()
-            SettingsToggleRow("O Sacrament most holy", config.oSacrament) {
+            SettingsToggleRow("O Sacrament Most Holy", config.oSacrament) {
                 onConfigChange(config.copy(oSacrament = it))
             }
         }

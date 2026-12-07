@@ -283,6 +283,9 @@ class ParityScreenshotTest {
     @Test fun prayCompletionLight() = shot("pray-completion", dark = false) { Pray(completionLaunch(), emptyKeepList = true) }
     @Test fun prayCompletionDark() = shot("pray-completion", dark = true) { Pray(completionLaunch(), emptyKeepList = true) }
 
+    @Test fun prayCompletionNotesLight() = shot("pray-completion-notes", dark = false) { Pray(completionLaunch().copy(showCompletionNotes = true), emptyKeepList = true) }
+    @Test fun prayCompletionNotesDark() = shot("pray-completion-notes", dark = true) { Pray(completionLaunch().copy(showCompletionNotes = true), emptyKeepList = true) }
+
     @Test fun prayCustomiseLight() = shot("rosary-settings-sheet", dark = false) { Pray(customiseLaunch()) }
     @Test fun prayCustomiseDark() = shot("rosary-settings-sheet", dark = true) { Pray(customiseLaunch()) }
 
@@ -885,10 +888,12 @@ class ParityScreenshotTest {
         val keys = sessions.map {
             java.time.Instant.ofEpochMilli(it.completedAtEpochMs).atZone(zone).toLocalDate().toString()
         }.toSet()
+        val now = captureToday.atTime(9, 0).atZone(zone).toInstant().toEpochMilli()
+        val dayMs = 86_400_000L
         val intentions = listOf(
-            OfferIntention(id = "int-peace", title = "Peace in the world", category = IntentionCategory.World, accent = IntentionAccent.Purple, emoji = "⛪"),
-            OfferIntention(id = "int-grandma", title = "For Grandma's recovery", category = IntentionCategory.Someone, accent = IntentionAccent.SkyBlue, emoji = "👥"),
-            OfferIntention(id = "int-patience", title = "Patience with my family", category = IntentionCategory.Personal, accent = IntentionAccent.MintGreen, emoji = "❤️"),
+            OfferIntention(id = "int-peace", title = "Peace in the world", category = IntentionCategory.World, accent = IntentionAccent.Purple, emoji = "⛪", createdAtEpochMs = now),
+            OfferIntention(id = "int-grandma", title = "For Grandma's recovery", category = IntentionCategory.Someone, accent = IntentionAccent.SkyBlue, emoji = "👥", createdAtEpochMs = now - dayMs * 30, lastCarriedAtEpochMs = now - dayMs * 7),
+            OfferIntention(id = "int-patience", title = "Patience with my family", category = IntentionCategory.Personal, accent = IntentionAccent.MintGreen, emoji = "❤️", createdAtEpochMs = now - dayMs * 30, lastCarriedAtEpochMs = now - 3_600_000L),
         )
         return SessionStore(
             prefs = InMemorySessionPreferences(

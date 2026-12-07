@@ -48,6 +48,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
 import app.rosaryguide.core.data.sequence.RosaryHaptics
 import app.rosaryguide.core.data.sequence.RosarySequenceBuilder
+import app.rosaryguide.core.data.session.IntentionListing
 import app.rosaryguide.core.data.session.OfferIntention
 import app.rosaryguide.core.data.session.SessionStore
 import app.rosaryguide.core.designsystem.theme.LocalThemePalette
@@ -74,6 +75,7 @@ data class PrayLaunch(
     val startStep: Int? = null,
     val showIntentions: Boolean = false,
     val showCompletion: Boolean = false,
+    val showCompletionNotes: Boolean = false,
     val showSaintMichael: Boolean = false,
     val showCustomise: Boolean = false,
     val forceFresh: Boolean = false,
@@ -111,6 +113,9 @@ fun PrayScreen(
     val haptics = remember { HapticPlayer(context) }
     val saved by sessionStore.session.collectAsState()
     val savedIntentions by sessionStore.intentions.collectAsState()
+    val listedIntentions = remember(savedIntentions, launch.mysterySet) {
+        IntentionListing.sorted(savedIntentions, launch.mysterySet)
+    }
 
     var config by remember { mutableStateOf(launch.config) }
     var steps by remember { mutableStateOf(RosarySequenceBuilder.build(launch.mysterySet, launch.config)) }
@@ -648,6 +653,7 @@ fun PrayScreen(
                     onMichael = { showingMichael = true },
                     // iOS `isStillSettled: { !showingMichael }`: never ask over Saint Michael.
                     onReadyForReview = { if (!showingMichael) onReadyForReview() },
+                    initiallyShowSetNotes = launch.showCompletionNotes,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -743,7 +749,7 @@ fun PrayScreen(
                         header()
                         if (showingIntentionStep) {
                             PrayIntentionSheet(
-                                intentions = savedIntentions,
+                                intentions = listedIntentions,
                                 selectedIds = selectedIds,
                                 onToggle = { toggleIntention(it) },
                                 onClear = {

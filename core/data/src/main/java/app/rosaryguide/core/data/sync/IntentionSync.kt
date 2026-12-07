@@ -3,6 +3,7 @@ package app.rosaryguide.core.data.sync
 import app.rosaryguide.core.data.session.IntentionAccent
 import app.rosaryguide.core.data.session.IntentionCategory
 import app.rosaryguide.core.data.session.OfferIntention
+import app.rosaryguide.core.data.session.isExpired
 
 /** `/users/{uid}/intentions/{intentionId}`. Matches iOS `OfferIntention.firestoreData()`. */
 object IntentionDocuments {
@@ -136,4 +137,3 @@ object IntentionMerge {
     }
 }
 
-fun OfferIntention.isExpired(now: Long): Boolean = expiresAtEpochMs?.let { it <= now } ?: false
