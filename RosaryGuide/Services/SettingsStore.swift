@@ -14,6 +14,9 @@ final class SettingsStore {
         static let dailyReminderMinutes = "settings.notifications.dailyReminderMinutes"
         static let feastAlerts = "settings.notifications.feastAlerts"
         static let feastAlertMinutes = "settings.notifications.feastAlertMinutes"
+        /// Local only: adding these to Firestore would need a rules change.
+        static let quoteAlerts = "settings.notifications.quoteAlerts"
+        static let quoteAlertMinutes = "settings.notifications.quoteAlertMinutes"
         /// Shared with the `@AppStorage` readers in the intention views.
         static let hideIntentionText = "offer.hideIntentionText"
         static let appIcon = "settings.appIcon"
@@ -117,6 +120,20 @@ final class SettingsStore {
         }
     }
 
+    /// Daily Rosary quote notification. Device-only (not synced); default is off.
+    var quoteAlertsEnabled: Bool {
+        didSet {
+            defaults.set(quoteAlertsEnabled, forKey: Keys.quoteAlerts)
+        }
+    }
+
+    /// Quote notification time as minutes after local midnight (default 7:00 pm).
+    var quoteAlertMinutes: Int {
+        didSet {
+            defaults.set(quoteAlertMinutes, forKey: Keys.quoteAlertMinutes)
+        }
+    }
+
     /// The eye toggle on the Offer screen that hides intention text.
     var hideIntentionText: Bool {
         didSet {
@@ -160,7 +177,9 @@ final class SettingsStore {
             dailyEnabled: dailyReminderEnabled,
             dailyMinutes: dailyReminderMinutes,
             feastsEnabled: feastAlertsEnabled,
-            feastMinutes: feastAlertMinutes
+            feastMinutes: feastAlertMinutes,
+            quotesEnabled: quoteAlertsEnabled,
+            quoteMinutes: quoteAlertMinutes
         )
     }
 
@@ -186,6 +205,9 @@ final class SettingsStore {
             ?? SyncedPreferences.defaults.feastAlertsEnabled
         feastAlertMinutes = defaults.object(forKey: Keys.feastAlertMinutes) as? Int
             ?? SyncedPreferences.defaults.feastAlertMinutes
+        quoteAlertsEnabled = (defaults.object(forKey: Keys.quoteAlerts) as? Bool) ?? false
+        quoteAlertMinutes = defaults.object(forKey: Keys.quoteAlertMinutes) as? Int
+            ?? NotificationService.defaultQuoteMinutes
         hideIntentionText = defaults.bool(forKey: Keys.hideIntentionText)
         appIconChoice = AppIconOption(rawValue: defaults.string(forKey: Keys.appIcon) ?? "") ?? .blue
         preferencesUpdatedAt = Date(timeIntervalSince1970: defaults.double(forKey: Keys.updatedAt))

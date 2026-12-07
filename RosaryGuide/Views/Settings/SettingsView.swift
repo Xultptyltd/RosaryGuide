@@ -36,6 +36,7 @@ struct SettingsView: View {
     @State private var mailUnavailableMessage: String?
     @State private var showOnboardingPreview = false
     @State private var debugCustomiseRosary = DebugHooks.has("-RGDebugCustomiseRosary")
+    @State private var debugNotifications = false
     /// Guest card sign-in; signing in here stays on Settings.
     @State private var showSignIn = false
     @State private var mailDraft: SettingsMailDraft?
@@ -53,6 +54,7 @@ struct SettingsView: View {
         }
         // Screenshot hook (DebugHooks is DEBUG-only): opens Customise rosary.
         .navigationDestination(isPresented: $debugCustomiseRosary) { SettingsRosaryScreen() }
+        .navigationDestination(isPresented: $debugNotifications) { SettingsNotificationsScreen() }
         #if DEBUG
         // `-RGDebugSettingsThemeCycle`: steps Color theme Light, Dark, System through the row's
         // own binding (same transition as a tap), 3 s apart after 6 s (past the launch splash),
@@ -63,6 +65,10 @@ struct SettingsView: View {
             if DebugHooks.has("-RGDebugReplayWelcome") {
                 try? await Task.sleep(for: .seconds(2))
                 showOnboardingPreview = true
+            }
+            if DebugHooks.has("-RGDebugNotifications") {
+                try? await Task.sleep(for: .seconds(0.4))
+                debugNotifications = true
             }
             guard DebugHooks.has("-RGDebugSettingsThemeCycle") else { return }
             try? await Task.sleep(for: .seconds(3))
@@ -1055,6 +1061,23 @@ private struct SettingsNotificationsScreen: View {
                         )
                     )
                 }
+
+                SettingsToggleRow(
+                    title: "Daily Rosary quote",
+                    icon: "quote.opening",
+                    isOn: permissionGatedBinding(\.quoteAlertsEnabled)
+                )
+
+                if settings.quoteAlertsEnabled {
+                    SettingsTimeRow(
+                        title: "Quote time",
+                        icon: "clock",
+                        minutes: Binding(
+                            get: { settings.quoteAlertMinutes },
+                            set: { settings.quoteAlertMinutes = $0 }
+                        )
+                    )
+                }
             }
 
             if status == .notDetermined && !settings.notificationPlan.isEmpty {
@@ -1079,7 +1102,7 @@ private struct SettingsNotificationsScreen: View {
                 }
                 SettingsFootnote("Notifications are turned off for Rosary Guide in iOS Settings, so reminders can't be shown.")
             } else {
-                SettingsFootnote("The daily reminder names that day's mysteries. Feast day alerts arrive at your chosen time on feast days in the Rosary Guide calendar.")
+                SettingsFootnote("The daily reminder names that day's mysteries. Feast day alerts arrive at your chosen time on feast days in the Rosary Guide calendar. A daily quote shows a Rosary quote from the app at your chosen time.")
             }
         }
         .task { status = await NotificationService.authorizationStatus() }
