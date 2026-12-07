@@ -541,6 +541,21 @@ object FeastCatalog {
         )
     )
 
+    fun feast(id: String): Feast? = all.firstOrNull { it.id == id }
+
+    /**
+     * The occurrence a feast-day notification should open. Prefers the day in [on]
+     * (the notification's feast date); if that is missing or cannot be matched, the
+     * next upcoming occurrence from [from].
+     */
+    fun datedOccurrence(id: String, on: LocalDate?, from: LocalDate): DatedFeast? {
+        if (on != null) {
+            val year = LiturgicalCalendar.yearOf(on)
+            dated(year).firstOrNull { it.feast.id == id && it.date == on }?.let { return it }
+        }
+        return upcoming(from, limit = 800).firstOrNull { it.feast.id == id }
+    }
+
     fun feasts(date: LocalDate): List<DatedFeast> {
         val year = LiturgicalCalendar.yearOf(date)
         return dated(year).filter { it.date == date }

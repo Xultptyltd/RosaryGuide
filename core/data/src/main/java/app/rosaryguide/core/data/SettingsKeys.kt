@@ -29,6 +29,10 @@ object SettingsKeys {
     val DailyReminderMinutes = intPreferencesKey("settings.notifications.dailyReminderMinutes")
     val FeastAlerts = booleanPreferencesKey("settings.notifications.feastAlerts")
     val FeastAlertMinutes = intPreferencesKey("settings.notifications.feastAlertMinutes")
+    /** Local only: adding these to Firestore would need a rules change. */
+    val QuoteAlerts = booleanPreferencesKey("settings.notifications.quoteAlerts")
+    val QuoteAlertMinutes = intPreferencesKey("settings.notifications.quoteAlertMinutes")
+    val QuoteAnchorDay = stringPreferencesKey("settings.notifications.quoteAnchorDay")
     val AppIcon = stringPreferencesKey("settings.appIcon")
     val RosaryConfig = stringPreferencesKey("settings.rosaryConfig")
     val Language = stringPreferencesKey("settings.language")

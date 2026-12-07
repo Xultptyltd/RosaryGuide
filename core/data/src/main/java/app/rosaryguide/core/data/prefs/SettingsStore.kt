@@ -19,6 +19,10 @@ data class UserSettings(
     val dailyReminderMinutes: Int = TimeOfDay.DEFAULT_REMINDER_MINUTES,
     val feastAlertsEnabled: Boolean = true,
     val feastAlertMinutes: Int = TimeOfDay.DEFAULT_REMINDER_MINUTES,
+    /** Daily Rosary quote notification. Device-only (not synced); default is off. */
+    val quoteAlertsEnabled: Boolean = false,
+    /** Quote notification time as minutes after local midnight (default 7:00 pm). */
+    val quoteAlertMinutes: Int = NotificationPlan.DEFAULT_QUOTE_MINUTES,
     val appIcon: AppIconOption = AppIconOption.Blue,
     val lastReviewPromptVersion: String? = null,
     /** Prayer text language (iOS `settings.language`): the Rosary's chips set it. */
@@ -32,6 +36,8 @@ data class UserSettings(
             dailyMinutes = dailyReminderMinutes,
             feastEnabled = feastAlertsEnabled,
             feastMinutes = feastAlertMinutes,
+            quotesEnabled = quoteAlertsEnabled,
+            quoteMinutes = quoteAlertMinutes,
         )
 }
 
@@ -50,7 +56,9 @@ class InMemorySettingsPreferences(
 
 /**
  * Local settings, ported from iOS `SettingsStore`. Defaults match a new install:
- * both reminder kinds on, at 9:00. Saved values are never overwritten by defaults.
+ * daily and feast reminders on, at 9:00; the daily quote off, at 7:00 pm.
+ * Saved values are never overwritten by defaults. Quote alert settings are
+ * device-only and must not be added to synced preferences.
  */
 class SettingsStore(
     private val prefs: SettingsPreferences = InMemorySettingsPreferences(),
@@ -86,6 +94,8 @@ class SettingsStore(
     fun setDailyReminderMinutes(value: Int) = update { it.copy(dailyReminderMinutes = value) }
     fun setFeastAlertsEnabled(value: Boolean) = update { it.copy(feastAlertsEnabled = value) }
     fun setFeastAlertMinutes(value: Int) = update { it.copy(feastAlertMinutes = value) }
+    fun setQuoteAlertsEnabled(value: Boolean) = update { it.copy(quoteAlertsEnabled = value) }
+    fun setQuoteAlertMinutes(value: Int) = update { it.copy(quoteAlertMinutes = value) }
     fun setAppIcon(value: AppIconOption) = update { it.copy(appIcon = value) }
     fun markReviewPrompted(version: String) = update { it.copy(lastReviewPromptVersion = version) }
 

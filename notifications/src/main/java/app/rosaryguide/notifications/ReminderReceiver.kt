@@ -3,26 +3,11 @@ package app.rosaryguide.notifications
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import app.rosaryguide.core.data.notify.ReminderKind
-import app.rosaryguide.core.data.notify.ScheduledReminder
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val id = intent.getIntExtra(ReminderScheduler.EXTRA_ID, 0)
-        val body = intent.getStringExtra(ReminderScheduler.EXTRA_BODY) ?: return
-        val kind = runCatching {
-            ReminderKind.valueOf(intent.getStringExtra(ReminderScheduler.EXTRA_KIND) ?: return)
-        }.getOrNull() ?: return
-        val day = intent.getStringExtra(ReminderScheduler.EXTRA_DAY) ?: ""
-        ReminderScheduler(context).show(
-            ScheduledReminder(
-                id = id,
-                kind = kind,
-                triggerEpochMs = System.currentTimeMillis(),
-                body = body,
-                dayKey = day,
-            ),
-        )
+        val reminder = intent.reminderFromExtras() ?: return
+        ReminderScheduler(context).show(reminder)
         ReminderEnvironment.rescheduleNow()
     }
 }

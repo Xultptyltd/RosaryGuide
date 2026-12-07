@@ -82,10 +82,14 @@ fun FeastsScreen(
     locale: Locale = Locale.getDefault(),
     previewForceEmpty: Boolean = false,
     initialMarian: Boolean = false,
+    focusDate: LocalDate? = null,
 ) {
     val palette = LocalThemePalette.current
     var marianOnly by remember { mutableStateOf(initialMarian) }
     var selectedDay by remember { mutableStateOf(today) }
+    LaunchedEffect(focusDate) {
+        if (focusDate != null) selectedDay = focusDate
+    }
     var calendarExpanded by remember { mutableStateOf(false) }
     var calendarDrag by remember { mutableFloatStateOf(0f) }
     var weekOffset by remember { mutableIntStateOf(0) }

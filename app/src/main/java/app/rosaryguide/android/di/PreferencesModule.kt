@@ -8,6 +8,8 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import app.rosaryguide.core.data.prefs.AppPreferences
 import app.rosaryguide.core.data.catalog.DataStoreQuotePreferences
 import app.rosaryguide.core.data.catalog.QuotePreferences
+import app.rosaryguide.core.data.notify.QuoteAnchorPreferences
+import app.rosaryguide.core.data.prefs.DataStoreQuoteAnchorPreferences
 import app.rosaryguide.android.icons.AppIconController
 import app.rosaryguide.android.review.AppReviewPrompter
 import app.rosaryguide.core.data.prefs.DataStoreAppPreferences
@@ -63,8 +65,15 @@ object PreferencesModule {
 
     @Provides
     @Singleton
-    fun provideReminderScheduler(@ApplicationContext context: Context): ReminderScheduler =
-        ReminderScheduler(context)
+    fun provideQuoteAnchorPreferences(dataStore: DataStore<Preferences>): QuoteAnchorPreferences =
+        DataStoreQuoteAnchorPreferences(dataStore)
+
+    @Provides
+    @Singleton
+    fun provideReminderScheduler(
+        @ApplicationContext context: Context,
+        quoteAnchor: QuoteAnchorPreferences,
+    ): ReminderScheduler = ReminderScheduler(context, quoteAnchor)
 
     @Provides
     @Singleton

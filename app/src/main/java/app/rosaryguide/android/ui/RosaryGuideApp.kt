@@ -64,6 +64,7 @@ import app.rosaryguide.feature.feasts.FeastPatronagesScreen
 import app.rosaryguide.feature.feasts.FeastRelatedPrayersScreen
 import app.rosaryguide.feature.feasts.FeastScriptureScreen
 import app.rosaryguide.feature.feasts.FeastsScreen
+import app.rosaryguide.notifications.NotificationDeepLink
 import app.rosaryguide.feature.learn.HowToPrayScreen
 import app.rosaryguide.feature.learn.LearnArticleScreen
 import app.rosaryguide.feature.learn.LearnScreen
@@ -424,6 +425,14 @@ fun RosaryGuideApp(
                         viewModel.settingsStore.setFeastAlertMinutes(it)
                         viewModel.rescheduleReminders()
                     },
+                    onQuoteEnabled = {
+                        viewModel.settingsStore.setQuoteAlertsEnabled(it)
+                        viewModel.rescheduleReminders()
+                    },
+                    onQuoteMinutes = {
+                        viewModel.settingsStore.setQuoteAlertMinutes(it)
+                        viewModel.rescheduleReminders()
+                    },
                     onAppIcon = { viewModel.setAppIcon(it) },
                     onClearHistory = { viewModel.clearAppHistory() },
                     onSignOut = {
@@ -512,6 +521,21 @@ private fun AppTabs(
 ) {
     val navController = rememberNavController()
     val palette = LocalThemePalette.current
+    val pendingDeepLink by NotificationDeepLink.pending.collectAsStateWithLifecycle()
+    var feastFocusDate by remember { mutableStateOf<LocalDate?>(null) }
+    LaunchedEffect(pendingDeepLink, today) {
+        val pending = pendingDeepLink ?: return@LaunchedEffect
+        val item = pending.datedFeast(from = today)
+        NotificationDeepLink.clear()
+        if (item == null) return@LaunchedEffect
+        feastFocusDate = item.date
+        navController.navigate(FeastsRoute) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+        navController.navigate(FeastDetailRoute(item.feast.id, item.date.toString()))
+    }
     val prayerSession by sessionStore.session.collectAsStateWithLifecycle()
     val completedRosaries by sessionStore.completedSessions.collectAsStateWithLifecycle()
     // iOS `session.resumableSession`: resumable and actually begun.
@@ -661,6 +685,7 @@ private fun AppTabs(
                         navController.navigate(FeastDetailRoute(item.feast.id, item.date.toString()))
                     },
                     onPray = onPray,
+                    focusDate = feastFocusDate,
                 )
             }
             composable<ProfileRoute> {

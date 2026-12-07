@@ -87,6 +87,8 @@ fun SettingsScreen(
     onDailyMinutes: (Int) -> Unit,
     onFeastEnabled: (Boolean) -> Unit,
     onFeastMinutes: (Int) -> Unit,
+    onQuoteEnabled: (Boolean) -> Unit = {},
+    onQuoteMinutes: (Int) -> Unit = {},
     onAppIcon: (AppIconOption) -> Unit,
     onClearHistory: () -> Unit,
     onSignOut: () -> Unit,
@@ -127,6 +129,8 @@ fun SettingsScreen(
             onDailyMinutes = onDailyMinutes,
             onFeastEnabled = onFeastEnabled,
             onFeastMinutes = onFeastMinutes,
+            onQuoteEnabled = onQuoteEnabled,
+            onQuoteMinutes = onQuoteMinutes,
             onBack = { page = SettingsPage.Root },
             modifier = modifier,
         )
