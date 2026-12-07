@@ -486,7 +486,18 @@ enum FeastNarratives {
             indulgence: nil,
             relatedPrayers: [memorare, hailHolyQueen, fatimaPrayer]
         ),
+        "john-baptist": FeastNarrative(
+            about: """
+        The Nativity of Saint John the Baptist honors the birth of the Lord’s forerunner, the son of Zechariah and Elizabeth. We celebrate this solemnity because John was sent to prepare the way of the Lord, and the Church keeps his earthly birth six months before Christmas, following the chronology of Saint Luke’s Gospel (Luke 1:36).
+
+        Spiritually the day invites conversion and humble witness. John’s whole life points away from himself toward Christ: “He must increase, but I must decrease.” We ask for the grace to prepare a way for the Lord in our own hearts and to bear witness without seeking the first place.
+        """,
+            history: "The Roman Church has kept the nativity of the Baptist on 24 June from early centuries, six months before the Nativity of the Lord. In the General Roman Calendar it is a solemnity. When 24 June is the Sacred Heart, this solemnity is kept on 23 June.",
+            indulgence: nil,
+            relatedPrayers: []
+        ),
         "peter-paul": FeastNarrative(
+
             about: """
         Saints Peter and Paul, pillars of the apostolic Church, are honored together: Peter the rock and shepherd, Paul the apostle to the nations. We celebrate them because the Church is built on apostolic witness sealed in blood, and Rome’s faith is still measured by their confession of Christ.
         

@@ -144,6 +144,50 @@ final class LiturgicalCalendarTests: XCTestCase {
             calendar.component(.day, from: date)
         )
     }
+
+    func testGeneralRomanCalendarSolemnitiesArePresent() {
+        let required: [(id: String, name: String)] = [
+            ("easter", "Easter Sunday of the Resurrection of the Lord"),
+            ("ascension", "The Ascension of the Lord"),
+            ("pentecost", "Pentecost Sunday"),
+            ("trinity", "The Most Holy Trinity"),
+            ("corpus-christi", "The Most Holy Body and Blood of Christ"),
+            ("sacred-heart", "The Most Sacred Heart of Jesus"),
+            ("christ-the-king", "Our Lord Jesus Christ, King of the Universe"),
+            ("mary-mother-of-god", "Mary, Mother of God"),
+            ("epiphany", "Epiphany of the Lord"),
+            ("joseph", "Saint Joseph, Spouse of the Blessed Virgin Mary"),
+            ("annunciation", "The Annunciation of the Lord"),
+            ("john-baptist", "The Nativity of Saint John the Baptist"),
+            ("peter-paul", "Saints Peter and Paul"),
+            ("assumption", "The Assumption of the Blessed Virgin Mary"),
+            ("all-saints", "All Saints"),
+            ("immaculate-conception", "The Immaculate Conception of the Blessed Virgin Mary"),
+            ("christmas", "The Nativity of the Lord"),
+        ]
+        let ids = Set(FeastCatalog.all.map(\.id))
+        for item in required {
+            XCTAssertTrue(ids.contains(item.id), "missing solemnity \(item.id)")
+            let feast = FeastCatalog.feast(id: item.id)
+            XCTAssertEqual(feast?.rank, .solemnity, item.id)
+            XCTAssertNotNil(FeastNarratives.narrative(for: item.id), "missing info page for \(item.id)")
+            XCTAssertFalse(FeastScriptures.passages(for: item.id).isEmpty, "missing scripture for \(item.id)")
+        }
+    }
+
+    func testUSAscensionAndEpiphanyTransfers() {
+        // Easter 2026 is 5 April; US Ascension is the following Sunday (Easter + 42 = 17 May).
+        let easter = LiturgicalCalendar.easter(year: 2026)!
+        XCTAssertEqual(monthDay(easter), (4, 5))
+        let ascension = FeastCatalog.feast(id: "ascension")?.dateProvider(2026)
+        XCTAssertEqual(monthDay(ascension), (5, 17))
+        XCTAssertEqual(LiturgicalCalendar.gregorian.component(.weekday, from: ascension!), 1)
+
+        // US Epiphany: Sunday on or after 2 January. 2026-01-02 is a Friday, so 4 January.
+        let epiphany = LiturgicalCalendar.epiphany(year: 2026)
+        XCTAssertEqual(monthDay(epiphany), (1, 4))
+    }
+
 }
 
 

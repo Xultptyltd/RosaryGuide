@@ -164,7 +164,14 @@ enum FeastScriptures {
             p("ih-2", "Luke 2:51", "From the Gospel",
               "And he went down with them and came to Nazareth. He was subject to them, and his mother kept all these sayings in her heart.")
         ],
+        "john-baptist": [
+            p("jb-1", "Isaiah 49:1, 5-6", "From the First Reading",
+              "Listen, islands, to me. Listen, you peoples, from afar: the LORD has called me from the womb; from the inside of my mother, he has mentioned my name. … Now the LORD, he who formed me from the womb to be his servant, says … “I will also give you as a light to the nations, that you may be my salvation to the end of the earth.”"),
+            p("jb-2", "Luke 1:57-66, 80", "From the Gospel",
+              "Now the time that Elizabeth should give birth was fulfilled, and she gave birth to a son. … His mother answered, “Not so; but he will be called John.” … He asked for a writing tablet, and wrote, “His name is John.” They all marveled. His mouth was opened immediately and his tongue freed, and he spoke, blessing God. … All who heard them laid them up in their heart, saying, “What then will this child be?” The hand of the Lord was with him. … The child was growing and becoming strong in spirit, and was in the desert until the day of his public appearance to Israel.")
+        ],
         "peter-paul": [
+
             p("pp-1", "Acts 12:5-7, 11", "From the First Reading",
               "Peter therefore was kept in the prison, but constant prayer was made by the assembly to God for him. The same night when Herod was about to bring him out, Peter was sleeping between two soldiers, bound with two chains. Guards in front of the door kept the prison. And behold, an angel of the Lord stood by him, and a light shone in the cell. He struck Peter on the side and woke him up, saying, “Stand up quickly!” His chains fell off his hands. … When Peter had come to himself, he said, “Now I truly know that the Lord has sent out his angel and delivered me…”"),
             p("pp-2", "Matthew 16:16-18", "From the Gospel",
