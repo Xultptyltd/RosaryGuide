@@ -211,3 +211,31 @@ final class AppOpenStreakStoreTests: XCTestCase {
         XCTAssertEqual(second.stats(now: date(2026, 12, 7), calendar: calendar).current, 2)
     }
 }
+
+final class StreakStatsDisplayTests: XCTestCase {
+    func testCompactLabelIsQuietWhenEmpty() {
+        XCTAssertNil(StreakStats.empty.compactCurrentLabel)
+        XCTAssertEqual(StreakStats(current: 1, best: 4).compactCurrentLabel, "1 day")
+        XCTAssertEqual(StreakStats(current: 4, best: 12).compactCurrentLabel, "4 days")
+    }
+
+    func testDetailCopy() {
+        XCTAssertEqual(StreakStats.empty.detailValueText, "None yet")
+        XCTAssertEqual(
+            StreakStats(current: 4, best: 12).detailValueText,
+            "4 days now · 12 days best"
+        )
+        XCTAssertEqual(
+            StreakStats(current: 1, best: 1).detailValueText,
+            "1 day now · 1 day best"
+        )
+        XCTAssertEqual(
+            StreakStats.empty.detailAccessibilityLabel(title: "Days with a Rosary"),
+            "Days with a Rosary: none yet"
+        )
+        XCTAssertEqual(
+            StreakStats(current: 4, best: 12).detailAccessibilityLabel(title: "Days with a Rosary"),
+            "Days with a Rosary: 4 days now, 12 days best"
+        )
+    }
+}

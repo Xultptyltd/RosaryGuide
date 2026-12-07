@@ -3508,7 +3508,6 @@ private struct JourneySelectedDay: Identifiable {
 
 private struct PrayerJourneyView: View {
     @Environment(SessionStore.self) private var sessionStore
-    @Environment(AppOpenStreakStore.self) private var appOpenStreaks
     @Environment(DayClock.self) private var dayClock
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -3532,19 +3531,6 @@ private struct PrayerJourneyView: View {
         return Set(completedDecades.map { calendar.startOfDay(for: $0.completedAt).timeIntervalSince1970 })
     }
     private var rhythm: PrayerRhythm { PrayerRhythm(prayedDayStarts: prayedDayStarts.union(partialDayStarts)) }
-    /// Rosary streak from completed-day keys (syncs with history). Decades are not counted.
-    private var prayerStreak: StreakStats {
-        #if DEBUG
-        if let sample = StreakStats.debugSample() { return sample.prayer }
-        #endif
-        return StreakStats.from(dayKeys: sessionStore.completedDayKeys, now: dayClock.today)
-    }
-    private var appOpenStreak: StreakStats {
-        #if DEBUG
-        if let sample = StreakStats.debugSample() { return sample.appOpen }
-        #endif
-        return appOpenStreaks.stats(now: dayClock.today)
-    }
     private var month: JourneyMonth { JourneyMonth(prayedDayStarts: prayedDayStarts, partialDayStarts: partialDayStarts, now: visibleMonth) }
     private var monthSessions: [CompletedPrayerSession] {
         let interval = Calendar.current.dateInterval(of: .month, for: visibleMonth)
@@ -3602,8 +3588,6 @@ private struct PrayerJourneyView: View {
 
                 switch tab {
                 case .history:
-                    JourneyStreaksRow(prayer: prayerStreak, appOpen: appOpenStreak)
-                        .padding(.bottom, AppTheme.sectionGap)
                     monthCalendar
                     history
                         .padding(.top, AppTheme.sectionGap)
@@ -4105,57 +4089,6 @@ private struct JourneyLegendDot: View {
             Circle().strokeBorder(palette.accent, lineWidth: 2).frame(width: 12, height: 12)
         }
     }
-}
-
-/// Current and best runs, shown quietly on History. Does not replace the Rhythm
-/// card, which still counts weeks and only headlines days from a 3-day run.
-private struct JourneyStreaksRow: View {
-    @Environment(\.palette) private var palette
-    var prayer: StreakStats
-    var appOpen: StreakStats
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-            streakLine(title: "Days with a Rosary", stats: prayer)
-            Hairline()
-            streakLine(title: "Days the app was opened", stats: appOpen)
-        }
-        .padding(AppTheme.Space.lg)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .guideCard(fill: palette.surface)
-        .accessibilityElement(children: .contain)
-    }
-
-    private func streakLine(title: String, stats: StreakStats) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.md) {
-            Text(title)
-                .font(AppTheme.TypeRole.caption)
-                .foregroundStyle(palette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(valueText(stats))
-                .font(AppTheme.TypeRole.body(weight: .regular))
-                .foregroundStyle(palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .multilineTextAlignment(.trailing)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(accessibilityText(title: title, stats: stats))
-    }
-
-    private func valueText(_ stats: StreakStats) -> String {
-        if stats.current == 0 && stats.best == 0 { return "None yet" }
-        return "\(days(stats.current)) now · \(days(stats.best)) best"
-    }
-
-    private func accessibilityText(title: String, stats: StreakStats) -> String {
-        if stats.current == 0 && stats.best == 0 {
-            return "\(title): none yet"
-        }
-        return "\(title): \(days(stats.current)) now, \(days(stats.best)) best"
-    }
-
-    private func days(_ n: Int) -> String { n == 1 ? "1 day" : "\(n) days" }
 }
 
 private struct JourneyInlineStat: View {

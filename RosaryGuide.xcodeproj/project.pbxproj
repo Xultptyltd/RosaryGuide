@@ -24,6 +24,7 @@
 		D7C20001A1B2C3D4E5F62002 /* NotificationDeepLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C20001A1B2C3D4E5F62001 /* NotificationDeepLink.swift */; };
 		D7C30001A1B2C3D4E5F63002 /* RosaryPromises.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C30001A1B2C3D4E5F63001 /* RosaryPromises.swift */; };
 		D7C40001A1B2C3D4E5F64002 /* StreakStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C40001A1B2C3D4E5F64001 /* StreakStats.swift */; };
+		D7C60001A1B2C3D4E5F66002 /* HomeStreakControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C60001A1B2C3D4E5F66001 /* HomeStreakControl.swift */; };
 		D7C40001A1B2C3D4E5F64004 /* StreakStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C40001A1B2C3D4E5F64003 /* StreakStatsTests.swift */; };
 		D7C30001A1B2C3D4E5F63004 /* FifteenPromisesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C30001A1B2C3D4E5F63003 /* FifteenPromisesView.swift */; };
 		D7C30001A1B2C3D4E5F63006 /* RosaryPromisesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C30001A1B2C3D4E5F63005 /* RosaryPromisesTests.swift */; };
@@ -162,6 +163,7 @@
 		D7C30001A1B2C3D4E5F63005 /* RosaryPromisesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosaryPromisesTests.swift; sourceTree = "<group>"; };
 		B3E6BD2027DE74F3262A8F28 /* LiturgicalCalendarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiturgicalCalendarTests.swift; sourceTree = "<group>"; };
 		B4D6BFA1CB98A02A8F760C6D /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		D7C60001A1B2C3D4E5F66001 /* HomeStreakControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeStreakControl.swift; sourceTree = "<group>"; };
 		BC9AAFD7E9E6EF192919BEC9 /* MysteryCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MysteryCalendar.swift; sourceTree = "<group>"; };
 		BD04A739CD276BFD692104B7 /* HowToPrayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HowToPrayView.swift; sourceTree = "<group>"; };
 		BD36BF90207B9099879DC954 /* BeadRailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeadRailView.swift; sourceTree = "<group>"; };
@@ -328,6 +330,7 @@
 			isa = PBXGroup;
 			children = (
 				B4D6BFA1CB98A02A8F760C6D /* HomeView.swift */,
+				D7C60001A1B2C3D4E5F66001 /* HomeStreakControl.swift */,
 				A1B2C3D4E5F60718293A4B5C /* HomeSettingsDrawer.swift */,
 			);
 			path = Home;
@@ -621,6 +624,7 @@
 				28C4ADB4A22F41AFFC963274 /* PrayerRhythmCard.swift in Sources */,
 				98170303FFF360ECF63D9EEC /* FeastsView.swift in Sources */,
 				780D2F681F67657B70F8EF92 /* HomeView.swift in Sources */,
+				D7C60001A1B2C3D4E5F66002 /* HomeStreakControl.swift in Sources */,
 				B2C3D4E5F60718293A4B5C6D /* HomeSettingsDrawer.swift in Sources */,
 				A21E8071973B2454C07D064D /* HowToPrayView.swift in Sources */,
 				BE13802B23DF384111053919 /* BeadRailView.swift in Sources */,

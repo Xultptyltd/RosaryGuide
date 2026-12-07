@@ -293,7 +293,8 @@ struct HomeView: View {
                     )
                 }
                 .padding(.top, artworkTop)
-            HStack(spacing: AppTheme.Space.md) {
+            HStack(alignment: .center, spacing: AppTheme.Space.md) {
+                HomeStreakControl()
                 Spacer(minLength: 0)
                 glassTheme
             }

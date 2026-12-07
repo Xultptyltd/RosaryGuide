@@ -74,7 +74,7 @@ struct StreakStats: Equatable, Sendable {
     }
 
     #if DEBUG
-    /// Fixed, representative numbers for History screenshots (`-RGDebugSampleStreaks`).
+    /// Fixed, representative numbers for Home screenshots (`-RGDebugSampleStreaks`).
     static func debugSample() -> (prayer: StreakStats, appOpen: StreakStats)? {
         guard DebugHooks.has("-RGDebugSampleStreaks") else { return nil }
         return (StreakStats(current: 4, best: 12), StreakStats(current: 7, best: 21))
@@ -123,4 +123,25 @@ final class AppOpenStreakStore {
     private func persist() {
         defaults.set(dayKeys.sorted(), forKey: Self.dayKeysKey)
     }
+}
+
+extension StreakStats {
+    /// Short label for the Home control. `nil` when there is no current run,
+    /// so the control can stay quiet instead of showing "0 days".
+    var compactCurrentLabel: String? {
+        guard current > 0 else { return nil }
+        return Self.dayCount(current)
+    }
+
+    var detailValueText: String {
+        if current == 0 && best == 0 { return "None yet" }
+        return "\(Self.dayCount(current)) now · \(Self.dayCount(best)) best"
+    }
+
+    func detailAccessibilityLabel(title: String) -> String {
+        if current == 0 && best == 0 { return "\(title): none yet" }
+        return "\(title): \(Self.dayCount(current)) now, \(Self.dayCount(best)) best"
+    }
+
+    static func dayCount(_ n: Int) -> String { n == 1 ? "1 day" : "\(n) days" }
 }
