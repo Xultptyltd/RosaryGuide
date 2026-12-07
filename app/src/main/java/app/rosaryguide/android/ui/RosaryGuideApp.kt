@@ -43,6 +43,7 @@ import androidx.navigation.toRoute
 import app.rosaryguide.core.data.catalog.FeastCatalog
 import app.rosaryguide.core.data.catalog.LearnArticle
 import app.rosaryguide.core.data.catalog.PrayerCatalog
+import app.rosaryguide.core.data.journey.AppOpenStreakStore
 import app.rosaryguide.core.data.launch.AppTab
 import app.rosaryguide.core.data.launch.LaunchGate
 import app.rosaryguide.core.data.navigation.NavigationIa
@@ -148,6 +149,8 @@ fun RosaryGuideApp(
                     refreshDay()
                     // iOS reschedules on every return to the foreground (rolling feast window).
                     viewModel.rescheduleReminders()
+                    // iOS AppOpenStreakStore.recordOpen on scene .active (first launch and each foreground).
+                    viewModel.recordAppOpen()
                 }
             }
             lifecycleOwner.lifecycle.addObserver(observer)
@@ -334,6 +337,7 @@ fun RosaryGuideApp(
                         openPray(set, intentionId = intention.id)
                     },
                     sessionStore = viewModel.sessionStore,
+                    appOpenStreakStore = viewModel.appOpenStreakStore,
                     isSignedIn = auth.isSignedIn,
                     onSignIn = {
                         signInOrigin = NavigationIa.SignInOrigin.Profile
@@ -514,6 +518,7 @@ private fun AppTabs(
     prayedDayKeys: Set<String> = emptySet(),
     onPrayWith: (OfferIntention) -> Unit = {},
     sessionStore: SessionStore,
+    appOpenStreakStore: AppOpenStreakStore = AppOpenStreakStore(),
     isSignedIn: Boolean = false,
     onSignIn: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
@@ -701,6 +706,7 @@ private fun AppTabs(
                     onPrayWith = onPrayWith,
                     onSignIn = onSignIn,
                     onOpenSettings = onOpenSettings,
+                    appOpenStreakStore = appOpenStreakStore,
                     launch = ProfileLaunch(
                         openJourney = debugLaunch.openJourney || debugLaunch.historyDay != null,
                         journeyHistory = debugLaunch.journeyHistory || debugLaunch.historyDay != null,
@@ -710,6 +716,7 @@ private fun AppTabs(
                         historyDay = debugLaunch.historyDay,
                         sampleIntentions = debugLaunch.sampleIntentions,
                         sampleHistory = debugLaunch.sampleHistory,
+                        sampleStreaks = debugLaunch.sampleStreaks,
                         openPapal = debugLaunch.openPapal,
                     ),
                 )

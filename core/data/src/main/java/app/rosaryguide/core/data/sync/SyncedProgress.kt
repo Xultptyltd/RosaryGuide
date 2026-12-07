@@ -134,6 +134,10 @@ data class SyncedProgress(
         fun dayKey(epochMs: Long, zone: ZoneId): String =
             LocalDate.ofInstant(Instant.ofEpochMilli(epochMs), zone).toString()
 
+        /** The local calendar day a stored `yyyy-MM-dd` key names, or null if it is not a day key. */
+        fun dateForDayKey(key: String): LocalDate? =
+            key.takeIf { isDayKey(it) }?.let { LocalDate.parse(it) }
+
         fun cutoffDayKey(now: Long, zone: ZoneId): String =
             LocalDate.ofInstant(Instant.ofEpochMilli(now), zone).minusDays(HISTORY_WINDOW_DAYS).toString()
 

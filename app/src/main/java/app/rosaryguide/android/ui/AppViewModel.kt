@@ -7,6 +7,7 @@ import app.rosaryguide.core.data.sync.AccountDeletion
 import app.rosaryguide.feature.settings.DeleteAccountResult
 import app.rosaryguide.android.icons.AppIconController
 import app.rosaryguide.android.review.AppReviewPrompter
+import app.rosaryguide.core.data.journey.AppOpenStreakStore
 import app.rosaryguide.core.data.prefs.AppPreferences
 import app.rosaryguide.core.data.catalog.QuotePreferences
 import app.rosaryguide.core.data.prefs.SessionFlags
@@ -34,6 +35,7 @@ class AppViewModel @Inject constructor(
     val sessionStore: SessionStore,
     val quotePreferences: QuotePreferences,
     val settingsStore: SettingsStore,
+    val appOpenStreakStore: AppOpenStreakStore,
     private val reminderScheduler: ReminderScheduler,
     private val appIconController: AppIconController,
     private val reviewPrompter: AppReviewPrompter,
@@ -129,8 +131,14 @@ class AppViewModel @Inject constructor(
 
     fun clearAppHistory() {
         sessionStore.clearHistoryAndData()
+        appOpenStreakStore.clear()
         settingsStore.resetLocalPreferences()
         reminderScheduler.reschedule(settingsStore.current)
+    }
+
+    /** iOS `AppOpenStreakStore.recordOpen` on scene `.active` (first launch and each foreground). */
+    fun recordAppOpen(nowEpochMs: Long = System.currentTimeMillis(), zone: java.time.ZoneId = java.time.ZoneId.systemDefault()) {
+        appOpenStreakStore.recordOpen(nowEpochMs, zone)
     }
 
     fun signOut() {

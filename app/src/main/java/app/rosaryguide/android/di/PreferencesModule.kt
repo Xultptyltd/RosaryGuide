@@ -9,6 +9,8 @@ import app.rosaryguide.core.data.prefs.AppPreferences
 import app.rosaryguide.core.data.catalog.DataStoreQuotePreferences
 import app.rosaryguide.core.data.catalog.QuotePreferences
 import app.rosaryguide.core.data.notify.QuoteAnchorPreferences
+import app.rosaryguide.core.data.journey.AppOpenStreakStore
+import app.rosaryguide.core.data.prefs.DataStoreAppOpenStreakPreferences
 import app.rosaryguide.core.data.prefs.DataStoreQuoteAnchorPreferences
 import app.rosaryguide.android.icons.AppIconController
 import app.rosaryguide.android.review.AppReviewPrompter
@@ -67,6 +69,11 @@ object PreferencesModule {
     @Singleton
     fun provideQuoteAnchorPreferences(dataStore: DataStore<Preferences>): QuoteAnchorPreferences =
         DataStoreQuoteAnchorPreferences(dataStore)
+
+    @Provides
+    @Singleton
+    fun provideAppOpenStreakStore(dataStore: DataStore<Preferences>): AppOpenStreakStore =
+        AppOpenStreakStore(DataStoreAppOpenStreakPreferences(dataStore))
 
     @Provides
     @Singleton

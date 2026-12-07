@@ -38,6 +38,8 @@ object SettingsKeys {
     val Language = stringPreferencesKey("settings.language")
     val RosaryLanguage = stringPreferencesKey("settings.rosaryLanguage")
     val ReviewLastPromptedVersion = stringPreferencesKey("review.lastPromptedVersion")
+    /** Local only: days the app was opened. Not synced (would need a Firestore rules change). */
+    val AppOpenDays = stringSetPreferencesKey("settings.streaks.appOpenDays")
 }
 
 

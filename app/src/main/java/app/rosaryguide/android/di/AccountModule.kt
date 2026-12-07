@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import app.rosaryguide.android.icons.AppIconController
 import app.rosaryguide.core.data.auth.AuthBackend
 import app.rosaryguide.core.data.auth.AuthStore
+import app.rosaryguide.core.data.journey.AppOpenStreakStore
 import app.rosaryguide.core.data.prefs.SettingsStore
 import app.rosaryguide.core.data.session.SessionStore
 import app.rosaryguide.core.data.sync.AccountDeletion
@@ -74,6 +75,7 @@ object AccountModule {
         @AppScope scope: CoroutineScope,
         reminderScheduler: ReminderScheduler,
         appIconController: AppIconController,
+        appOpenStreakStore: AppOpenStreakStore,
     ): AccountSync = AccountSync(
         settings = settingsStore,
         session = sessionStore,
@@ -87,6 +89,7 @@ object AccountModule {
             // Swapping launcher aliases under a visible activity can close it; wait for the background.
             if (previous.appIcon != current.appIcon) appIconController.pending = current.appIcon
         },
+        appOpenStreaks = appOpenStreakStore,
     )
 
     @Provides

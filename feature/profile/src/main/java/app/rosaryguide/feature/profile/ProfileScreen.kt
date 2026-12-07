@@ -59,6 +59,7 @@ import app.rosaryguide.core.data.journey.PopeMonthIntention
 import app.rosaryguide.core.data.session.IntentionPrivacy
 import app.rosaryguide.core.data.session.IntentionListing
 import app.rosaryguide.core.data.session.OfferIntention
+import app.rosaryguide.core.data.journey.AppOpenStreakStore
 import app.rosaryguide.core.data.session.SessionStore
 import app.rosaryguide.core.designsystem.theme.PageStyle
 import app.rosaryguide.core.designsystem.component.GuestBackupCard
@@ -95,6 +96,7 @@ data class ProfileLaunch(
     val historyDay: LocalDate? = null,
     val sampleIntentions: Boolean = false,
     val sampleHistory: Boolean = false,
+    val sampleStreaks: Boolean = false,
     val openPapal: Boolean = false,
     val scrollToEnd: Boolean = false,
 )
@@ -112,6 +114,7 @@ fun ProfileScreen(
     onSignIn: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     launch: ProfileLaunch = ProfileLaunch(),
+    appOpenStreakStore: AppOpenStreakStore = AppOpenStreakStore(),
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalThemePalette.current
@@ -287,6 +290,8 @@ fun ProfileScreen(
             startOnHistory = journeyHistoryTab,
             initialDay = historyDay,
             onBack = { pop(); historyDay = null },
+            appOpenStreakStore = appOpenStreakStore,
+            sampleStreaks = launch.sampleStreaks,
             modifier = modifier,
         )
     }

@@ -1,6 +1,7 @@
 package app.rosaryguide.core.data.sync
 
 import app.rosaryguide.core.data.config.RosaryJson
+import app.rosaryguide.core.data.journey.AppOpenStreakStore
 import app.rosaryguide.core.data.prefs.SettingsStore
 import app.rosaryguide.core.data.prefs.UserSettings
 import app.rosaryguide.core.data.session.LocalJourneyArchive
@@ -41,6 +42,8 @@ class AccountSync(
     private val zone: ZoneId = ZoneId.systemDefault(),
     /** Synced settings were applied (reschedule reminders, swap the launcher icon). */
     private val onPreferencesApplied: (previous: UserSettings, current: UserSettings) -> Unit = { _, _ -> },
+    /** Local app-open streak; cleared with the account, not synced. */
+    private val appOpenStreaks: AppOpenStreakStore? = null,
 ) : SessionSyncListener {
     private object Keys {
         const val ACTIVE_OWNER = "sync.activeOwner"
@@ -428,6 +431,7 @@ class AccountSync(
         store.set(Keys.ACTIVE_OWNER, null)
         store.set(Keys.OFFER_OWNER, null)
         session.clearForAccountDeletion()
+        appOpenStreaks?.clear()
         applyPreferences(defaultsKeepingIcon(settings.current.appIcon))
         _syncError.value = null
         scope.launch { runCatching { remote.clearLocalCache() } }

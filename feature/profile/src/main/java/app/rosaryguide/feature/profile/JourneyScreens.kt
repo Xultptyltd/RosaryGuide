@@ -63,7 +63,9 @@ import androidx.compose.material3.HorizontalDivider
 import app.rosaryguide.core.data.journey.JourneyDayDetail
 import app.rosaryguide.core.data.journey.JourneyDayEntry
 import app.rosaryguide.core.data.journey.JourneyDuration
+import app.rosaryguide.core.data.journey.AppOpenStreakStore
 import app.rosaryguide.core.data.journey.JourneyMilestones
+import app.rosaryguide.core.data.journey.StreakStats
 import app.rosaryguide.core.data.session.OfferedIntentions
 import app.rosaryguide.core.data.session.SessionStore
 import app.rosaryguide.core.designsystem.R
@@ -98,6 +100,8 @@ fun JourneyScreen(
     initialDay: LocalDate?,
     onBack: () -> Unit,
     openPrayerSheet: Boolean = false,
+    appOpenStreakStore: AppOpenStreakStore = AppOpenStreakStore(),
+    sampleStreaks: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalThemePalette.current
@@ -105,6 +109,13 @@ fun JourneyScreen(
     val dayKeys by sessionStore.completedDayKeys.collectAsState()
     val journey by sessionStore.journey.collectAsState()
     val milestones = remember(completed, dayKeys, journey) { sessionStore.journeyMilestones() }
+    val appOpenKeys by appOpenStreakStore.dayKeys.collectAsState()
+    val prayerStreak = remember(dayKeys, today, sampleStreaks) {
+        if (sampleStreaks) StreakStats.DEBUG_SAMPLE_PRAYER else StreakStats.from(dayKeys, today)
+    }
+    val appOpenStreak = remember(appOpenKeys, today, sampleStreaks) {
+        if (sampleStreaks) StreakStats.DEBUG_SAMPLE_APP_OPEN else StreakStats.from(appOpenKeys, today)
+    }
     var historyTab by remember { mutableStateOf(startOnHistory) }
     var selectedDay by remember { mutableStateOf(initialDay) }
     var selectedHistoryRow by remember { mutableStateOf<JourneyHistoryRow?>(null) }
@@ -166,6 +177,8 @@ fun JourneyScreen(
                 zone = zone,
                 locale = locale,
                 firstWeekday = firstWeekday,
+                prayerStreak = prayerStreak,
+                appOpenStreak = appOpenStreak,
                 visibleMonth = visibleMonth,
                 onShiftMonth = { visibleMonth = visibleMonth.plusMonths(it.toLong()) },
                 monthsShown = historyMonthsShown,
@@ -375,6 +388,8 @@ private fun HistoryTab(
     zone: ZoneId,
     locale: Locale,
     firstWeekday: Int,
+    prayerStreak: StreakStats,
+    appOpenStreak: StreakStats,
     visibleMonth: YearMonth,
     onShiftMonth: (Int) -> Unit,
     monthsShown: Int,
@@ -494,7 +509,13 @@ private fun HistoryTab(
             .padding(bottom = RosarySpace.xl),
         verticalArrangement = Arrangement.spacedBy(RosarySpace.xl),
     ) {
-        JourneyMonthCalendar(
+        Column {
+            JourneyStreaksRow(
+                prayer = prayerStreak,
+                appOpen = appOpenStreak,
+                modifier = Modifier.padding(bottom = RosarySpace.section),
+            )
+            JourneyMonthCalendar(
             visibleMonth = visibleMonth,
             today = today,
             locale = locale,
@@ -507,6 +528,7 @@ private fun HistoryTab(
             onShiftMonth = onShiftMonth,
             onOpenDay = onOpenDay,
         )
+        }
 
         if (sessions.isEmpty() && decades.isEmpty() && dayKeys.isEmpty()) {
             Text(
@@ -1050,6 +1072,52 @@ private fun JourneyMysteryThumb(set: MysterySetKind, size: androidx.compose.ui.u
             contentDescription = null,
             colorFilter = ColorFilter.tint(palette.mysteryIconGlyph),
             modifier = Modifier.size(size * 0.8f),
+        )
+    }
+}
+
+@Composable
+fun JourneyStreaksRow(
+    prayer: StreakStats,
+    appOpen: StreakStats,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalThemePalette.current
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(RosarySpace.containerRadius))
+            .background(palette.surface)
+            .padding(RosarySpace.lg),
+    ) {
+        JourneyStreaksItem(title = "Days with a Rosary", stats = prayer)
+        HorizontalDivider(thickness = Hairline.thickness, color = palette.hair)
+        JourneyStreaksItem(title = "Days the app was opened", stats = appOpen)
+    }
+}
+
+@Composable
+private fun JourneyStreaksItem(title: String, stats: StreakStats) {
+    val palette = LocalThemePalette.current
+    val description = "$title, ${stats.accessibilityValue()}"
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(RosarySpace.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title,
+            style = RosaryType.captionPray,
+            color = palette.textSecondary,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            stats.displayValue(),
+            style = RosaryType.bodyPray,
+            color = palette.ink,
+            textAlign = TextAlign.End,
         )
     }
 }
