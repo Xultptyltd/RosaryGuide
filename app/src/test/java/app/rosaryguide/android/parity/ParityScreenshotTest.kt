@@ -377,6 +377,9 @@ class ParityScreenshotTest {
     @Test fun feastDetailLight() = shot("feast-detail", dark = false) { FeastDetail() }
     @Test fun feastDetailDark() = shot("feast-detail", dark = true) { FeastDetail() }
 
+    @Test fun feastJohnBaptistLight() = shot("feast-john-baptist", dark = false) { FeastJohnBaptist() }
+    @Test fun feastJohnBaptistDark() = shot("feast-john-baptist", dark = true) { FeastJohnBaptist() }
+
     @Test fun howtoLight() = shot("howto", dark = false) { Pushed("How to pray") { HowToPrayScreen() } }
     @Test fun howtoDark() = shot("howto", dark = true) { Pushed("How to pray") { HowToPrayScreen() } }
 
@@ -563,6 +566,17 @@ class ParityScreenshotTest {
     private fun FeastDetail() {
         FeastDetailScreen(
             item = presentationMary(),
+            onPray = {},
+            locale = locale,
+        )
+    }
+
+    @Composable
+    private fun FeastJohnBaptist() {
+        val feast = FeastCatalog.feast("john-baptist")!!
+        val date = feast.dateOn(2026)!!
+        FeastDetailScreen(
+            item = DatedFeast(feast, date),
             onPray = {},
             locale = locale,
         )

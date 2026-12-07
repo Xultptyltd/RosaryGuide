@@ -199,23 +199,25 @@ fun FeastDetailScreen(
                     }
                 }
 
-                SectionBand(fullBleed = true)
-                GuideSectionLabel(
-                    text = "Prayers for this day",
-                    strong = true,
-                    style = RosaryType.bodyPray,
-                )
-                Spacer(Modifier.height(RosarySpace.sectionTitleGap - 12.dp - RosarySpace.xs))
-                prayers.forEach { prayer ->
-                    FeastPrayerCard(
-                        prayer = prayer,
-                        expanded = expandedPrayerId == prayer.id,
-                        onToggle = {
-                            expandedPrayerId = if (expandedPrayerId == prayer.id) null else prayer.id
-                        },
-                        language = language,
+                if (prayers.isNotEmpty()) {
+                    SectionBand(fullBleed = true)
+                    GuideSectionLabel(
+                        text = "Prayers for this day",
+                        strong = true,
+                        style = RosaryType.bodyPray,
                     )
-                    Spacer(Modifier.height(RosarySpace.md))
+                    Spacer(Modifier.height(RosarySpace.sectionTitleGap - 12.dp - RosarySpace.xs))
+                    prayers.forEach { prayer ->
+                        FeastPrayerCard(
+                            prayer = prayer,
+                            expanded = expandedPrayerId == prayer.id,
+                            onToggle = {
+                                expandedPrayerId = if (expandedPrayerId == prayer.id) null else prayer.id
+                            },
+                            language = language,
+                        )
+                        Spacer(Modifier.height(RosarySpace.md))
+                    }
                 }
 
                 SectionBand(fullBleed = true)

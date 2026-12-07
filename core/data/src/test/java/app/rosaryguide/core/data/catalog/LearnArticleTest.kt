@@ -109,10 +109,12 @@ class LaunchGateTest {
 class FeastNarrativeCatalogTest {
     @Test
     fun narrativesAndScripturesCoverTheDedicatedFeasts() {
-        assertEquals(41, FeastNarratives.coveredIds.size)
-        assertEquals(41, FeastScriptures.coveredIds.size)
+        assertEquals(42, FeastNarratives.coveredIds.size)
+        assertEquals(42, FeastScriptures.coveredIds.size)
         assertTrue("christmas" in FeastNarratives.coveredIds)
         assertTrue("presentation-mary" in FeastNarratives.coveredIds)
+        assertTrue("john-baptist" in FeastNarratives.coveredIds)
+        assertTrue("john-baptist" in FeastScriptures.coveredIds)
         val christmas = FeastNarratives.narrative("christmas")!!
         assertTrue(christmas.about.contains("Word is made flesh"))
         assertTrue(FeastScriptures.passages("christmas").isNotEmpty())

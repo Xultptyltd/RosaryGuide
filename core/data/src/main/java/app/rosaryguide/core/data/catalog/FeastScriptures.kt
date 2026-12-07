@@ -339,6 +339,20 @@ object FeastScriptures {
                 text = """And he went down with them and came to Nazareth. He was subject to them, and his mother kept all these sayings in her heart.""",
             )
         ),
+        "john-baptist" to listOf(
+            FeastScripturePassage(
+                id = "jb-1",
+                citation = "Isaiah 49:1, 5-6",
+                heading = "From the First Reading",
+                text = """Listen, islands, to me. Listen, you peoples, from afar: the LORD has called me from the womb; from the inside of my mother, he has mentioned my name. … Now the LORD, he who formed me from the womb to be his servant, says … “I will also give you as a light to the nations, that you may be my salvation to the end of the earth.”""",
+            ),
+            FeastScripturePassage(
+                id = "jb-2",
+                citation = "Luke 1:57-66, 80",
+                heading = "From the Gospel",
+                text = """Now the time that Elizabeth should give birth was fulfilled, and she gave birth to a son. … His mother answered, “Not so; but he will be called John.” … He asked for a writing tablet, and wrote, “His name is John.” They all marveled. His mouth was opened immediately and his tongue freed, and he spoke, blessing God. … All who heard them laid them up in their heart, saying, “What then will this child be?” The hand of the Lord was with him. … The child was growing and becoming strong in spirit, and was in the desert until the day of his public appearance to Israel.""",
+            ),
+        ),
         "peter-paul" to listOf(
             FeastScripturePassage(
                 id = "pp-1",
