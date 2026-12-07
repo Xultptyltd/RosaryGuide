@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import app.rosaryguide.core.data.catalog.LearnArticle
 import app.rosaryguide.core.data.catalog.LearnCopy
 import app.rosaryguide.core.data.catalog.PrayerCatalog
+import app.rosaryguide.core.data.catalog.RosaryPromises
 import app.rosaryguide.core.data.search.localizedStandardContains
 import app.rosaryguide.core.designsystem.R
 import app.rosaryguide.feature.learn.R as LearnR
@@ -84,6 +85,7 @@ fun LearnScreen(
     onMysterySet: (MysterySetKind) -> Unit,
     onRosaryPrayers: () -> Unit = {},
     onAllPrayers: () -> Unit = {},
+    onPromises: () -> Unit = {},
     onBeginRosary: () -> Unit = {},
     onResumeRosary: () -> Unit = onBeginRosary,
     todaySetTitle: String = "Joyful Mysteries",
@@ -95,6 +97,7 @@ fun LearnScreen(
     initialQuery: String = "",
     initialExpandedArticleId: String? = null,
     initialScrollToQuestions: Boolean = false,
+    initialScrollToPrayers: Boolean = false,
 ) {
     val palette = LocalThemePalette.current
     var query by remember { mutableStateOf(initialQuery) }
@@ -114,14 +117,21 @@ fun LearnScreen(
             set.titleText.english.localizedStandardContains(trimmed) ||
             set.themeSummary.localizedStandardContains(trimmed)
     }
-    val empty = trimmed.isNotEmpty() && prayers.isEmpty() && sets.isEmpty()
+    val showsPromises = RosaryPromises.matchesSearch(trimmed)
+    val empty = trimmed.isNotEmpty() && prayers.isEmpty() && sets.isEmpty() && !showsPromises
     val searching = trimmed.isNotEmpty()
 
     val scroll = rememberScrollState()
     var questionsY by remember { mutableStateOf(0) }
+    var prayersY by remember { mutableStateOf(0) }
     LaunchedEffect(initialScrollToQuestions, questionsY) {
         if (initialScrollToQuestions && questionsY > 0) {
             scroll.scrollTo(questionsY)
+        }
+    }
+    LaunchedEffect(initialScrollToPrayers, prayersY) {
+        if (initialScrollToPrayers && prayersY > 0) {
+            scroll.scrollTo(prayersY)
         }
     }
     Box(modifier.fillMaxSize()) {
@@ -159,6 +169,14 @@ fun LearnScreen(
                                 onClick = { onMysterySet(set) },
                             )
                         }
+                        if (showsPromises) {
+                            SearchHubRow(
+                                title = RosaryPromises.title,
+                                detail = RosaryPromises.learnSubtitle,
+                                iconRes = LearnR.drawable.ic_list_number,
+                                onClick = onPromises,
+                            )
+                        }
                     }
                 } else {
                     IntroCard(onWalkthrough = { if (onOpenWalkthrough != null) onOpenWalkthrough() else showWalkthrough = true })
@@ -167,9 +185,12 @@ fun LearnScreen(
                     Spacer(Modifier.height(SectionTitleGapAfterLabel))
                     sets.forEach { MysteryTile(it, onClick = { onMysterySet(it) }) }
                     SectionBand()
+                    Column(Modifier.onGloballyPositioned { prayersY = it.positionInParent().y.toInt() }) {
                     GuideSectionLabel(text = "Prayers", strong = true, style = RosaryType.bodyPray)
                     Spacer(Modifier.height(SectionTitleGapAfterLabel))
                     PrayersTiles(onRosaryPrayers = onRosaryPrayers, onAllPrayers = onAllPrayers)
+                    PromisesLearnRow(onClick = onPromises)
+                    }
                     SectionBand()
                     Column(Modifier.onGloballyPositioned { questionsY = it.positionInParent().y.toInt() }) {
                     GuideSectionLabel(text = LearnCopy.COMMON_QUESTIONS, strong = true, style = RosaryType.bodyPray)
@@ -604,7 +625,12 @@ private fun SearchPrayerRow(title: String, onClick: () -> Unit) {
 
 /** iOS `hubRow`: 52 pt tinted symbol disc, title over caption, Space.lg above and below. */
 @Composable
-private fun SearchHubRow(title: String, detail: String?, onClick: () -> Unit) {
+private fun SearchHubRow(
+    title: String,
+    detail: String?,
+    onClick: () -> Unit,
+    iconRes: Int = R.drawable.ic_milestone_sparkles,
+) {
     val palette = LocalThemePalette.current
     Row(
         modifier = Modifier
@@ -618,7 +644,7 @@ private fun SearchHubRow(title: String, detail: String?, onClick: () -> Unit) {
             modifier = Modifier.size(52.dp).clip(CircleShape).background(palette.accentTint),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.ic_milestone_sparkles), contentDescription = null, tint = palette.accentText, modifier = Modifier.size(24.dp))
+            Icon(painterResource(iconRes), contentDescription = null, tint = palette.accentText, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.width(RosarySpace.md))
         Column(Modifier.weight(1f)) {
@@ -627,6 +653,39 @@ private fun SearchHubRow(title: String, detail: String?, onClick: () -> Unit) {
                 Spacer(Modifier.height(RosarySpace.xs))
                 Text(detail, style = RosaryType.captionPray, color = palette.dim)
             }
+        }
+        Spacer(Modifier.width(RosarySpace.md))
+        GuideRowChevron(palette.dim)
+    }
+}
+
+/** iOS Learn promises row under the prayer tiles: title, caption, chevron, card, Space.md above. */
+@Composable
+private fun PromisesLearnRow(onClick: () -> Unit) {
+    val palette = LocalThemePalette.current
+    val shape = RoundedCornerShape(RosarySpace.containerRadius)
+    Spacer(Modifier.height(RosarySpace.md))
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(palette.cardSurface(PageStyle.Grouped))
+            .clickable(onClick = onClick)
+            .padding(RosarySpace.lg),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = RosaryPromises.title,
+                style = RosaryType.bodyPray,
+                color = palette.ink,
+            )
+            Spacer(Modifier.height(RosarySpace.xs))
+            Text(
+                text = RosaryPromises.learnSubtitle,
+                style = RosaryType.captionPray,
+                color = palette.dim,
+            )
         }
         Spacer(Modifier.width(RosarySpace.md))
         GuideRowChevron(palette.dim)

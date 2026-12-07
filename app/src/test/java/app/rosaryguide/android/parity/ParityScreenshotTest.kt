@@ -50,6 +50,7 @@ import app.rosaryguide.core.model.AppearancePreference
 import app.rosaryguide.core.model.MysterySetKind
 import app.rosaryguide.feature.feasts.FeastsScreen
 import app.rosaryguide.feature.learn.AllPrayersScreen
+import app.rosaryguide.feature.learn.FifteenPromisesScreen
 import app.rosaryguide.feature.learn.LearnScreen
 import app.rosaryguide.feature.learn.PrayerReaderScreen
 import app.rosaryguide.feature.learn.RosaryPrayersScreen
@@ -179,6 +180,12 @@ class ParityScreenshotTest {
 
     @Test fun allPrayersLight() = shot("all-prayers", dark = false) { Pushed("All prayers") { AllPrayers() } }
     @Test fun allPrayersDark() = shot("all-prayers", dark = true) { Pushed("All prayers") { AllPrayers() } }
+
+    @Test fun learnPrayersLight() = shot("learn-prayers", dark = false) { LearnPrayers() }
+    @Test fun learnPrayersDark() = shot("learn-prayers", dark = true) { LearnPrayers() }
+
+    @Test fun fifteenPromisesLight() = shot("fifteen-promises", dark = false) { Pushed("The Fifteen Promises of the Rosary", ambient = true) { PromisesPage() } }
+    @Test fun fifteenPromisesDark() = shot("fifteen-promises", dark = true) { Pushed("The Fifteen Promises of the Rosary", ambient = true) { PromisesPage() } }
 
     @Test fun prayerReaderLight() = shot("prayer-reader", dark = false) { Pushed("", ambient = true) { Reader() } }
     @Test fun prayerReaderDark() = shot("prayer-reader", dark = true) { Pushed("", ambient = true) { Reader() } }
@@ -699,6 +706,23 @@ class ParityScreenshotTest {
             onMysterySet = {},
             todaySetTitle = "Joyful Mysteries",
         )
+    }
+
+    @Composable
+    private fun LearnPrayers() {
+        LearnScreen(
+            onHowToPray = {},
+            onArticle = {},
+            onPrayer = {},
+            onMysterySet = {},
+            todaySetTitle = "Joyful Mysteries",
+            initialScrollToPrayers = true,
+        )
+    }
+
+    @Composable
+    private fun PromisesPage() {
+        FifteenPromisesScreen()
     }
 
     @Composable

@@ -72,6 +72,8 @@ import app.rosaryguide.feature.learn.MysterySetScreen
 import app.rosaryguide.feature.learn.PrayerReaderScreen
 import app.rosaryguide.feature.learn.RosaryPrayersScreen
 import app.rosaryguide.feature.learn.AllPrayersScreen
+import app.rosaryguide.feature.learn.FifteenPromisesScreen
+import app.rosaryguide.core.data.catalog.RosaryPromises
 import app.rosaryguide.feature.onboarding.LaunchSplashScreen
 import app.rosaryguide.feature.onboarding.OnboardingScreen
 import app.rosaryguide.feature.onboarding.SignInScreen
@@ -103,6 +105,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object HowToPrayRoute
 @Serializable data object RosaryPrayersRoute
 @Serializable data object AllPrayersRoute
+@Serializable data object FifteenPromisesRoute
 @Serializable data class ArticleRoute(val id: String)
 @Serializable data class PrayerRoute(val id: String)
 @Serializable data class MysterySetRoute(val set: String)
@@ -565,6 +568,7 @@ private fun AppTabs(
             debugLaunch.openHowTo -> navController.navigate(HowToPrayRoute)
             debugLaunch.openRosaryPrayers -> navController.navigate(RosaryPrayersRoute)
             debugLaunch.openAllPrayers -> navController.navigate(AllPrayersRoute)
+            debugLaunch.openPromises -> navController.navigate(FifteenPromisesRoute)
             debugLaunch.openWalkthrough -> navController.navigate(LearnRoute)
             debugLaunch.articleId != null -> navController.navigate(ArticleRoute(debugLaunch.articleId))
             debugLaunch.prayerId != null -> navController.navigate(PrayerRoute(debugLaunch.prayerId))
@@ -671,6 +675,7 @@ private fun AppTabs(
                     onMysterySet = { navController.navigate(MysterySetRoute(it.name)) },
                     onRosaryPrayers = { navController.navigate(RosaryPrayersRoute) },
                     onAllPrayers = { navController.navigate(AllPrayersRoute) },
+                    onPromises = { navController.navigate(FifteenPromisesRoute) },
                     onBeginRosary = { onPray(todaysSet) },
                     onResumeRosary = { onResumePray(resumable?.mysterySet ?: todaysSet) },
                     todaySetTitle = todaysSet.titleText.english,
@@ -772,6 +777,11 @@ private fun AppTabs(
             composable<AllPrayersRoute> {
                 DetailScaffold(title = "All prayers", onBack = { navController.popBackStack() }) {
                     AllPrayersScreen(onPrayer = { navController.navigate(PrayerRoute(it.id)) })
+                }
+            }
+            composable<FifteenPromisesRoute> {
+                DetailScaffold(title = RosaryPromises.title, onBack = { navController.popBackStack() }, ambient = true) {
+                    FifteenPromisesScreen()
                 }
             }
             composable<ArticleRoute> { entry ->

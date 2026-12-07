@@ -113,6 +113,8 @@ object RosaryType {
     val bodyPray = sansRole(16f)
     /** iOS `TypeRole.body` + `lineSpacing(8)` (Learn mystery intro). */
     val bodyReading = sansRole(16f, extraLineSpacingSp = 8f)
+    /** iOS FifteenPromisesView item: `TypeRole.callout` + `lineSpacing(6)`. */
+    val calloutPromises = sansRole(16f, extraLineSpacingSp = 6f)
     /** iOS `TypeRole.caption` / `label` / `sectionLabel` / `quoteAttribution`. */
     val captionPray = sansRole(12f)
     val captionMediumPray = sansRole(12f, weight = FontWeight.Medium)
