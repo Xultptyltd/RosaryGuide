@@ -1777,3 +1777,12 @@ final class IntentionListingTests: XCTestCase {
         XCTAssertEqual(saved.map(\.title), ["For Grandma", "For the Pope’s intention", "Peace"])
     }
 }
+
+
+final class Dec7LabelTests: XCTestCase {
+    func testOSacramentMostHolyTitleCapitalisation() {
+        XCTAssertEqual(PrayerCatalog.sacramentMostHoly.title.english, "O Sacrament Most Holy")
+        XCTAssertTrue(PrayerCatalog.sacramentMostHoly.text.english.hasPrefix("O Sacrament Most Holy,"))
+        XCTAssertFalse(PrayerCatalog.sacramentMostHoly.title.english.contains("most holy"))
+    }
+}

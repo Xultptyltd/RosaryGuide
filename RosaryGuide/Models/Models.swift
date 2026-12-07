@@ -675,7 +675,7 @@ enum BibleTranslation: String, CaseIterable, Codable, Identifiable, Sendable {
 struct RosaryConfig: Codable, Equatable, Hashable, Sendable {
     var translation: BibleTranslation = .webCatholic
     var fatimaPrayer = true
-    /// O Sacrament most holy, after the Fatima prayer in each decade.
+    /// O Sacrament Most Holy, after the Fatima prayer in each decade.
     var oSacrament = false
     /// Hail, holy Queen + versicle + closing prayer, as one group.
     var closingPrayers = true

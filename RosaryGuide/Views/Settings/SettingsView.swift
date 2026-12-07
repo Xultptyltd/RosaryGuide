@@ -1304,7 +1304,7 @@ private struct RosarySettingsRows: View {
                     }
                 }
                 SettingsToggleRow(title: "Fatima prayer", isOn: $settings.rosaryConfig.fatimaPrayer)
-                SettingsToggleRow(title: "O Sacrament most holy", isOn: $settings.rosaryConfig.oSacrament)
+                SettingsToggleRow(title: "O Sacrament Most Holy", isOn: $settings.rosaryConfig.oSacrament)
             }
 
             GuideSectionBoundary()
