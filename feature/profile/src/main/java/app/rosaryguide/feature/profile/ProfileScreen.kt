@@ -123,7 +123,8 @@ fun ProfileScreen(
     LaunchedEffect(launch.sampleIntentions, launch.sampleHistory) {
         if (launch.sampleIntentions && sessionStore.activeIntentions.isEmpty()) {
             // Debug fixture: stamp "Created" with the app's day (clock_date in captures), not the wall clock.
-            // iOS debug samples (9f91fa3): prayed (most recent first), then never-prayed.
+            // iOS debug samples (655f915): Peace is newly created (never prayed) so it sorts first;
+            // then Patience (prayed 1h ago), then Grandma (prayed 7d ago). None are pinned.
             val now = today.atTime(9, 0).atZone(zone).toInstant().toEpochMilli()
             val dayMs = 86_400_000L
             listOf(
