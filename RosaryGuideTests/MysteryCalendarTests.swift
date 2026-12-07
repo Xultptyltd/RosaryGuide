@@ -375,7 +375,7 @@ final class RosaryConfigTests: XCTestCase {
         let partial = try JSONDecoder().decode(RosaryConfig.self, from: Data(#"{"memorare":true}"#.utf8))
         XCTAssertTrue(partial.memorare)
         XCTAssertTrue(partial.fatimaPrayer)
-        XCTAssertEqual(partial.translation, .webCatholic)
+        XCTAssertEqual(partial.translation, .douayRheims)
     }
 }
 
@@ -432,20 +432,24 @@ final class RosaryRemapTests: XCTestCase {
 
     func testTranslationChangeKeepsPositionAndSwapsScripture() {
         let old = RosarySequenceBuilder.build(set: .joyful)
-        let new = RosarySequenceBuilder.build(set: .joyful, config: config { $0.translation = .douayRheims })
+        let new = RosarySequenceBuilder.build(set: .joyful, config: config { $0.translation = .vulgate })
         let plate = old.firstIndex { $0.isPlate }!
         let mapped = RosarySequenceBuilder.remap(index: plate, from: old, to: new)
         XCTAssertEqual(mapped, plate)
-        XCTAssertTrue(new[mapped].body.english.hasPrefix("And in the sixth month, the angel Gabriel"))
+        XCTAssertTrue(old[plate].body.english.hasPrefix("And in the sixth month, the angel Gabriel"))
+        XCTAssertTrue(new[mapped].body.english.hasPrefix("In mense autem sexto"))
     }
 }
 
-/// The modern translation is the World English Bible, Catholic Edition (public domain).
-final class WebCatholicScriptureTests: XCTestCase {
-    /// Phrases only the previous translation used, never the WEB Catholic text.
+/// The English scripture in the catalogs is the Douay-Rheims Bible, Challoner revision (public domain).
+final class DouayRheimsScriptureTests: XCTestCase {
+    /// Phrases distinctive of the previous World English Bible (Catholic) text.
     private let previousTranslationPhrases = [
-        "handmaid of the Lord", "Hail, full of grace", "swaddling cloths",
-        "close of the age", "Truly, I say to you", "Fear not",
+        "feeding trough", "highly favored", "He isn’t here", "pledged to be married",
+        "Now in the sixth month, the angel Gabriel was sent from God",
+        "Behold, the servant of the Lord; let it be done to me according to your word",
+        "World English", "I shall lack nothing", "Be still, and know",
+        "Rejoice, you highly",
     ]
 
     private func allScripture() -> [String] {
@@ -472,17 +476,18 @@ final class WebCatholicScriptureTests: XCTestCase {
         }
     }
 
-    func testScriptureIsWebCatholic() {
+    func testScriptureIsDouayRheims() {
         let joyful = MysteryCatalog.all.first { $0.id == "joyful-1" }!
-        XCTAssertTrue(joyful.scriptureExcerpt.english.hasPrefix("Now in the sixth month, the angel Gabriel was sent from God"))
-        XCTAssertEqual(RosaryConfig().translation, .webCatholic)
+        XCTAssertTrue(joyful.scriptureExcerpt.english.hasPrefix("And in the sixth month, the angel Gabriel was sent from God"))
+        XCTAssertEqual(RosaryConfig().translation, .douayRheims)
+        XCTAssertEqual(BibleTranslation.selectableCases, [.douayRheims, .vulgate])
         let plate = RosarySequenceBuilder.build(set: .joyful, config: .default).first { $0.isPlate }
-        XCTAssertTrue(plate?.body.english.hasPrefix("Now in the sixth month") == true)
+        XCTAssertTrue(plate?.body.english.hasPrefix("And in the sixth month") == true)
         let resurrection = MysteryCatalog.all.first { $0.id == "glorious-1" }!
         XCTAssertEqual(resurrection.scriptureReference, "Luke 24:5-6")
-        XCTAssertEqual(resurrection.scriptureExcerpt.english, "Why do you seek the living among the dead? He isn’t here, but is risen.")
+        XCTAssertEqual(resurrection.scriptureExcerpt.english, "Why seek you the living with the dead? He is not here, but is risen.")
         let annunciation = FeastScriptures.passages(for: "annunciation").map(\.excerpt).joined()
-        XCTAssertTrue(annunciation.contains("Behold, the servant of the Lord; let it be done to me according to your word."), annunciation)
+        XCTAssertTrue(annunciation.contains("Behold the handmaid of the Lord; be it done to me according to thy word."), annunciation)
         for text in allScripture() {
             XCTAssertFalse(text.isEmpty)
             XCTAssertEqual(text.filter { $0 == "“" }.count, text.filter { $0 == "”" }.count, text)
@@ -496,8 +501,11 @@ final class WebCatholicScriptureTests: XCTestCase {
         let encoded = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(stored)) as? [String: Any])
         XCTAssertEqual(encoded["translation"] as? String, "webc")
         XCTAssertEqual(try JSONDecoder().decode(RosaryConfig.self, from: JSONEncoder().encode(stored)), stored)
+        // An unknown token cannot be decoded, so RosaryConfig falls back to the
+        // current default (Douay-Rheims). Legacy `rsv2ce` / `webc` still map to
+        // the hidden `.webCatholic` case above.
         let unknown = try JSONDecoder().decode(RosaryConfig.self, from: Data(#"{"translation":"kjv"}"#.utf8))
-        XCTAssertEqual(unknown.translation, .webCatholic)
+        XCTAssertEqual(unknown.translation, .douayRheims)
     }
 
     func testFirestoreKeepsTokenTheDeployedRulesAllow() {

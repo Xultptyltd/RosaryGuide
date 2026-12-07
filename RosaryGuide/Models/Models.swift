@@ -619,8 +619,9 @@ enum BeadLocus: Hashable, Codable {
 }
 
 /// Bible translation for the mystery scripture on each decade's announcement.
-/// Catholic editions only, all public domain: the World English Bible, Catholic Edition
-/// (eBible.org), Douay-Rheims (Challoner, 1899 American ed.) and the Clementine Vulgate.
+/// Catholic editions only, all public domain: the Douay-Rheims Bible (Challoner,
+/// 1899 American edition, eBible.org) and the Clementine Vulgate. A hidden
+/// `.webCatholic` case is kept so older stored values still decode.
 enum BibleTranslation: String, CaseIterable, Codable, Identifiable, Sendable {
     case webCatholic = "webc"
     case douayRheims
@@ -636,12 +637,17 @@ enum BibleTranslation: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
-    /// Value saved by builds up to 1.589 (5) for the app's original modern translation,
-    /// which the World English Bible (Catholic) replaced. Still read from device storage
-    /// and Firestore, and still written to Firestore (see `firestoreValue`).
+    /// Translations offered in Settings. `.webCatholic` remains a hidden legacy
+    /// case so stored `webc` / Firestore `rsv2ce` values still decode, without
+    /// changing the deployed rules. Displayed English scripture is Douay-Rheims.
+    static var selectableCases: [BibleTranslation] { [.douayRheims, .vulgate] }
+
+    /// Value saved by builds up to 1.589 (5) for the app's original modern translation.
+    /// Still read from device storage and Firestore, and still written to Firestore
+    /// when the hidden `.webCatholic` case is set (see `firestoreValue`).
     static let legacyModernRawValue = "rsv2ce"
 
-    /// Reads current and legacy raw values; the old modern translation becomes WEB Catholic.
+    /// Reads current and legacy raw values; `rsv2ce` becomes the hidden `.webCatholic` case.
     init?(storedValue raw: String) {
         if raw == Self.legacyModernRawValue {
             self = .webCatholic
@@ -651,8 +657,9 @@ enum BibleTranslation: String, CaseIterable, Codable, Identifiable, Sendable {
     }
 
     /// Token for `rosaryConfig.translation` in Firestore. The deployed rules only allow
-    /// 'rsv2ce', 'douayRheims' and 'vulgate', so the default modern translation keeps the
-    /// legacy token there; every build reads it back as the app's modern translation.
+    /// 'rsv2ce', 'douayRheims' and 'vulgate'. The hidden `.webCatholic` case still
+    /// writes the legacy `rsv2ce` token so a rules change is not required. New
+    /// defaults write `douayRheims`.
     var firestoreValue: String {
         self == .webCatholic ? Self.legacyModernRawValue : rawValue
     }
@@ -673,7 +680,7 @@ enum BibleTranslation: String, CaseIterable, Codable, Identifiable, Sendable {
 /// Rosary rebuilds the same steps (and `stepIndex` keeps its meaning) even if
 /// Settings changed meanwhile. Syncs with the in-progress Rosary (`session.rosaryConfig`).
 struct RosaryConfig: Codable, Equatable, Hashable, Sendable {
-    var translation: BibleTranslation = .webCatholic
+    var translation: BibleTranslation = .douayRheims
     var fatimaPrayer = true
     /// O Sacrament Most Holy, after the Fatima prayer in each decade.
     var oSacrament = false

@@ -2,8 +2,10 @@ import Foundation
 
 /// A short Scripture passage associated with a feast (Mass proper when general, or a classic
 /// traditional association). Titles avoid claiming a year A/B/C proper or “today’s Mass” uniquely.
-/// Excerpts are the World English Bible, Catholic Edition (eBible.org, public domain), in the
-/// brief liturgical windows used in MysteryCatalog.
+/// Excerpts are the Douay-Rheims Bible, Challoner revision, 1899 American edition
+/// (eBible.org, public domain), in the brief liturgical windows used in MysteryCatalog.
+/// On-screen references keep modern Catholic book names and numbering (for example
+/// Psalm 23, 2 Samuel, Revelation); the wording is the corresponding Challoner text.
 struct FeastScripturePassage: Identifiable, Hashable, Sendable {
     var id: String
     var reference: String
@@ -28,262 +30,262 @@ enum FeastScriptures {
     private static let table: [String: [FeastScripturePassage]] = [
         "mary-mother-of-god": [
             p("mmog-1", "Galatians 4:4-5", "From the Second Reading",
-              "But when the fullness of the time came, God sent out his Son, born to a woman, born under the law, that he might redeem those who were under the law, that we might receive the adoption as children."),
+              "But when the fulness of the time was come, God sent his Son, made of a woman, made under the law: That he might redeem them who were under the law: that we might receive the adoption of sons."),
             p("mmog-2", "Luke 2:16-19", "From the Gospel",
-              "They came with haste and found both Mary and Joseph, and the baby was lying in the feeding trough. When they saw it, they publicized widely the saying which was spoken to them about this child. All who heard it wondered at the things which were spoken to them by the shepherds. But Mary kept all these sayings, pondering them in her heart.")
+              "And they came with haste; and they found Mary and Joseph, and the infant lying in the manger. And seeing, they understood of the word that had been spoken to them concerning this child. And all that heard, wondered; and at those things that were told them by the shepherds. But Mary kept all these words, pondering them in her heart.")
         ],
         "epiphany": [
             p("eph-1", "Isaiah 60:1-3", "From the First Reading",
-              "“Arise, shine; for your light has come, and the LORD’s glory has risen on you! For behold, darkness will cover the earth, and thick darkness the peoples; but the LORD will arise on you, and his glory shall be seen on you. Nations will come to your light, and kings to the brightness of your rising.”"),
+              "Arise, be enlightened, O Jerusalem: for thy light is come, and the glory of the Lord is risen upon thee. For behold darkness shall cover the earth, and a mist the people: but the Lord shall arise upon thee, and his glory shall be seen upon thee. And the Gentiles shall walk in thy light, and kings in the brightness of thy rising."),
             p("eph-2", "Matthew 2:1-2, 11", "From the Gospel",
-              "Now when Jesus was born in Bethlehem of Judea in the days of King Herod, behold, wise men from the east came to Jerusalem, saying, “Where is he who is born King of the Jews? For we saw his star in the east, and have come to worship him.” … They came into the house and saw the young child with Mary, his mother, and they fell down and worshiped him.")
+              "When Jesus therefore was born in Bethlehem of Juda, in the days of king Herod, behold, there came wise men from the east to Jerusalem. Saying, Where is he that is born king of the Jews? For we have seen his star in the east, and are come to adore him. … And entering into the house, they found the child with Mary his mother, and falling down they adored him; and opening their treasures, they offered him gifts; gold, frankincense, and myrrh.")
         ],
         "mother-of-the-church": [
             p("motc-1", "John 19:25-27", "From the Gospel",
-              "But standing by Jesus’ cross were his mother, his mother’s sister, Mary the wife of Clopas, and Mary Magdalene. Therefore when Jesus saw his mother, and the disciple whom he loved standing there, he said to his mother, “Woman, behold, your son!” Then he said to the disciple, “Behold, your mother!” From that hour, the disciple took her to his own home."),
+              "Now there stood by the cross of Jesus, his mother, and his mother’s sister, Mary of Cleophas, and Mary Magdalen. When Jesus therefore had seen his mother and the disciple standing whom he loved, he saith to his mother: Woman, behold thy son. After that, he saith to the disciple: Behold thy mother. And from that hour, the disciple took her to his own."),
             p("motc-2", "Acts 1:14", "Associated reading",
-              "All these with one accord continued steadfastly in prayer and supplication, along with the women and Mary the mother of Jesus, and with his brothers.")
+              "All these were persevering with one mind in prayer with the women, and Mary the mother of Jesus, and with his brethren.")
         ],
         "baptism-movable": [
             p("bap-1", "Isaiah 42:1", "From the First Reading",
-              "“Behold, my servant, whom I uphold, my chosen, in whom my soul delights: I have put my Spirit on him. He will bring justice to the nations.”"),
+              "Behold my servant, I will uphold him: my elect, my soul delighteth in him: I have given my spirit upon him, he shall bring forth judgment to the Gentiles."),
             p("bap-2", "Matthew 3:16-17", "From the Gospel",
-              "Jesus, when he was baptized, went up directly from the water: and behold, the heavens were opened to him. He saw the Spirit of God descending as a dove, and coming on him. Behold, a voice out of the heavens said, “This is my beloved Son, with whom I am well pleased.”")
+              "And Jesus being baptized, forthwith came out of the water: and lo, the heavens were opened to him: and he saw the Spirit of God descending as a dove, and coming upon him. And behold a voice from heaven, saying: This is my beloved Son, in whom I am well pleased.")
         ],
         "presentation": [
             p("pres-1", "Malachi 3:1", "From the First Reading",
-              "“Behold, I send my messenger, and he will prepare the way before me! The Lord, whom you seek, will suddenly come to his temple. Behold, the messenger of the covenant, whom you desire, is coming!” says the LORD of Armies."),
+              "Behold I send my angel, and he shall prepare the way before my face. And presently the Lord, whom you seek, and the angel of the testament, whom you desire, shall come to his temple. Behold he cometh, saith the Lord of hosts."),
             p("pres-2", "Luke 2:22, 29-32", "From the Gospel",
-              "When the days of their purification according to the law of Moses were fulfilled, they brought him up to Jerusalem to present him to the Lord… “Now you are releasing your servant, Master, according to your word, in peace; for my eyes have seen your salvation, which you have prepared before the face of all peoples; a light for revelation to the nations, and the glory of your people Israel.”")
+              "And after the days of her purification, according to the law of Moses, were accomplished, they carried him to Jerusalem, to present him to the Lord: … Now thou dost dismiss thy servant, O Lord, according to thy word in peace; Because my eyes have seen thy salvation, Which thou hast prepared before the face of all peoples: A light to the revelation of the Gentiles, and the glory of thy people Israel.")
         ],
         "lourdes": [
             p("lou-1", "Genesis 3:15", "First Reading (associated)",
-              "I will put hostility between you and the woman, and between your offspring and her offspring. He will bruise your head, and you will bruise his heel."),
+              "I will put enmities between thee and the woman, and thy seed and her seed: she shall crush thy head, and thou shalt lie in wait for her heel."),
             p("lou-2", "Luke 1:28, 30-31", "Gospel (Common of the BVM)",
-              "Having come in, the angel said to her, “Rejoice, you highly favored one! The Lord is with you. Blessed are you among women!” … The angel said to her, “Don’t be afraid, Mary, for you have found favor with God. Behold, you will conceive in your womb and give birth to a son, and shall name him ‘Jesus.’”")
+              "And the angel being come in, said unto her: Hail, full of grace, the Lord is with thee: blessed art thou among women. … And the angel said to her: Fear not, Mary, for thou hast found grace with God. Behold thou shalt conceive in thy womb, and shalt bring forth a son; and thou shalt call his name Jesus.")
         ],
         "ash-wednesday": [
             p("ash-1", "Joel 2:12-13", "From the First Reading",
-              "“Yet even now,” says the LORD, “turn to me with all your heart, and with fasting, and with weeping, and with mourning.” Tear your heart and not your garments, and turn to the LORD, your God; for he is gracious and merciful, slow to anger, and abundant in loving kindness, and relents from sending calamity."),
+              "Now therefore saith the Lord: Be converted to me with all your heart, in fasting, and in weeping, and in mourning. And rend your hearts, and not your garments, and turn to the Lord your God: for he is gracious and merciful, patient and rich in mercy, and ready to repent of the evil."),
             p("ash-2", "Matthew 6:16-18", "From the Gospel",
-              "“Moreover when you fast, don’t be like the hypocrites, with sad faces. For they disfigure their faces that they may be seen by men to be fasting. Most certainly I tell you, they have received their reward. But you, when you fast, anoint your head and wash your face, so that you are not seen by men to be fasting, but by your Father who is in secret; and your Father, who sees in secret, will reward you.”")
+              "And when you fast, be not as the hypocrites, sad. For they disfigure their faces, that they may appear unto men to fast. Amen I say to you, they have received their reward. But thou, when thou fastest anoint thy head, and wash thy face; That thou appear not to men to fast, but to thy Father who is in secret: and thy Father who seeth in secret, will repay thee.")
         ],
         "joseph": [
             p("jos-1", "2 Samuel 7:12, 16", "From the First Reading",
-              "When your days are fulfilled and you sleep with your fathers, I will set up your offspring after you, who will proceed out of your body, and I will establish his kingdom. … Your house and your kingdom will be made sure forever before you. Your throne will be established forever."),
+              "And when thy days shall be fulfilled, and thou shalt sleep with thy fathers, I will raise up thy seed after thee, which shall proceed out of thy bowels, and I will establish his kingdom. … And thy house shall be faithful, and thy kingdom for ever before thy face, and thy throne shall be firm for ever."),
             p("jos-2", "Matthew 1:20-21, 24", "From the Gospel",
-              "But when he thought about these things, behold, an angel of the Lord appeared to him in a dream, saying, “Joseph, son of David, don’t be afraid to take to yourself Mary as your wife, for that which is conceived in her is of the Holy Spirit. She shall give birth to a son. You shall name him Jesus, for it is he who shall save his people from their sins.” … Joseph arose from his sleep, and did as the angel of the Lord commanded him…")
+              "But while he thought on these things, behold the angel of the Lord appeared to him in his sleep, saying: Joseph, son of David, fear not to take unto thee Mary thy wife, for that which is conceived in her, is of the Holy Ghost. And she shall bring forth a son: and thou shalt call his name JESUS. For he shall save his people from their sins. … And Joseph rising up from sleep, did as the angel of the Lord had commanded him, and took unto him his wife.")
         ],
         "annunciation": [
             p("ann-1", "Isaiah 7:14", "From the First Reading",
-              "Therefore the Lord himself will give you a sign. Behold, the virgin will conceive, and bear a son, and shall call his name Immanuel."),
+              "Therefore the Lord himself shall give you a sign. Behold a virgin shall conceive, and bear a son, and his name shall be called Emmanuel."),
             p("ann-2", "Luke 1:26-28, 38", "From the Gospel",
-              "Now in the sixth month, the angel Gabriel was sent from God to a city of Galilee named Nazareth, to a virgin pledged to be married to a man whose name was Joseph, of David’s house. The virgin’s name was Mary. Having come in, the angel said to her, “Rejoice, you highly favored one! The Lord is with you. Blessed are you among women!” … Mary said, “Behold, the servant of the Lord; let it be done to me according to your word.”")
+              "And in the sixth month, the angel Gabriel was sent from God into a city of Galilee, called Nazareth, To a virgin espoused to a man whose name was Joseph, of the house of David; and the virgin’s name was Mary. And the angel being come in, said unto her: Hail, full of grace, the Lord is with thee: blessed art thou among women. … And Mary said: Behold the handmaid of the Lord; be it done to me according to thy word. And the angel departed from her.")
         ],
         "palm-sunday": [
             p("palm-1", "Philippians 2:6-8", "From the Second Reading",
-              "who, existing in the form of God, didn’t consider equality with God a thing to be grasped, but emptied himself, taking the form of a servant, being made in the likeness of men. And being found in human form, he humbled himself, becoming obedient to the point of death, yes, the death of the cross."),
+              "Who being in the form of God, thought it not robbery to be equal with God: But emptied himself, taking the form of a servant, being made in the likeness of men, and in habit found as a man. He humbled himself, becoming obedient unto death, even to the death of the cross."),
             p("palm-2", "Matthew 21:9", "From the Gospel at the Procession",
-              "The multitudes who went in front of him, and those who followed, kept shouting, “Hosanna to the son of David! Blessed is he who comes in the name of the Lord! Hosanna in the highest!”")
+              "And the multitudes that went before and that followed, cried, saying: Hosanna to the son of David: Blessed is he that cometh in the name of the Lord: Hosanna in the highest.")
         ],
         "holy-thursday": [
             p("ht-1", "1 Corinthians 11:23-25", "From the Second Reading",
-              "For I received from the Lord that which also I delivered to you, that the Lord Jesus on the night in which he was betrayed took bread. When he had given thanks, he broke it and said, “Take, eat. This is my body, which is broken for you. Do this in memory of me.” In the same way he also took the cup after supper, saying, “This cup is the new covenant in my blood. Do this, as often as you drink, in memory of me.”"),
+              "For I have received of the Lord that which also I delivered unto you, that the Lord Jesus, the same night in which he was betrayed, took bread. And giving thanks, broke, and said: Take ye, and eat: this is my body, which shall be delivered for you: this do for the commemoration of me. In like manner also the chalice, after he had supped, saying: This chalice is the new testament in my blood: this do ye, as often as you shall drink, for the commemoration of me."),
             p("ht-2", "John 13:14-15", "From the Gospel",
-              "If I then, the Lord and the Teacher, have washed your feet, you also ought to wash one another’s feet. For I have given you an example, that you should also do as I have done to you.")
+              "If then I being your Lord and Master, have washed your feet; you also ought to wash one another’s feet. For I have given you an example, that as I have done to you, so you do also.")
         ],
         "good-friday": [
             p("gf-1", "Isaiah 53:4-5", "From the First Reading",
-              "Surely he has borne our sickness and carried our suffering; yet we considered him plagued, struck by God, and afflicted. But he was pierced for our transgressions. He was crushed for our iniquities. The punishment that brought our peace was on him; and by his wounds we are healed."),
+              "Surely he hath borne our infirmities and carried our sorrows: and we have thought him as it were a leper, and as one struck by God and afflicted. But he was wounded for our iniquities, he was bruised for our sins: the chastisement of our peace was upon him, and by his bruises we are healed."),
             p("gf-2", "John 19:26-27, 30", "From the Gospel",
-              "Therefore when Jesus saw his mother, and the disciple whom he loved standing there, he said to his mother, “Woman, behold, your son!” Then he said to the disciple, “Behold, your mother!” From that hour, the disciple took her to his own home. … When Jesus therefore had received the vinegar, he said, “It is finished!” Then he bowed his head and gave up his spirit.")
+              "When Jesus therefore had seen his mother and the disciple standing whom he loved, he saith to his mother: Woman, behold thy son. After that, he saith to the disciple: Behold thy mother. And from that hour, the disciple took her to his own. … Jesus therefore, when he had taken the vinegar, said: It is consummated. And bowing his head, he gave up the ghost.")
         ],
         "holy-saturday": [
             p("hs-1", "Romans 6:3-4", "From the Easter Vigil (Epistle)",
-              "Or don’t you know that all of us who were baptized into Christ Jesus were baptized into his death? We were buried therefore with him through baptism into death, that just as Christ was raised from the dead through the glory of the Father, so we also might walk in newness of life."),
+              "Know you not that all we, who are baptized in Christ Jesus, are baptized in his death? For we are buried together with him by baptism into death; that as Christ is risen from the dead by the glory of the Father, so we also may walk in newness of life."),
             p("hs-2", "Matthew 28:5-6", "From the Easter Vigil (Gospel)",
-              "The angel answered the women, “Don’t be afraid, for I know that you seek Jesus, who has been crucified. He is not here, for he has risen, just like he said. Come, see the place where the Lord was lying.”")
+              "And the angel answering, said to the women: Fear not you; for I know that you seek Jesus who was crucified. He is not here, for he is risen, as he said. Come, and see the place where the Lord was laid.")
         ],
         "easter": [
             p("eas-1", "Colossians 3:1-4", "From the Second Reading",
-              "If then you were raised together with Christ, seek the things that are above, where Christ is, seated on the right hand of God. Set your mind on the things that are above, not on the things that are on the earth. For you died, and your life is hidden with Christ in God. When Christ, our life, is revealed, then you will also be revealed with him in glory."),
+              "Therefore, if you be risen with Christ, seek the things that are above; where Christ is sitting at the right hand of God: Mind the things that are above, not the things that are upon the earth. For you are dead; and your life is hid with Christ in God. When Christ shall appear, who is your life, then you also shall appear with him in glory."),
             p("eas-2", "John 20:1, 6-8", "From the Gospel",
-              "Now on the first day of the week, Mary Magdalene went early, while it was still dark, to the tomb, and saw that the stone had been taken away from the tomb. … Then Simon Peter came, following him, and entered into the tomb. He saw the linen cloths lying, and the cloth that had been on his head, not lying with the linen cloths, but rolled up in a place by itself. So then the other disciple who came first to the tomb also entered in, and he saw and believed.")
+              "And on the first day of the week, Mary Magdalen cometh early, when it was yet dark, unto the sepulchre; and she saw the stone taken away from the sepulchre. … Then cometh Simon Peter, following him, and went into the sepulchre, and saw the linen cloths lying, And the napkin that had been about his head, not lying with the linen cloths, but apart, wrapped up into one place. Then that other disciple also went in, who came first to the sepulchre: and he saw, and believed.")
         ],
         "divine-mercy": [
             p("dm-1", "1 John 5:4-6", "Second Reading (associated)",
-              "For whatever is born of God overcomes the world. This is the victory that has overcome the world: your faith. Who is he who overcomes the world, but he who believes that Jesus is the Son of God? This is he who came by water and blood, Jesus Christ; not with the water only, but with the water and the blood."),
+              "For whatsoever is born of God, overcometh the world: and this is the victory which overcometh the world, our faith. Who is he that overcometh the world, but he that believeth that Jesus is the Son of God? This is he that came by water and blood, Jesus Christ: not by water only, but by water and blood. And it is the Spirit which testifieth, that Christ is the truth."),
             p("dm-2", "John 20:19-22, 27-28", "From the Gospel",
-              "When therefore it was evening on that day, the first day of the week, and when the doors were locked where the disciples were assembled, for fear of the Jews, Jesus came and stood in the middle and said to them, “Peace be to you.” … When he had said this, he breathed on them, and said to them, “Receive the Holy Spirit!” … Then he said to Thomas, “Reach here your finger, and see my hands. Reach here your hand, and put it into my side. Don’t be unbelieving, but believing.” Thomas answered him, “My Lord and my God!”")
+              "Now when it was late that same day, the first of the week, and the doors were shut, where the disciples were gathered together, for fear of the Jews, Jesus came and stood in the midst, and said to them: Peace be to you. And when he had said this, he shewed them his hands and his side. The disciples therefore were glad, when they saw the Lord. He said therefore to them again: Peace be to you. As the Father hath sent me, I also send you. When he had said this, he breathed on them; and he said to them: Receive ye the Holy Ghost. … Then he saith to Thomas: Put in thy finger hither, and see my hands; and bring hither thy hand, and put it into my side; and be not faithless, but believing. Thomas answered, and said to him: My Lord, and my God.")
         ],
         "fatima": [
             p("fat-1", "Revelation 12:1", "First Reading (associated)",
-              "A great sign was seen in heaven: a woman clothed with the sun, and the moon under her feet, and on her head a crown of twelve stars."),
+              "And a great sign appeared in heaven: A woman clothed with the sun, and the moon under her feet, and on her head a crown of twelve stars:"),
             p("fat-2", "Luke 1:38", "Gospel (Common of the BVM)",
-              "Mary said, “Behold, the servant of the Lord; let it be done to me according to your word.” Then the angel departed from her.")
+              "And Mary said: Behold the handmaid of the Lord; be it done to me according to thy word. And the angel departed from her.")
         ],
         "ascension": [
             p("asc-1", "Acts 1:8-11", "From the First Reading",
-              "But you will receive power when the Holy Spirit has come upon you. You will be witnesses to me in Jerusalem, in all Judea and Samaria, and to the uttermost parts of the earth.” When he had said these things, as they were looking, he was taken up, and a cloud received him out of their sight. While they were looking steadfastly into the sky as he went, behold, two men stood by them in white clothing, who also said, “You men of Galilee, why do you stand looking into the sky? This Jesus, who was received up from you into the sky, will come back in the same way as you saw him going into the sky."),
+              "But you shall receive the power of the Holy Ghost coming upon you, and you shall be witnesses unto me in Jerusalem, and in all Judea, and Samaria, and even to the uttermost part of the earth. And when he had said these things, while they looked on, he was raised up: and a cloud received him out of their sight. And while they were beholding him going up to heaven, behold two men stood by them in white garments. Who also said: Ye men of Galilee, why stand you looking up to heaven? This Jesus who is taken up from you into heaven, shall so come, as you have seen him going into heaven."),
             p("asc-2", "Mark 16:15, 19", "From the Gospel",
-              "He said to them, “Go into all the world and preach the Good News to the whole creation.” … So then the Lord, after he had spoken to them, was received up into heaven and sat down at the right hand of God.")
+              "And he said to them: Go ye into the whole world, and preach the gospel to every creature. … And the Lord Jesus, after he had spoken to them, was taken up into heaven, and sitteth on the right hand of God.")
         ],
         "pentecost": [
             p("pen-1", "Acts 2:1-4", "From the First Reading",
-              "Now when the day of Pentecost had come, they were all with one accord in one place. Suddenly there came from the sky a sound like the rushing of a mighty wind, and it filled all the house where they were sitting. Tongues like fire appeared and were distributed to them, and one sat on each of them. They were all filled with the Holy Spirit and began to speak with other languages, as the Spirit gave them the ability to speak."),
+              "And when the days of the Pentecost were accomplished, they were all together in one place: And suddenly there came a sound from heaven, as of a mighty wind coming, and it filled the whole house where they were sitting. And there appeared to them parted tongues as it were of fire, and it sat upon every one of them: And they were all filled with the Holy Ghost, and they began to speak with divers tongues, according as the Holy Ghost gave them to speak."),
             p("pen-2", "John 20:21-22", "From the Gospel",
-              "Jesus therefore said to them again, “Peace be to you. As the Father has sent me, even so I send you.” When he had said this, he breathed on them, and said to them, “Receive the Holy Spirit!”")
+              "He said therefore to them again: Peace be to you. As the Father hath sent me, I also send you. When he had said this, he breathed on them; and he said to them: Receive ye the Holy Ghost.")
         ],
         "visitation": [
             p("vis-1", "Zephaniah 3:14, 17", "From the First Reading",
-              "Sing, daughter of Zion! Shout, Israel! Be glad and rejoice with all your heart, daughter of Jerusalem. … The LORD, your God, is among you, a mighty one who will save. He will rejoice over you with joy. He will calm you in his love."),
+              "Give praise, O daughter of Sion: shout, O Israel: be glad, and rejoice with all thy heart, O daughter of Jerusalem. … The Lord thy God in the midst of thee is mighty, he will save: he will rejoice over thee with gladness, he will be silent in his love, he will be joyful over thee in praise."),
             p("vis-2", "Luke 1:39-42, 46-47", "From the Gospel",
-              "Mary arose in those days and went into the hill country with haste, into a city of Judah, and entered into the house of Zacharias and greeted Elizabeth. When Elizabeth heard Mary’s greeting, the baby leaped in her womb; and Elizabeth was filled with the Holy Spirit. She called out with a loud voice and said, “Blessed are you among women, and blessed is the fruit of your womb!” … Mary said, “My soul magnifies the Lord. My spirit has rejoiced in God my Savior…”")
+              "And Mary rising up in those days, went into the hill country with haste into a city of Juda. And she entered into the house of Zachary, and saluted Elizabeth. And it came to pass, that when Elizabeth heard the salutation of Mary, the infant leaped in her womb. And Elizabeth was filled with the Holy Ghost: And she cried out with a loud voice, and said: Blessed art thou among women, and blessed is the fruit of thy womb. … And Mary said: My soul doth magnify the Lord. And my spirit hath rejoiced in God my Saviour.")
         ],
         "trinity": [
             p("tri-1", "Romans 5:1-2, 5", "From the Second Reading",
-              "Being therefore justified by faith, we have peace with God through our Lord Jesus Christ; through whom we also have our access by faith into this grace in which we stand. We rejoice in hope of the glory of God. … and hope doesn’t disappoint us, because God’s love has been poured into our hearts through the Holy Spirit who was given to us."),
+              "Being justified therefore by faith, let us have peace with God, through our Lord Jesus Christ: By whom also we have access through faith into this grace, wherein we stand, and glory in the hope of the glory of the sons of God. … And hope confoundeth not: because the charity of God is poured forth in our hearts, by the Holy Ghost, who is given to us."),
             p("tri-2", "Matthew 28:18-20", "From the Gospel",
-              "Jesus came to them and spoke to them, saying, “All authority has been given to me in heaven and on earth. Go and make disciples of all nations, baptizing them in the name of the Father and of the Son and of the Holy Spirit, teaching them to observe all things that I commanded you. Behold, I am with you always, even to the end of the age.” Amen.")
+              "And Jesus coming, spoke to them, saying: All power is given to me in heaven and in earth. Going therefore, teach ye all nations; baptizing them in the name of the Father, and of the Son, and of the Holy Ghost. Teaching them to observe all things whatsoever I have commanded you: and behold I am with you all days, even to the consummation of the world.")
         ],
         "corpus-christi": [
             p("cc-1", "1 Corinthians 10:16-17", "From the Second Reading",
-              "The cup of blessing which we bless, isn’t it a sharing of the blood of Christ? The bread which we break, isn’t it a sharing of the body of Christ? Because there is one loaf of bread, we, who are many, are one body; for we all partake of the one loaf of bread."),
+              "The chalice of benediction, which we bless, is it not the communion of the blood of Christ? And the bread, which we break, is it not the partaking of the body of the Lord? For we, being many, are one bread, one body, all that partake of one bread."),
             p("cc-2", "John 6:51", "From the Gospel",
-              "I am the living bread which came down out of heaven. If anyone eats of this bread, he will live forever. Yes, the bread which I will give for the life of the world is my flesh.")
+              "I am the living bread which came down from heaven.")
         ],
         "sacred-heart": [
             p("sh-1", "Hosea 11:3-4", "From the First Reading",
-              "Yet I taught Ephraim to walk. I took them by their arms, but they didn’t know that I healed them. I drew them with cords of a man, with ties of love; and I was to them like those who lift up the yoke on their necks; and I bent down to him and I fed him."),
+              "And I was like a foster father to Ephraim, I carried them in my arms: and they knew not that I healed them. I will draw them with the cords of Adam, with the bands of love: and I will be to them as one that taketh off the yoke on their jaws: and I put his meat to him that he might eat."),
             p("sh-2", "John 19:34-37", "From the Gospel",
-              "However, one of the soldiers pierced his side with a spear, and immediately blood and water came out. He who has seen has testified, and his testimony is true. He knows that he tells the truth, that you may believe. For these things happened that the Scripture might be fulfilled, “A bone of him will not be broken.” Again another Scripture says, “They will look on him whom they pierced.”")
+              "But one of the soldiers with a spear opened his side, and immediately there came out blood and water. And he that saw it, hath given testimony, and his testimony is true. And he knoweth that he saith true; that you also may believe. For these things were done, that the scripture might be fulfilled: You shall not break a bone of him. And again another scripture saith: They shall look on him whom they pierced.")
         ],
         "immaculate-heart": [
             p("ih-1", "Isaiah 61:9-10", "First Reading (associated)",
-              "Their offspring will be known among the nations, and their offspring among the peoples. All who see them will acknowledge them, that they are the offspring which the LORD has blessed. … I will greatly rejoice in the LORD! My soul will be joyful in my God…"),
+              "And they shall know their seed among the Gentiles, and their offspring in the midst of peoples: all that shall see them, shall know them, that these are the seed which the Lord hath blessed. I will greatly rejoice in the Lord, and my soul shall be joyful in my God: for he hath clothed me with the garments of salvation: and with the robe of justice he hath covered me, as a bridegroom decked with a crown, and as a bride adorned with her jewels."),
             p("ih-2", "Luke 2:51", "From the Gospel",
-              "And he went down with them and came to Nazareth. He was subject to them, and his mother kept all these sayings in her heart.")
+              "And he went down with them, and came to Nazareth, and was subject to them. And his mother kept all these words in her heart.")
         ],
         "john-baptist": [
             p("jb-1", "Isaiah 49:1, 5-6", "From the First Reading",
-              "Listen, islands, to me. Listen, you peoples, from afar: the LORD has called me from the womb; from the inside of my mother, he has mentioned my name. … Now the LORD, he who formed me from the womb to be his servant, says … “I will also give you as a light to the nations, that you may be my salvation to the end of the earth.”"),
+              "Give ear, ye islands, and hearken, ye people from afar. The Lord hath called me from the womb, from the bowels of my mother he hath been mindful of my name. … And now saith the Lord, that formed me from the womb to be his servant, that I may bring back Jacob unto him, and Israel will not be gathered together: and I am glorified in the eyes of the Lord, and my God is made my strength. And he said: It is a small thing that thou shouldst be my servant to raise up the tribes of Jacob, and to convert the dregs of Israel. Behold, I have given thee to be the light of the Gentiles, that thou mayst be my salvation even to the farthest part of the earth."),
             p("jb-2", "Luke 1:57-66, 80", "From the Gospel",
-              "Now the time that Elizabeth should give birth was fulfilled, and she gave birth to a son. … His mother answered, “Not so; but he will be called John.” … He asked for a writing tablet, and wrote, “His name is John.” They all marveled. His mouth was opened immediately and his tongue freed, and he spoke, blessing God. … All who heard them laid them up in their heart, saying, “What then will this child be?” The hand of the Lord was with him. … The child was growing and becoming strong in spirit, and was in the desert until the day of his public appearance to Israel.")
+              "Now Elizabeth’s full time of being delivered was come, and she brought forth a son. And her neighbours and kinsfolks heard that the Lord had shewed his great mercy towards her, and they congratulated with her. And it came to pass, that on the eighth day they came to circumcise the child, and they called him by his father’s name Zachary. And his mother answering, said: Not so; but he shall be called John. And they said to her: There is none of thy kindred that is called by this name. And they made signs to his father, how he would have him called. And demanding a writing table, he wrote, saying: John is his name. And they all wondered. And immediately his mouth was opened, and his tongue loosed, and he spoke, blessing God. And fear came upon all their neighbours; and all these things were noised abroad over all the hill country of Judea. And all they that had heard them laid them up in their heart, saying: What an one, think ye, shall this child be? For the hand of the Lord was with him. … And the child grew, and was strengthened in spirit; and was in the deserts until the day of his manifestation to Israel.")
         ],
         "peter-paul": [
 
             p("pp-1", "Acts 12:5-7, 11", "From the First Reading",
-              "Peter therefore was kept in the prison, but constant prayer was made by the assembly to God for him. The same night when Herod was about to bring him out, Peter was sleeping between two soldiers, bound with two chains. Guards in front of the door kept the prison. And behold, an angel of the Lord stood by him, and a light shone in the cell. He struck Peter on the side and woke him up, saying, “Stand up quickly!” His chains fell off his hands. … When Peter had come to himself, he said, “Now I truly know that the Lord has sent out his angel and delivered me…”"),
+              "Peter therefore was kept in prison. But prayer was made without ceasing by the church unto God for him. And when Herod would have brought him forth, the same night Peter was sleeping between two soldiers, bound with two chains: and the keepers before the door kept the prison. And behold an angel of the Lord stood by him: and a light shined in the room: and he striking Peter on the side, raised him up, saying: Arise quickly. And the chains fell off from his hands. … And Peter coming to himself, said: Now I know in very deed, that the Lord hath sent his angel, and hath delivered me out of the hand of Herod, and from all the expectation of the people of the Jews."),
             p("pp-2", "Matthew 16:16-18", "From the Gospel",
-              "Simon Peter answered, “You are the Christ, the Son of the living God.” Jesus answered him, “Blessed are you, Simon Bar Jonah, for flesh and blood has not revealed this to you, but my Father who is in heaven. I also tell you that you are Peter, and on this rock I will build my assembly, and the gates of Hades will not prevail against it.”")
+              "Simon Peter answered and said: Thou art Christ, the Son of the living God. And Jesus answering, said to him: Blessed art thou, Simon Bar-Jona: because flesh and blood hath not revealed it to thee, but my Father who is in heaven. And I say to thee: That thou art Peter; and upon this rock I will build my church, and the gates of hell shall not prevail against it.")
         ],
         "carmel": [
             p("car-1", "1 Kings 18:36-39", "Classic associated (Elijah on Carmel)",
-              "At the time of the evening offering, Elijah the prophet came near and said, “LORD, the God of Abraham, of Isaac, and of Israel, let it be known today that you are God in Israel and that I am your servant, and that I have done all these things at your word.” … Then the LORD’s fire fell and consumed the burnt offering, the wood, the stones, and the dust; and it licked up the water that was in the trench. When all the people saw it, they fell on their faces. They said, “The LORD, he is God! The LORD, he is God!”"),
+              "And when it was now time to offer the holocaust, Elias the prophet came near and said: O Lord God of Abraham, and Isaac, and Israel, shew this day that thou art the God of Israel, and I thy servant, and that according to thy commandment I have done all these things. Hear me, O Lord, hear me: that this people may learn, that thou art the Lord God, and that thou hast turned their heart again. Then the fire of the Lord fell, and consumed the holocaust, and the wood, and the stones, and the dust, and licked up the water that was in the trench. And when all the people saw this, they fell on their faces, and they said: The Lord he is God, the Lord he is God."),
             p("car-2", "Luke 11:27-28", "Gospel (Common of the BVM)",
-              "It came to pass, as he said these things, a certain woman out of the multitude lifted up her voice and said to him, “Blessed is the womb that bore you, and the breasts which nursed you!” But he said, “On the contrary, blessed are those who hear the word of God, and keep it.”")
+              "And it came to pass, as he spoke these things, a certain woman from the crowd, lifting up her voice, said to him: Blessed is the womb that bore thee, and the paps that gave thee suck. But he said: Yea rather, blessed are they who hear the word of God, and keep it.")
         ],
         "assumption": [
             p("ass-1", "Revelation 11:19a; 12:1", "From the First Reading",
-              "God’s temple that is in heaven was opened, and the ark of the Lord’s covenant was seen in his temple. … A great sign was seen in heaven: a woman clothed with the sun, and the moon under her feet, and on her head a crown of twelve stars."),
+              "And the temple of God was opened in heaven … And a great sign appeared in heaven: A woman clothed with the sun, and the moon under her feet, and on her head a crown of twelve stars:"),
             p("ass-2", "Luke 1:46-49", "From the Gospel",
-              "Mary said, “My soul magnifies the Lord. My spirit has rejoiced in God my Savior, for he has looked at the humble state of his servant. For behold, from now on, all generations will call me blessed. For he who is mighty has done great things for me. Holy is his name.”")
+              "And Mary said: My soul doth magnify the Lord. And my spirit hath rejoiced in God my Saviour. Because he hath regarded the humility of his handmaid; for behold from henceforth all generations shall call me blessed. Because he that is mighty, hath done great things to me; and holy is his name.")
         ],
         "queenship": [
             p("que-1", "Revelation 12:1, 5", "First Reading (associated)",
-              "A great sign was seen in heaven: a woman clothed with the sun, and the moon under her feet, and on her head a crown of twelve stars. … She gave birth to a son, a male child, who is to rule all the nations with a rod of iron. Her child was caught up to God and to his throne."),
+              "And a great sign appeared in heaven: A woman clothed with the sun, and the moon under her feet, and on her head a crown of twelve stars: … And she brought forth a man child, who was to rule all nations with an iron rod: and her son was taken up to God, and to his throne."),
             p("que-2", "Luke 1:30-33", "From the Gospel",
-              "The angel said to her, “Don’t be afraid, Mary, for you have found favor with God. Behold, you will conceive in your womb and give birth to a son, and shall name him ‘Jesus.’ He will be great and will be called the Son of the Most High. The Lord God will give him the throne of his father David, and he will reign over the house of Jacob forever. There will be no end to his Kingdom.”")
+              "And the angel said to her: Fear not, Mary, for thou hast found grace with God. Behold thou shalt conceive in thy womb, and shalt bring forth a son; and thou shalt call his name Jesus. He shall be great, and shall be called the Son of the most High; and the Lord God shall give unto him the throne of David his father; and he shall reign in the house of Jacob for ever. And of his kingdom there shall be no end.")
         ],
         "nativity-mary": [
             p("nm-1", "Micah 5:2-4a", "From the First Reading",
-              "But you, Bethlehem Ephrathah, being small among the clans of Judah, out of you one will come out to me who is to be ruler in Israel; whose goings out are from of old, from ancient times. Therefore he will abandon them until the time that she who is in labor gives birth. Then the rest of his brothers will return to the children of Israel. He shall stand, and shall shepherd in the strength of the LORD…"),
+              "AND THOU, BETHLEHEM Ephrata, art a little one among the thousands of Juda: out of thee shall he come forth unto me that is to be the ruler in Israel: and his going forth is from the beginning, from the days of eternity. Therefore will he give them up even till the time wherein she that travaileth shall bring forth: and the remnant of his brethren shall be converted to the children of Israel. And he shall stand, and feed in the strength of the Lord, in the height of the name of the Lord his God"),
             p("nm-2", "Matthew 1:16, 18", "From the Gospel",
-              "Jacob became the father of Joseph, the husband of Mary, from whom was born Jesus, who is called Christ. … Now the birth of Jesus Christ was like this: After his mother, Mary, was engaged to Joseph, before they came together, she was found pregnant by the Holy Spirit.")
+              "And Jacob begot Joseph the husband of Mary, of whom was born Jesus, who is called Christ. … Now the generation of Christ was in this wise. When as his mother Mary was espoused to Joseph, before they came together, she was found with child, of the Holy Ghost.")
         ],
         "holy-name-mary": [
             p("hnm-1", "Sirach 24:19-20", "First Reading (associated)",
-              "“Come to me, all you who desire me, and be filled with my fruits. For my memory is sweeter than honey, and my inheritance than the honeycomb.”"),
+              "Come over to me, all ye that desire me, and be filled with my fruits. For my spirit is sweet above honey, and my inheritance above honey and the honeycomb."),
             p("hnm-2", "Luke 1:26-27, 30-31", "From the Gospel",
-              "Now in the sixth month, the angel Gabriel was sent from God to a city of Galilee named Nazareth, to a virgin pledged to be married to a man whose name was Joseph, of David’s house. The virgin’s name was Mary. … The angel said to her, “Don’t be afraid, Mary, for you have found favor with God. Behold, you will conceive in your womb and give birth to a son, and shall name him ‘Jesus.’”")
+              "And in the sixth month, the angel Gabriel was sent from God into a city of Galilee, called Nazareth, To a virgin espoused to a man whose name was Joseph, of the house of David; and the virgin’s name was Mary. … And the angel said to her: Fear not, Mary, for thou hast found grace with God. Behold thou shalt conceive in thy womb, and shalt bring forth a son; and thou shalt call his name Jesus.")
         ],
         "sorrows": [
             p("sor-1", "Hebrews 5:7-9", "From the First Reading",
-              "He, in the days of his flesh, having offered up prayers and petitions with strong crying and tears to him who was able to save him from death, and having been heard for his godly fear, though he was a Son, yet learned obedience by the things which he suffered. Having been made perfect, he became to all of those who obey him the author of eternal salvation…"),
+              "Who in the days of his flesh, with a strong cry and tears, offering up prayers and supplications to him that was able to save him from death, was heard for his reverence. And whereas indeed he was the Son of God, he learned obedience by the things which he suffered: And being consummated, he became, to all that obey him, the cause of eternal salvation."),
             p("sor-2", "John 19:25-27", "From the Gospel",
-              "But standing by Jesus’ cross were his mother, his mother’s sister, Mary the wife of Clopas, and Mary Magdalene. Therefore when Jesus saw his mother, and the disciple whom he loved standing there, he said to his mother, “Woman, behold, your son!” Then he said to the disciple, “Behold, your mother!” From that hour, the disciple took her to his own home."),
+              "Now there stood by the cross of Jesus, his mother, and his mother’s sister, Mary of Cleophas, and Mary Magdalen. When Jesus therefore had seen his mother and the disciple standing whom he loved, he saith to his mother: Woman, behold thy son. After that, he saith to the disciple: Behold thy mother. And from that hour, the disciple took her to his own."),
             p("sor-3", "Luke 2:34-35", "Classic associated",
-              "Simeon blessed them, and said to Mary, his mother, “Behold, this child is appointed for the falling and the rising of many in Israel, and for a sign which is spoken against. Yes, a sword will pierce through your own soul, that the thoughts of many hearts may be revealed.”")
+              "And Simeon blessed them, and said to Mary his mother: Behold this child is set for the fall, and for the resurrection of many in Israel, and for a sign which shall be contradicted; And thy own soul a sword shall pierce, that, out of many hearts, thoughts may be revealed.")
         ],
         "michael": [
             p("mic-1", "Revelation 12:7-9", "From the First Reading",
-              "There was war in the sky. Michael and his angels made war on the dragon. The dragon and his angels made war. They didn’t prevail. No place was found for them any more in heaven. The great dragon was thrown down, the old serpent, he who is called the devil and Satan, the deceiver of the whole world. He was thrown down to the earth, and his angels were thrown down with him."),
+              "And there was a great battle in heaven, Michael and his angels fought with the dragon, and the dragon fought and his angels: And they prevailed not, neither was their place found any more in heaven. And that great dragon was cast out, that old serpent, who is called the devil and Satan, who seduceth the whole world; and he was cast unto the earth, and his angels were thrown down with him."),
             p("mic-2", "John 1:51", "From the Gospel",
-              "He said to him, “Most certainly, I tell you all, hereafter you will see heaven opened, and the angels of God ascending and descending on the Son of Man.”"),
+              "And he saith to him: Amen, amen I say to you, you shall see the heaven opened, and the angels of God ascending and descending upon the Son of man."),
             p("mic-3", "Luke 1:26, 28", "Gabriel (classic associated)",
-              "Now in the sixth month, the angel Gabriel was sent from God to a city of Galilee named Nazareth… Having come in, the angel said to her, “Rejoice, you highly favored one! The Lord is with you. Blessed are you among women!”"),
+              "And in the sixth month, the angel Gabriel was sent from God into a city of Galilee, called Nazareth, … And the angel being come in, said unto her: Hail, full of grace, the Lord is with thee: blessed art thou among women."),
             p("mic-4", "Tobit 12:15", "Raphael (classic associated)",
-              "I am Raphael, one of the seven holy angels which present the prayers of the saints and go in before the glory of the Holy One.")
+              "For I am the angel Raphael, one of the seven, who stand before the Lord.")
         ],
         "guardian-angels": [
             p("ga-1", "Exodus 23:20-21", "From the First Reading",
-              "“Behold, I send an angel before you, to keep you by the way, and to bring you into the place which I have prepared. Pay attention to him, and listen to his voice. Don’t provoke him, for he will not pardon your disobedience, for my name is in him.”"),
+              "Behold I will send my angel, who shall go before thee, and keep thee in thy journey, and bring thee into the place that I have prepared. Take notice of him, and hear his voice, and do not think him one to be contemned: for he will not forgive when thou hast sinned, and my name is in him."),
             p("ga-2", "Matthew 18:1-5, 10", "From the Gospel",
-              "In that hour the disciples came to Jesus, saying, “Who then is greatest in the Kingdom of Heaven?” Jesus called a little child to himself, and set him in the middle of them and said, “Most certainly I tell you, unless you turn and become as little children, you will in no way enter into the Kingdom of Heaven. Whoever therefore humbles himself as this little child is the greatest in the Kingdom of Heaven. Whoever receives one such little child in my name receives me…” … See that you don’t despise one of these little ones, for I tell you that in heaven their angels always see the face of my Father who is in heaven.")
+              "At that hour the disciples came to Jesus, saying: Who thinkest thou is the greater in the kingdom of heaven? And Jesus calling unto him a little child, set him in the midst of them, And said: Amen I say to you, unless you be converted, and become as little children, you shall not enter into the kingdom of heaven. Whosoever therefore shall humble himself as this little child, he is the greater in the kingdom of heaven. And he that shall receive one such little child in my name, receiveth me. … See that you despise not one of these little ones: for I say to you, that their angels in heaven always see the face of my Father who is in heaven.")
         ],
         "rosary": [
             p("ros-1", "Acts 1:12, 14", "First Reading (associated)",
-              "Then they returned to Jerusalem from the mountain called Olivet, which is near Jerusalem, a Sabbath day’s journey away. … All these with one accord continued steadfastly in prayer and supplication, along with the women and Mary the mother of Jesus, and with his brothers."),
+              "Then they returned to Jerusalem from the mount that is called Olivet, which is nigh Jerusalem, within a sabbath day’s journey. … All these were persevering with one mind in prayer with the women, and Mary the mother of Jesus, and with his brethren."),
             p("ros-2", "Luke 1:28, 42", "Gospel roots of the Hail Mary",
-              "Having come in, the angel said to her, “Rejoice, you highly favored one! The Lord is with you. Blessed are you among women!” … She called out with a loud voice and said, “Blessed are you among women, and blessed is the fruit of your womb!”")
+              "And the angel being come in, said unto her: Hail, full of grace, the Lord is with thee: blessed art thou among women. … And she cried out with a loud voice, and said: Blessed art thou among women, and blessed is the fruit of thy womb.")
         ],
         "all-saints": [
             p("as-1", "Revelation 7:9-10", "From the First Reading",
-              "After these things I looked, and behold, a great multitude which no man could count, out of every nation and of all tribes, peoples, and languages, standing before the throne and before the Lamb, dressed in white robes, with palm branches in their hands. They cried with a loud voice, saying, “Salvation be to our God, who sits on the throne, and to the Lamb!”"),
+              "After this I saw a great multitude, which no man could number, of all nations, and tribes, and peoples, and tongues, standing before the throne, and in sight of the Lamb, clothed with white robes, and palms in their hands: And they cried with a loud voice, saying: Salvation to our God, who sitteth upon the throne, and to the Lamb."),
             p("as-2", "Matthew 5:3-10", "From the Gospel",
-              "“Blessed are the poor in spirit, for theirs is the Kingdom of Heaven. Blessed are those who mourn, for they shall be comforted. Blessed are the gentle, for they shall inherit the earth. Blessed are those who hunger and thirst for righteousness, for they shall be filled. Blessed are the merciful, for they shall obtain mercy. Blessed are the pure in heart, for they shall see God. Blessed are the peacemakers, for they shall be called children of God. Blessed are those who have been persecuted for righteousness’ sake, for theirs is the Kingdom of Heaven.”")
+              "Blessed are the poor in spirit: for theirs is the kingdom of heaven. Blessed are the meek: for they shall possess the land. Blessed are they that mourn: for they shall be comforted. Blessed are they that hunger and thirst after justice: for they shall have their fill. Blessed are the merciful: for they shall obtain mercy. Blessed are the clean of heart: for they shall see God. Blessed are the peacemakers: for they shall be called children of God. Blessed are they that suffer persecution for justice’ sake: for theirs is the kingdom of heaven.")
         ],
         "all-souls": [
             p("aso-1", "Wisdom 3:1-3", "From the First Reading",
-              "But the souls of the righteous are in the hand of God, and no torment will touch them. In the eyes of the foolish they seemed to have died. Their departure was considered a disaster, and their travel away from us ruin, but they are in peace."),
+              "But the souls of the just are in the hand of God, and the torment of death shall not touch them. In the sight of the unwise they seemed to die: and their departure was taken for misery: And their going away from us, for utter destruction: but they are in peace."),
             p("aso-2", "John 6:37-40", "From the Gospel",
-              "All those whom the Father gives me will come to me. He who comes to me I will in no way throw out. For I have come down from heaven, not to do my own will, but the will of him who sent me. This is the will of my Father who sent me, that of all he has given to me I should lose nothing, but should raise him up at the last day. This is the will of the one who sent me, that everyone who sees the Son and believes in him should have eternal life; and I will raise him up at the last day.")
+              "All that the Father giveth to me shall come to me; and him that cometh to me, I will not cast out. Because I came down from heaven, not to do my own will, but the will of him that sent me. Now this is the will of the Father who sent me: that of all that he hath given me, I should lose nothing; but should raise it up again in the last day. And this is the will of my Father that sent me: that every one who seeth the Son, and believeth in him, may have life everlasting, and I will raise him up in the last day.")
         ],
         "presentation-mary": [
             p("pm-1", "Zechariah 2:10-11", "First Reading (associated)",
-              "Sing and rejoice, daughter of Zion! For behold, I come and I will dwell within you,’ says the LORD. Many nations shall join themselves to the LORD in that day, and shall be my people; and I will dwell among you, and you shall know that the LORD of Armies has sent me to you."),
+              "Sing praise, and rejoice, O daughter of Sion: for behold I come, and I will dwell in the midst of thee: saith the Lord. And many nations shall be joined to the Lord in that day, and they shall be my people, and I will dwell in the midst of thee: and thou shalt know that the Lord of hosts hath sent me to thee."),
             p("pm-2", "Matthew 12:50", "Gospel (associated)",
-              "For whoever does the will of my Father who is in heaven, he is my brother, and sister, and mother.")
+              "For whosoever shall do the will of my Father, that is in heaven, he is my brother, and sister, and mother.")
         ],
         "christ-the-king": [
             p("ctk-1", "Daniel 7:13-14", "From the First Reading",
-              "“I saw in the night visions, and behold, one like a son of man came with the clouds, and he came to the Ancient of Days, and they brought him near before him. Dominion was given him, with glory and a kingdom, that all the peoples, nations, and languages should serve him. His dominion is an everlasting dominion, which will not pass away, and his kingdom will not be destroyed.”"),
+              "I beheld therefore in the vision of the night, and lo, one like the son of man came with the clouds of heaven, and he came even to the Ancient of days: and they presented him before him. And he gave him power, and glory, and a kingdom: and all peoples, tribes and tongues shall serve him: his power is an everlasting power that shall not be taken away: and his kingdom that shall not be destroyed."),
             p("ctk-2", "John 18:36-37", "From the Gospel",
-              "Jesus answered, “My Kingdom is not of this world. If my Kingdom were of this world, then my servants would fight, that I wouldn’t be delivered to the Jews. But now my Kingdom is not from here.” Pilate therefore said to him, “Are you a king then?” Jesus answered, “You say that I am a king. For this reason I have been born, and for this reason I have come into the world, that I should testify to the truth. Everyone who is of the truth listens to my voice.”")
+              "Jesus answered: My kingdom is not of this world. If my kingdom were of this world, my servants would certainly strive that I should not be delivered to the Jews: but now my kingdom is not from hence. Pilate therefore said to him: Art thou a king then? Jesus answered: Thou sayest that I am a king. For this was I born, and for this came I into the world; that I should give testimony to the truth. Every one that is of the truth, heareth my voice.")
         ],
         "advent-1": [
             p("adv-1", "Isaiah 2:3-5", "From the First Reading",
-              "Many peoples shall go and say, “Come, let’s go up to the mountain of the LORD, to the house of the God of Jacob; and he will teach us of his ways, and we will walk in his paths.” For the law shall go out of Zion, and the LORD’s word from Jerusalem. He will judge between the nations, and will decide concerning many peoples. They shall beat their swords into plowshares, and their spears into pruning hooks. Nation shall not lift up sword against nation, neither shall they learn war any more. House of Jacob, come, and let’s walk in the light of the LORD."),
+              "And many people shall go, and say: Come and let us go up to the mountain of the Lord, and to the house of the God of Jacob, and he will teach us his ways, and we will walk in his paths: for the law shall come forth from Sion, and the word of the Lord from Jerusalem. And he shall judge the Gentiles, and rebuke many people: and they shall turn their swords into ploughshares, and their spears into sickles: nation shall not lift up sword against nation, neither shall they be exercised any more to war. O house of Jacob, come ye, and let us walk in the light of the Lord."),
             p("adv-2", "Matthew 24:42-44", "From the Gospel",
-              "Watch therefore, for you don’t know in what hour your Lord comes. But know this, that if the master of the house had known in what watch of the night the thief was coming, he would have watched, and would not have allowed his house to be broken into. Therefore also be ready, for in an hour that you don’t expect, the Son of Man will come.")
+              "Watch ye therefore, because ye know not what hour your Lord will come. But know this ye, that if the goodman of the house knew at what hour the thief would come, he would certainly watch, and would not suffer his house to be broken open. Wherefore be you also ready, because at what hour you know not the Son of man will come.")
         ],
         "immaculate-conception": [
             p("ic-1", "Genesis 3:9, 14-15", "From the First Reading",
-              "The LORD God called to the man, and said to him, “Where are you?” … The LORD God said to the serpent, “Because you have done this, you are cursed above all livestock, and above every animal of the field. You shall go on your belly and you shall eat dust all the days of your life. I will put hostility between you and the woman, and between your offspring and her offspring. He will bruise your head, and you will bruise his heel.”"),
+              "And the Lord God called Adam, and said to him: Where art thou? … And the Lord God said to the serpent: Because thou hast done this thing, thou art cursed among all cattle, and beasts of the earth: upon thy breast shalt thou go, and earth shalt thou eat all the days of thy life. I will put enmities between thee and the woman, and thy seed and her seed: she shall crush thy head, and thou shalt lie in wait for her heel."),
             p("ic-2", "Luke 1:26-28, 30-31", "From the Gospel",
-              "Now in the sixth month, the angel Gabriel was sent from God to a city of Galilee named Nazareth, to a virgin pledged to be married to a man whose name was Joseph, of David’s house. The virgin’s name was Mary. Having come in, the angel said to her, “Rejoice, you highly favored one! The Lord is with you. Blessed are you among women!” … The angel said to her, “Don’t be afraid, Mary, for you have found favor with God. Behold, you will conceive in your womb and give birth to a son, and shall name him ‘Jesus.’”")
+              "And in the sixth month, the angel Gabriel was sent from God into a city of Galilee, called Nazareth, To a virgin espoused to a man whose name was Joseph, of the house of David; and the virgin’s name was Mary. And the angel being come in, said unto her: Hail, full of grace, the Lord is with thee: blessed art thou among women. … And the angel said to her: Fear not, Mary, for thou hast found grace with God. Behold thou shalt conceive in thy womb, and shalt bring forth a son; and thou shalt call his name Jesus.")
         ],
         "guadalupe": [
             p("gua-1", "Revelation 12:1", "First Reading (associated)",
-              "A great sign was seen in heaven: a woman clothed with the sun, and the moon under her feet, and on her head a crown of twelve stars."),
+              "And a great sign appeared in heaven: A woman clothed with the sun, and the moon under her feet, and on her head a crown of twelve stars:"),
             p("gua-2", "Luke 1:39-45", "From the Gospel",
-              "Mary arose in those days and went into the hill country with haste, into a city of Judah, and entered into the house of Zacharias and greeted Elizabeth. When Elizabeth heard Mary’s greeting, the baby leaped in her womb; and Elizabeth was filled with the Holy Spirit. She called out with a loud voice and said, “Blessed are you among women, and blessed is the fruit of your womb! Why am I so favored, that the mother of my Lord should come to me? For behold, when the voice of your greeting came into my ears, the baby leaped in my womb for joy! Blessed is she who believed, for there will be a fulfillment of the things which have been spoken to her from the Lord!”")
+              "And Mary rising up in those days, went into the hill country with haste into a city of Juda. And she entered into the house of Zachary, and saluted Elizabeth. And it came to pass, that when Elizabeth heard the salutation of Mary, the infant leaped in her womb. And Elizabeth was filled with the Holy Ghost: And she cried out with a loud voice, and said: Blessed art thou among women, and blessed is the fruit of thy womb. And whence is this to me, that the mother of my Lord should come to me? For behold as soon as the voice of thy salutation sounded in my ears, the infant in my womb leaped for joy. And blessed art thou that hast believed, because those things shall be accomplished that were spoken to thee by the Lord.")
         ],
         "christmas": [
             p("xmas-1", "Isaiah 9:6", "From the First Reading",
-              "For a child is born to us. A son is given to us; and the government will be on his shoulders. His name will be called Wonderful Counselor, Mighty God, Everlasting Father, Prince of Peace."),
+              "For a CHILD IS BORN to us, and a son is given to us, and the government is upon his shoulder: and his name shall be called, Wonderful, Counsellor, God the Mighty, the Father of the world to come, the Prince of Peace."),
             p("xmas-2", "Luke 2:7-14", "From the Gospel",
-              "She gave birth to her firstborn son. She wrapped him in bands of cloth and laid him in a feeding trough, because there was no room for them in the inn. There were shepherds in the same country staying in the field, and keeping watch by night over their flock. Behold, an angel of the Lord stood by them, and the glory of the Lord shone around them, and they were terrified. The angel said to them, “Don’t be afraid, for behold, I bring you good news of great joy which will be to all the people. For there is born to you today, in David’s city, a Savior, who is Christ the Lord. This is the sign to you: you will find a baby wrapped in strips of cloth, lying in a feeding trough.” Suddenly, there was with the angel a multitude of the heavenly army praising God and saying, “Glory to God in the highest, on earth peace, good will toward men.”")
+              "And she brought forth her firstborn son, and wrapped him up in swaddling clothes, and laid him in a manger; because there was no room for them in the inn. And there were in the same country shepherds watching, and keeping the night watches over their flock. And behold an angel of the Lord stood by them, and the brightness of God shone round about them; and they feared with a great fear. And the angel said to them: Fear not; for, behold, I bring you good tidings of great joy, that shall be to all the people: For, this day, is born to you a Saviour, who is Christ the Lord, in the city of David. And this shall be a sign unto you. You shall find the infant wrapped in swaddling clothes, and laid in a manger. And suddenly there was with the angel a multitude of the heavenly army, praising God, and saying: Glory to God in the highest; and on earth peace to men of good will.")
         ]
     ]
 }

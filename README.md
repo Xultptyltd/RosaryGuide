@@ -43,7 +43,7 @@ A rosary already underway can be resumed only on the **same calendar day**.
 ## Texts and type
 
 - Traditional prayer texts in English and Latin (Sign of the Cross, Apostles’ Creed, Our Father, Hail Mary, Glory Be, Fatima prayer, Hail Holy Queen, concluding collect, Prayer to Saint Michael).
-- All **20 mysteries** use titles and fruits from `docs/WebsiteReference/mysteries.js`. Scripture is the **World English Bible, Catholic Edition** (eBible.org, public domain), with Douay-Rheims and the Clementine Vulgate as alternatives in Settings.
+- All **20 mysteries** use titles and fruits from `docs/WebsiteReference/mysteries.js`. Scripture is the **Douay-Rheims Bible, Challoner revision, 1899 American edition** (eBible.org, public domain), with the Clementine Vulgate as a Latin alternative in Settings.
 - Completion quotes from saints and Our Lady of Fatima.
 - **Instrument Sans** and **Newsreader** live in `RosaryGuide/Fonts/` (original `.woff2` plus iOS `.ttf`). They are registered at launch and listed in `UIAppFonts`. Home type size, tracking, and line-height follow `docs/WebsiteReference/app.css` (`h1.title` clamp, `--gut`, 1.02 display leading).
 

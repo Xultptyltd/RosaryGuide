@@ -1310,6 +1310,16 @@ private struct RosarySettingsRows: View {
 
     var body: some View {
         @Bindable var settings = settings
+        // A leftover `.webCatholic` value still decodes, but the picker offers
+        // only Douay-Rheims and the Vulgate. Show it as Douay-Rheims without
+        // rewriting storage until the user picks a translation.
+        let translationPicker = Binding<BibleTranslation>(
+            get: {
+                let current = settings.rosaryConfig.translation
+                return current == .webCatholic ? .douayRheims : current
+            },
+            set: { settings.rosaryConfig.translation = $0 }
+        )
         VStack(alignment: .leading, spacing: 0) {
             DividedRows {
                 SettingsToggleRow(title: "Choose intentions", isOn: $settings.rosaryConfig.intentionsStep)
@@ -1319,9 +1329,9 @@ private struct RosarySettingsRows: View {
             GuideSectionBoundary()
 
             SettingsSection(title: "Each decade", icon: "repeat") {
-                SettingsMenuRow(title: "Bible translation", value: settings.rosaryConfig.translation.title) {
-                    Picker("Bible translation", selection: $settings.rosaryConfig.translation) {
-                        ForEach(BibleTranslation.allCases) { translation in
+                SettingsMenuRow(title: "Bible translation", value: translationPicker.wrappedValue.title) {
+                    Picker("Bible translation", selection: translationPicker) {
+                        ForEach(BibleTranslation.selectableCases) { translation in
                             Text(translation.title).tag(translation)
                         }
                     }
@@ -1412,8 +1422,7 @@ private struct SettingsAcknowledgementsScreen: View {
             }
 
             SettingsSection(title: "Scripture") {
-                SettingsValueOnlyRow(title: "World English Bible, Catholic Edition", value: "Public domain")
-                SettingsValueOnlyRow(title: "Douay-Rheims (Challoner, 1899)", value: "Public domain")
+                SettingsValueOnlyRow(title: "Douay-Rheims (Challoner, 1899 American edition)", value: "Public domain")
                 SettingsValueOnlyRow(title: "Clementine Vulgate", value: "Public domain")
             }
 
