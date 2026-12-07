@@ -19,6 +19,7 @@ struct SettingsView: View {
     @Environment(AuthStore.self) private var auth
     @Environment(AccountSyncStore.self) private var sync
     @Environment(AppIconService.self) private var appIcon
+    @Environment(AppOpenStreakStore.self) private var appOpenStreaks
     @Environment(\.palette) private var palette
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
@@ -346,6 +347,7 @@ struct SettingsView: View {
         session.clearHistoryAndData()
         offer.clearAll()
         settings.resetLocalPreferences(keepingAppIcon: appIcon.current)
+        appOpenStreaks.clear()
         // Stored MetricKit reports go too.
         DiagnosticsStore.standard.removeAll()
         Task {
@@ -391,6 +393,7 @@ struct SettingsView: View {
                     if success {
                         offer.finishAccountDeletion(uid: deletingUID)
                         sync.finishAccountDeletion(uid: deletingUID)
+                        appOpenStreaks.clear()
                         didDeleteAccount = true
                     } else {
                         sync.restoreCloudDataAfterFailedDeletion()

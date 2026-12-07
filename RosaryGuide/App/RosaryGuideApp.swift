@@ -9,6 +9,7 @@ struct RosaryGuideApp: App {
     @State private var appIcon: AppIconService
     @State private var sync: AccountSyncStore
     @State private var dayClock = DayClock()
+    @State private var appOpenStreaks = AppOpenStreakStore()
     @State private var isShowingSplash = true
     /// Bumped after a sign-in: rebuilding the tabs closes every sheet and pushed page and
     /// starts on Home.
@@ -119,6 +120,7 @@ struct RosaryGuideApp: App {
             .environment(NotificationDeepLink.shared)
             .environment(sync)
             .environment(dayClock)
+            .environment(appOpenStreaks)
             .preferredColorScheme(settings.appearance.colorScheme)
             .onChange(of: settings.appearance, initial: true) { _, appearance in
                 AppearanceWindowStyle.apply(appearance)
@@ -177,6 +179,7 @@ struct RosaryGuideApp: App {
                 }
                 guard phase == .active else { return }
                 dayClock.refresh()
+                appOpenStreaks.recordOpen()
                 sync.sceneBecameActive()
                 // Refresh reminder copy and the rolling feast-day window.
                 let plan = settings.notificationPlan

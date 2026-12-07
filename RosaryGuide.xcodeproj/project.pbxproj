@@ -23,6 +23,8 @@
 		304469E58BDCF71695967946 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B278BD59725C709646CDD918 /* NotificationService.swift */; };
 		D7C20001A1B2C3D4E5F62002 /* NotificationDeepLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C20001A1B2C3D4E5F62001 /* NotificationDeepLink.swift */; };
 		D7C30001A1B2C3D4E5F63002 /* RosaryPromises.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C30001A1B2C3D4E5F63001 /* RosaryPromises.swift */; };
+		D7C40001A1B2C3D4E5F64002 /* StreakStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C40001A1B2C3D4E5F64001 /* StreakStats.swift */; };
+		D7C40001A1B2C3D4E5F64004 /* StreakStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C40001A1B2C3D4E5F64003 /* StreakStatsTests.swift */; };
 		D7C30001A1B2C3D4E5F63004 /* FifteenPromisesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C30001A1B2C3D4E5F63003 /* FifteenPromisesView.swift */; };
 		D7C30001A1B2C3D4E5F63006 /* RosaryPromisesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C30001A1B2C3D4E5F63005 /* RosaryPromisesTests.swift */; };
 		33C9C8A63321FD903306F010 /* RosaryGuideApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDB06CBDA53DED71FAAB4CC3 /* RosaryGuideApp.swift */; };
@@ -154,6 +156,8 @@
 		B278BD59725C709646CDD918 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		D7C20001A1B2C3D4E5F62001 /* NotificationDeepLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationDeepLink.swift; sourceTree = "<group>"; };
 		D7C30001A1B2C3D4E5F63001 /* RosaryPromises.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosaryPromises.swift; sourceTree = "<group>"; };
+		D7C40001A1B2C3D4E5F64001 /* StreakStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakStats.swift; sourceTree = "<group>"; };
+		D7C40001A1B2C3D4E5F64003 /* StreakStatsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakStatsTests.swift; sourceTree = "<group>"; };
 		D7C30001A1B2C3D4E5F63003 /* FifteenPromisesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FifteenPromisesView.swift; sourceTree = "<group>"; };
 		D7C30001A1B2C3D4E5F63005 /* RosaryPromisesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosaryPromisesTests.swift; sourceTree = "<group>"; };
 		B3E6BD2027DE74F3262A8F28 /* LiturgicalCalendarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiturgicalCalendarTests.swift; sourceTree = "<group>"; };
@@ -225,6 +229,7 @@
 				BC9AAFD7E9E6EF192919BEC9 /* MysteryCalendar.swift */,
 				991251FFFCB12E381DCA553A /* RosarySequenceBuilder.swift */,
 				D7D77BDA7A9A0D515ADDDF0D /* SessionStore.swift */,
+				D7C40001A1B2C3D4E5F64001 /* StreakStats.swift */,
 				59BD70A010546ABDA29CC560 /* SettingsStore.swift */,
 				A1C00101A1B2C3D4E5F60101 /* AppIconService.swift */,
 				A9F00101A1B2C3D4E5F61008 /* AuthStore.swift */,
@@ -300,6 +305,7 @@
 				A7C1000EA1B2C3D4E5F6000E /* PrayerRhythmTests.swift */,
 				D7C20001A1B2C3D4E5F62003 /* NotificationRouteTests.swift */,
 				D7C30001A1B2C3D4E5F63005 /* RosaryPromisesTests.swift */,
+				D7C40001A1B2C3D4E5F64003 /* StreakStatsTests.swift */,
 				A7C10A11A1B2C3D4E5F60A11 /* SyncMergeTests.swift */,
 			);
 			path = RosaryGuideTests;
@@ -564,6 +570,7 @@
 				A7C1000FA1B2C3D4E5F6000F /* PrayerRhythmTests.swift in Sources */,
 				D7C20001A1B2C3D4E5F62004 /* NotificationRouteTests.swift in Sources */,
 				D7C30001A1B2C3D4E5F63006 /* RosaryPromisesTests.swift in Sources */,
+				D7C40001A1B2C3D4E5F64004 /* StreakStatsTests.swift in Sources */,
 				A7C10A12A1B2C3D4E5F60A12 /* SyncMergeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -621,6 +628,7 @@
 				A9F00101A1B2C3D4E5F61034 /* RosaryTickPlayer.swift in Sources */,
 				004406578DA6DEABB8614015 /* PrayHubView.swift in Sources */,
 				D7C30001A1B2C3D4E5F63002 /* RosaryPromises.swift in Sources */,
+				D7C40001A1B2C3D4E5F64002 /* StreakStats.swift in Sources */,
 				D7C30001A1B2C3D4E5F63004 /* FifteenPromisesView.swift in Sources */,
 				7165D260E520AAAB913AEBEC /* PrayView.swift in Sources */,
 				C4E6091F6E846D2945504B42 /* SettingsView.swift in Sources */,
