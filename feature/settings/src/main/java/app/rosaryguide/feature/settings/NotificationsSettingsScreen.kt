@@ -54,6 +54,8 @@ fun NotificationsSettingsScreen(
     onDailyMinutes: (Int) -> Unit,
     onFeastEnabled: (Boolean) -> Unit,
     onFeastMinutes: (Int) -> Unit,
+    onQuoteEnabled: (Boolean) -> Unit = {},
+    onQuoteMinutes: (Int) -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -135,8 +137,6 @@ fun NotificationsSettingsScreen(
                 icon = SettingsSymbols.calendar,
                 checked = settings.feastAlertsEnabled,
                 onCheckedChange = { requestOrApply(it, onFeastEnabled) },
-                // Last row of the group (toggle rows trim; iOS time rows don't).
-                modifier = if (settings.feastAlertsEnabled) Modifier else Modifier.settingsLastRowTrim(),
             )
             if (settings.feastAlertsEnabled) {
                 SettingsDivider()
@@ -147,8 +147,26 @@ fun NotificationsSettingsScreen(
                     onClick = { timePickerTarget = "feast" },
                 )
             }
+            SettingsDivider()
+            SettingsToggleRow(
+                title = "Daily Rosary quote",
+                icon = SettingsSymbols.quoteOpening,
+                checked = settings.quoteAlertsEnabled,
+                onCheckedChange = { requestOrApply(it, onQuoteEnabled) },
+                // Last row of the group (toggle rows trim; iOS time rows don't).
+                modifier = if (settings.quoteAlertsEnabled) Modifier else Modifier.settingsLastRowTrim(),
+            )
+            if (settings.quoteAlertsEnabled) {
+                SettingsDivider()
+                SettingsTimeRow(
+                    title = "Quote time",
+                    icon = SettingsSymbols.clock,
+                    time = TimeOfDay.format(settings.quoteAlertMinutes),
+                    onClick = { timePickerTarget = "quote" },
+                )
+            }
 
-            val planEmpty = !settings.dailyReminderEnabled && !settings.feastAlertsEnabled
+            val planEmpty = !settings.dailyReminderEnabled && !settings.feastAlertsEnabled && !settings.quoteAlertsEnabled
             when {
                 permission == NotificationPermissionState.NotDetermined && !planEmpty -> {
                     // iOS: a separate DividedRows group, sectionGap (44) below.
@@ -183,19 +201,27 @@ fun NotificationsSettingsScreen(
                     SettingsFootnote("Notifications are turned off for Rosary Guide in Android Settings, so reminders can't be shown.")
                 }
                 else -> {
-                    SettingsFootnote("The daily reminder names that day's mysteries. Feast day alerts arrive at your chosen time on feast days in the Rosary Guide calendar.")
+                    SettingsFootnote("The daily reminder names that day's mysteries. Feast day alerts arrive at your chosen time on feast days in the Rosary Guide calendar. A daily quote shows a Rosary quote from the app at your chosen time.")
                 }
             }
         }
     }
 
     timePickerTarget?.let { target ->
-        val minutes = if (target == "daily") settings.dailyReminderMinutes else settings.feastAlertMinutes
+        val minutes = when (target) {
+            "daily" -> settings.dailyReminderMinutes
+            "quote" -> settings.quoteAlertMinutes
+            else -> settings.feastAlertMinutes
+        }
         MaterialTimePickerDialog(
             initialMinutes = minutes,
             onDismiss = { timePickerTarget = null },
             onConfirm = { picked ->
-                if (target == "daily") onDailyMinutes(picked) else onFeastMinutes(picked)
+                when (target) {
+                    "daily" -> onDailyMinutes(picked)
+                    "quote" -> onQuoteMinutes(picked)
+                    else -> onFeastMinutes(picked)
+                }
                 timePickerTarget = null
             },
         )

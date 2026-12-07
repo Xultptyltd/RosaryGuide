@@ -234,6 +234,13 @@ class ParityScreenshotTest {
         Notifications()
     }
 
+    @Test fun settingsNotificationsQuoteLight() = shot("settings-notifications-quote", dark = false) {
+        Notifications(quotesOn = true)
+    }
+    @Test fun settingsNotificationsQuoteDark() = shot("settings-notifications-quote", dark = true) {
+        Notifications(quotesOn = true)
+    }
+
     @Test
     fun settingsNotificationsPickerLight() {
         composeRule.setContent { Themed(dark = false) { Notifications() } }
@@ -806,6 +813,8 @@ class ParityScreenshotTest {
             onDailyMinutes = {},
             onFeastEnabled = {},
             onFeastMinutes = {},
+            onQuoteEnabled = {},
+            onQuoteMinutes = {},
             onAppIcon = {},
             onClearHistory = {},
             onSignOut = {},
@@ -816,13 +825,15 @@ class ParityScreenshotTest {
     }
 
     @Composable
-    private fun Notifications() {
+    private fun Notifications(quotesOn: Boolean = false) {
         NotificationsSettingsScreen(
-            settings = settings,
+            settings = settings.copy(quoteAlertsEnabled = quotesOn),
             onDailyEnabled = {},
             onDailyMinutes = {},
             onFeastEnabled = {},
             onFeastMinutes = {},
+            onQuoteEnabled = {},
+            onQuoteMinutes = {},
             onBack = {},
         )
     }

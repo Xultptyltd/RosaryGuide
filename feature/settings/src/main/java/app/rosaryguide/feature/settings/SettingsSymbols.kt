@@ -335,9 +335,36 @@ object SettingsSymbols {
             path(fill = s) { dot(14.6f, 4.6f, 2.5f) }
         }.also { _bellBadge = it }
 
+    /** SF `quote.opening`. */
+    val quoteOpening: ImageVector
+        get() = _quoteOpening ?: image(20f, "QuoteOpening") {
+            val s = SolidColor(Color.Black)
+            path(fill = s) {
+                moveTo(3.6f, 15.2f)
+                curveTo(3.6f, 12.2f, 5.15f, 9.7f, 8.3f, 7.85f)
+                lineTo(9.15f, 8.95f)
+                curveTo(7.15f, 10.2f, 6.15f, 11.55f, 6.15f, 12.7f)
+                curveTo(6.45f, 12.55f, 6.85f, 12.45f, 7.3f, 12.45f)
+                curveTo(8.55f, 12.45f, 9.55f, 13.4f, 9.55f, 14.7f)
+                curveTo(9.55f, 15.95f, 8.55f, 16.9f, 7.25f, 16.9f)
+                curveTo(5.4f, 16.9f, 3.6f, 16.0f, 3.6f, 15.2f)
+                close()
+                moveTo(11.4f, 15.2f)
+                curveTo(11.4f, 12.2f, 12.95f, 9.7f, 16.1f, 7.85f)
+                lineTo(16.95f, 8.95f)
+                curveTo(14.95f, 10.2f, 13.95f, 11.55f, 13.95f, 12.7f)
+                curveTo(14.25f, 12.55f, 14.65f, 12.45f, 15.1f, 12.45f)
+                curveTo(16.35f, 12.45f, 17.35f, 13.4f, 17.35f, 14.7f)
+                curveTo(17.35f, 15.95f, 16.35f, 16.9f, 15.05f, 16.9f)
+                curveTo(13.2f, 16.9f, 11.4f, 16.0f, 11.4f, 15.2f)
+                close()
+            }
+        }.also { _quoteOpening = it }
+
     private var _clock: ImageVector? = null
     private var _calendar: ImageVector? = null
     private var _bellBadge: ImageVector? = null
+    private var _quoteOpening: ImageVector? = null
 }
 
 private fun image(
