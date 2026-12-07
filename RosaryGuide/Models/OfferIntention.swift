@@ -281,3 +281,25 @@ extension OfferIntention: Codable {
     }
 }
 
+/// Order of the intention picker and Offer lists. Pinned and same-set suggestions
+/// stay first (including a saved Holy Father intention). After that, last prayed
+/// (most recent first); never-prayed intentions follow, newest created first.
+enum IntentionListing {
+    static func precedes(_ a: OfferIntention, _ b: OfferIntention, suggestedOn set: MysterySetKind) -> Bool {
+        if a.isPinned != b.isPinned { return a.isPinned && !b.isPinned }
+        let aSuggested = a.isSuggested(on: set)
+        let bSuggested = b.isSuggested(on: set)
+        if aSuggested != bSuggested { return aSuggested && !bSuggested }
+        switch (a.lastCarriedAt, b.lastCarriedAt) {
+        case let (aPrayed?, bPrayed?):
+            if aPrayed != bPrayed { return aPrayed > bPrayed }
+        case (_?, nil):
+            return true
+        case (nil, _?):
+            return false
+        case (nil, nil):
+            if a.createdAt != b.createdAt { return a.createdAt > b.createdAt }
+        }
+        return a.title.localizedCaseInsensitiveCompare(b.title) == .orderedAscending
+    }
+}

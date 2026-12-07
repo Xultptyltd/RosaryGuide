@@ -64,7 +64,8 @@ final class OfferStore {
         }
     }
 
-    /// Active intentions only. Pinned first, then ones suggested for today's mystery, then recent.
+    /// Active intentions only. Pinned first, then ones suggested for today's mystery,
+    /// then last prayed (most recent first), then never-prayed (newest created first).
     /// DEBUG `-RGDebugSampleIntentions`: one row per category for screenshots. Render-only, never saved.
     private static let debugSampleIntentions: [OfferIntention] = {
         #if DEBUG
@@ -85,7 +86,14 @@ final class OfferStore {
             let title = long ? OfferStore.debugLongTitle : shortTitle
             // `-RGDebugPinSample` pins the first row so the featured card shows.
             let pinned = category == .personal && DebugHooks.has("-RGDebugPinSample")
-            return OfferIntention(title: title, note: long ? String(repeating: OfferStore.debugLongNoteSentence, count: 12) : nil, isPinned: pinned, category: category, accent: accent, emoji: category == .personal ? "🙏" : (category == .someone ? "👥" : "🌍"))
+            // Screenshot dates: prayed intentions (most recent first), then never-prayed.
+            let now = Date()
+            let lastCarriedAt: Date? = switch category {
+            case .personal: now.addingTimeInterval(-3600)
+            case .someone: now.addingTimeInterval(-86400 * 7)
+            case .world: nil
+            }
+            return OfferIntention(title: title, note: long ? String(repeating: OfferStore.debugLongNoteSentence, count: 12) : nil, isPinned: pinned, createdAt: now.addingTimeInterval(category == .world ? 0 : -86400 * 30), lastCarriedAt: lastCarriedAt, category: category, accent: accent, emoji: category == .personal ? "🙏" : (category == .someone ? "👥" : "🌍"))
         }
         #else
         return []
@@ -159,16 +167,7 @@ final class OfferStore {
         let todaySet = MysteryCalendar.assignment(on: Date()).set
         return (intentions + Self.debugSampleIntentions)
             .filter { !$0.isExpired && !$0.isArchived }
-            .sorted { a, b in
-                if a.isPinned != b.isPinned { return a.isPinned && !b.isPinned }
-                let aToday = a.isSuggested(on: todaySet)
-                let bToday = b.isSuggested(on: todaySet)
-                if aToday != bToday { return aToday && !bToday }
-                let aDate = a.lastCarriedAt ?? a.createdAt
-                let bDate = b.lastCarriedAt ?? b.createdAt
-                if aDate != bDate { return aDate > bDate }
-                return a.title.localizedCaseInsensitiveCompare(b.title) == .orderedAscending
-            }
+            .sorted { IntentionListing.precedes($0, $1, suggestedOn: todaySet) }
     }
 
     init(defaults: UserDefaults = .standard, repository: IntentionRepository = IntentionRepositoryFactory.make()) {
@@ -381,16 +380,7 @@ final class OfferStore {
     func sortedIntentions(for set: MysterySetKind) -> [OfferIntention] {
         intentions
             .filter { !$0.isExpired && !$0.isArchived }
-            .sorted { a, b in
-                if a.isPinned != b.isPinned { return a.isPinned && !b.isPinned }
-                let aMatch = a.isSuggested(on: set)
-                let bMatch = b.isSuggested(on: set)
-                if aMatch != bMatch { return aMatch && !bMatch }
-                let aDate = a.lastCarriedAt ?? a.createdAt
-                let bDate = b.lastCarriedAt ?? b.createdAt
-                if aDate != bDate { return aDate > bDate }
-                return a.title.localizedCaseInsensitiveCompare(b.title) == .orderedAscending
-            }
+            .sorted { IntentionListing.precedes($0, $1, suggestedOn: set) }
     }
 
     func pruneExpired() {
