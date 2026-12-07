@@ -1703,9 +1703,10 @@ final class NotificationAndRosaryDefaultTests: XCTestCase {
     }
 }
 
-/// Intention picker and Offer list order: last prayed, most recent first;
-/// never-prayed intentions follow, newest created first. Pinned and same-set
-/// suggestions stay ahead of that (Holy Father / month handling is unchanged).
+/// Intention picker and Offer list order: after pinned and same-set suggestions,
+/// sort by the most recent of last prayed and created, descending. A newly
+/// added intention therefore goes to the top without being pinned. Title is
+/// the final tie-break. Holy Father / month handling is unchanged.
 final class IntentionListingTests: XCTestCase {
     private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -1729,23 +1730,29 @@ final class IntentionListingTests: XCTestCase {
         items.sorted { IntentionListing.precedes($0, $1, suggestedOn: set) }.map(\.title)
     }
 
-    func testPrayedMostRecentFirstThenNeverPrayedNewestCreated() {
-        let olderPrayed = item("Older prayed", last: t0.addingTimeInterval(-100), created: t0)
-        let newerPrayed = item("Newer prayed", last: t0, created: t0.addingTimeInterval(-50))
+    func testSortsByMostRecentOfLastPrayedAndCreated() {
+        let olderPrayed = item("Older prayed", last: t0.addingTimeInterval(-100), created: t0.addingTimeInterval(-200))
+        let newerPrayed = item("Newer prayed", last: t0.addingTimeInterval(-20), created: t0.addingTimeInterval(-80))
         let olderNever = item("Older never", last: nil, created: t0.addingTimeInterval(-10))
-        let newerNever = item("Newer never", last: nil, created: t0.addingTimeInterval(-1))
+        let newerNever = item("Newer never", last: nil, created: t0)
         XCTAssertEqual(
             titles([olderNever, olderPrayed, newerNever, newerPrayed]),
-            ["Newer prayed", "Older prayed", "Newer never", "Older never"]
+            ["Newer never", "Older never", "Newer prayed", "Older prayed"]
         )
     }
 
-    func testANeverPrayedIntentionDoesNotJumpAheadOfAnOlderPrayedOne() {
-        // The previous rule mixed lastCarriedAt with createdAt, so a brand-new
-        // unused intention could sort above one prayed last week.
+    func testANewlyAddedIntentionGoesToTheTopWithoutBeingPinned() {
         let prayedLastWeek = item("Prayed last week", last: t0.addingTimeInterval(-86_400 * 7), created: t0.addingTimeInterval(-86_400 * 30))
         let createdToday = item("Created today", last: nil, created: t0)
-        XCTAssertEqual(titles([createdToday, prayedLastWeek]), ["Prayed last week", "Created today"])
+        XCTAssertEqual(titles([createdToday, prayedLastWeek]), ["Created today", "Prayed last week"])
+        XCTAssertFalse(createdToday.isPinned)
+    }
+
+    func testRecencyUsesTheLaterOfCreatedAndLastPrayed() {
+        // Prayed recently, even if created earlier, still beats an older never-prayed row.
+        let prayedYesterday = item("Prayed yesterday", last: t0.addingTimeInterval(-86_400), created: t0.addingTimeInterval(-86_400 * 30))
+        let createdLastWeek = item("Created last week", last: nil, created: t0.addingTimeInterval(-86_400 * 7))
+        XCTAssertEqual(titles([createdLastWeek, prayedYesterday]), ["Prayed yesterday", "Created last week"])
     }
 
     func testPinnedAndSuggestedStayAheadOfRecency() {

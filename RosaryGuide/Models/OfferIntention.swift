@@ -282,24 +282,27 @@ extension OfferIntention: Codable {
 }
 
 /// Order of the intention picker and Offer lists. Pinned and same-set suggestions
-/// stay first (including a saved Holy Father intention). After that, last prayed
-/// (most recent first); never-prayed intentions follow, newest created first.
+/// stay first (including a saved Holy Father intention). After that, sort by the
+/// most recent of last prayed and created, descending, so a new intention
+/// goes to the top without being pinned. Title is the final tie-break.
 enum IntentionListing {
+    /// Most recent of last prayed and created, so a newly added intention
+    /// rises to the top without being pinned.
+    static func recency(_ item: OfferIntention) -> Date {
+        if let prayed = item.lastCarriedAt {
+            return max(prayed, item.createdAt)
+        }
+        return item.createdAt
+    }
+
     static func precedes(_ a: OfferIntention, _ b: OfferIntention, suggestedOn set: MysterySetKind) -> Bool {
         if a.isPinned != b.isPinned { return a.isPinned && !b.isPinned }
         let aSuggested = a.isSuggested(on: set)
         let bSuggested = b.isSuggested(on: set)
         if aSuggested != bSuggested { return aSuggested && !bSuggested }
-        switch (a.lastCarriedAt, b.lastCarriedAt) {
-        case let (aPrayed?, bPrayed?):
-            if aPrayed != bPrayed { return aPrayed > bPrayed }
-        case (_?, nil):
-            return true
-        case (nil, _?):
-            return false
-        case (nil, nil):
-            if a.createdAt != b.createdAt { return a.createdAt > b.createdAt }
-        }
+        let aRecency = recency(a)
+        let bRecency = recency(b)
+        if aRecency != bRecency { return aRecency > bRecency }
         return a.title.localizedCaseInsensitiveCompare(b.title) == .orderedAscending
     }
 }

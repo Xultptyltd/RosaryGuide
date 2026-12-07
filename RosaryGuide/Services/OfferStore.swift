@@ -64,8 +64,6 @@ final class OfferStore {
         }
     }
 
-    /// Active intentions only. Pinned first, then ones suggested for today's mystery,
-    /// then last prayed (most recent first), then never-prayed (newest created first).
     /// DEBUG `-RGDebugSampleIntentions`: one row per category for screenshots. Render-only, never saved.
     private static let debugSampleIntentions: [OfferIntention] = {
         #if DEBUG
@@ -86,7 +84,8 @@ final class OfferStore {
             let title = long ? OfferStore.debugLongTitle : shortTitle
             // `-RGDebugPinSample` pins the first row so the featured card shows.
             let pinned = category == .personal && DebugHooks.has("-RGDebugPinSample")
-            // Screenshot dates: prayed intentions (most recent first), then never-prayed.
+            // Screenshot dates: Peace is newly created (never prayed) so it sorts first;
+            // then Patience (prayed 1h ago), then Grandma (prayed 7d ago). None are pinned.
             let now = Date()
             let lastCarriedAt: Date? = switch category {
             case .personal: now.addingTimeInterval(-3600)
@@ -163,6 +162,8 @@ final class OfferStore {
         persistIntentions()
     }
 
+    /// Active intentions only. Pinned first, then ones suggested for today's mystery,
+    /// then by the most recent of last prayed and created, descending.
     var sortedIntentions: [OfferIntention] {
         let todaySet = MysteryCalendar.assignment(on: Date()).set
         return (intentions + Self.debugSampleIntentions)
