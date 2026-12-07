@@ -23,7 +23,7 @@ struct OfferView: View {
     @State private var intentionDetail: OfferIntention?
     @State private var showingJourney = false
     /// Journey screen tab (milestones or history) the next push opens on.
-    @State private var journeyTab: JourneyTab = .milestones
+    @State private var journeyTab: JourneyTab = DebugHooks.has("-RGDebugJourneyHistory") ? .history : .milestones
     /// Pushes the All intentions screen from "See all".
     @State private var showingAllIntentions = false
     @State private var showingArchived = false
