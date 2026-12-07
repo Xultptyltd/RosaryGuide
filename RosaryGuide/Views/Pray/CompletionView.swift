@@ -53,6 +53,8 @@ struct CompletionView: View {
     @State private var cardID: Int?
     /// Complete-screen scene, fixed when the screen opens. Never the Home hero file.
     @State private var plate: (number: Int, slug: String)?
+    /// Notes and Scripture for the mystery set just prayed.
+    @State private var showingSetNotes = false
 
     private var shownIntentions: [CompletionIntention] {
         intentions.filter { !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -136,6 +138,17 @@ struct CompletionView: View {
             morphIn()
         }
         .background(pageBg.ignoresSafeArea())
+        .sheet(isPresented: $showingSetNotes) {
+            NavigationStack {
+                LearnMysteryDetailView(
+                    set: mysterySet,
+                    prayLaunch: .constant(nil),
+                    showsPrayAction: false,
+                    showsCloseButton: true
+                )
+            }
+            .tint(palette.accentText)
+        }
         .onPreferenceChange(SlotFrameKey.self) { rect in
             guard rect.width > 1, rect.height > 1 else { return }
             guard abs(rect.minX - slot.minX) > 0.5
@@ -237,13 +250,28 @@ struct CompletionView: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityLabel("Rosary complete")
 
-            Text(mysteryHeadline)
-                .font(AppTheme.TypeRole.screenTitle)
-                .foregroundStyle(palette.completionTitle)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityLabel(mysterySet.name.english)
-                .padding(.top, 6)
+            HStack(alignment: .center, spacing: AppTheme.Space.sm) {
+                Text(mysteryHeadline)
+                    .font(AppTheme.TypeRole.screenTitle)
+                    .foregroundStyle(palette.completionTitle)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(mysterySet.name.english)
+
+                Button {
+                    showingSetNotes = true
+                } label: {
+                    Image(systemName: "info.circle")
+                        .guideSymbol(size: 20, weight: .regular)
+                        .foregroundStyle(palette.accentText)
+                        .frame(width: AppTheme.Accessibility.minHitTarget, height: AppTheme.Accessibility.minHitTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("About \(mysteryHeadline)")
+                .accessibilityHint("Opens the notes and readings for these mysteries")
+            }
+            .padding(.top, 6)
 
             if !CompletionCopy.showsQuote(intentionCount: shownIntentions.count) {
                 offeredCarousel

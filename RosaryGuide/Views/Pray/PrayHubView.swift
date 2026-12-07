@@ -1433,11 +1433,16 @@ private struct DevotionDetailView: View {
     }
 }
 
-private struct LearnMysteryDetailView: View {
+struct LearnMysteryDetailView: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(\.palette) private var palette
+    @Environment(\.dismiss) private var dismiss
     var set: MysterySetKind
     @Binding var prayLaunch: PrayLaunch?
+    /// Hide the "Pray these mysteries" button when this is opened after a Rosary.
+    var showsPrayAction: Bool = true
+    /// A trailing Close control for sheet presentation from the finish screen.
+    var showsCloseButton: Bool = false
     @State private var expandedMysteries: Set<String> = []
 
     var body: some View {
@@ -1475,28 +1480,37 @@ private struct LearnMysteryDetailView: View {
                 .padding(.horizontal, AppTheme.Space.lg)
                 .guideCard(radius: AppTheme.containerRadius, fill: palette.surface)
 
-                Button {
-                    prayLaunch = .fresh(set)
-                } label: {
-                    HStack {
-                        Text("Pray these mysteries")
-                            .font(AppTheme.TypeRole.pillLabel(weight: .semibold))
-                        .frame(maxWidth: .infinity, alignment: .center)
+                if showsPrayAction {
+                    Button {
+                        prayLaunch = .fresh(set)
+                    } label: {
+                        HStack {
+                            Text("Pray these mysteries")
+                                .font(AppTheme.TypeRole.pillLabel(weight: .semibold))
+                            .frame(maxWidth: .infinity, alignment: .center)
+                        }
+                        .foregroundStyle(palette.primaryButtonText)
+                        .padding(.horizontal, AppTheme.Space.lg)
+                        .multilineTextAlignment(.center)
+                        .frame(minHeight: AppTheme.Component.pillHeight)
+                        .background(palette.primaryButtonFill, in: Capsule())
                     }
-                    .foregroundStyle(palette.primaryButtonText)
-                    .padding(.horizontal, AppTheme.Space.lg)
-                    .multilineTextAlignment(.center)
-                    .frame(minHeight: AppTheme.Component.pillHeight)
-                    .background(palette.primaryButtonFill, in: Capsule())
+                    .buttonStyle(.plain)
+                    .guidePressable()
                 }
-                .buttonStyle(.plain)
-                .guidePressable()
             }
             .padding(.horizontal, AppTheme.gutter)
             .padding(.top, AppTheme.Space.xl)
         }
-        .guideTabBarPadding()
+        .modifier(OptionalTabBarPadding(enabled: showsPrayAction))
         .guideDetailChrome(set.shortName)
+        .toolbar {
+            if showsCloseButton {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Close") { dismiss() }
+                }
+            }
+        }
     }
 
     private func mysteryAccordionRow(index: Int, mystery: Mystery) -> some View {
@@ -1614,5 +1628,16 @@ private struct InlinePrayerSearch: View {
         .padding(.horizontal, AppTheme.Space.lg)
         .frame(minHeight: AppTheme.Component.pillHeight)
         .guideSurface(in: Capsule())
+    }
+}
+
+private struct OptionalTabBarPadding: ViewModifier {
+    var enabled: Bool
+    func body(content: Content) -> some View {
+        if enabled {
+            content.guideTabBarPadding()
+        } else {
+            content
+        }
     }
 }
