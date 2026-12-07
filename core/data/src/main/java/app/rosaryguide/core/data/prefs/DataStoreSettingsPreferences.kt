@@ -30,7 +30,7 @@ class DataStoreSettingsPreferences(
             dailyReminderMinutes = prefs[SettingsKeys.DailyReminderMinutes] ?: TimeOfDay.DEFAULT_REMINDER_MINUTES,
             feastAlertsEnabled = prefs[SettingsKeys.FeastAlerts] ?: true,
             feastAlertMinutes = prefs[SettingsKeys.FeastAlertMinutes] ?: TimeOfDay.DEFAULT_REMINDER_MINUTES,
-            quoteAlertsEnabled = prefs[SettingsKeys.QuoteAlerts] ?: false,
+            quoteAlertsEnabled = prefs[SettingsKeys.QuoteAlerts] ?: true,
             quoteAlertMinutes = prefs[SettingsKeys.QuoteAlertMinutes] ?: NotificationPlan.DEFAULT_QUOTE_MINUTES,
             appIcon = AppIconOption.fromStorage(prefs[SettingsKeys.AppIcon]),
             lastReviewPromptVersion = prefs[SettingsKeys.ReviewLastPromptedVersion],

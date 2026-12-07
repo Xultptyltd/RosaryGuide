@@ -184,7 +184,7 @@ class IosGoldenParityTest {
                     val now = LocalDate.parse(datePart).atTime(h, m)
                     val minutes = row[2].toInt()
                     val plan = NotificationPlan.build(
-                        NotificationPlan.Settings(false, 0, true, minutes), now, zone,
+                        NotificationPlan.Settings(false, 0, true, minutes, quotesEnabled = false), now, zone,
                     )
                     val actual = plan.joinToString(";;") {
                         val d = LocalDate.parse(it.dayKey)

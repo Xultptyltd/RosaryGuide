@@ -19,8 +19,8 @@ data class UserSettings(
     val dailyReminderMinutes: Int = TimeOfDay.DEFAULT_REMINDER_MINUTES,
     val feastAlertsEnabled: Boolean = true,
     val feastAlertMinutes: Int = TimeOfDay.DEFAULT_REMINDER_MINUTES,
-    /** Daily Rosary quote notification. Device-only (not synced); default is off. */
-    val quoteAlertsEnabled: Boolean = false,
+    /** Sunday Rosary quote notification. Device-only (not synced); default is on. */
+    val quoteAlertsEnabled: Boolean = true,
     /** Quote notification time as minutes after local midnight (default 7:00 pm). */
     val quoteAlertMinutes: Int = NotificationPlan.DEFAULT_QUOTE_MINUTES,
     val appIcon: AppIconOption = AppIconOption.Blue,
@@ -56,7 +56,7 @@ class InMemorySettingsPreferences(
 
 /**
  * Local settings, ported from iOS `SettingsStore`. Defaults match a new install:
- * daily and feast reminders on, at 9:00; the daily quote off, at 7:00 pm.
+ * daily and feast reminders on, at 9:00; the Sunday quote on, at 7:00 pm.
  * Saved values are never overwritten by defaults. Quote alert settings are
  * device-only and must not be added to synced preferences.
  */

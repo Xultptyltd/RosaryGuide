@@ -4,6 +4,7 @@ import app.rosaryguide.core.data.catalog.FeastCatalog
 import app.rosaryguide.core.data.catalog.QuoteCatalog
 import app.rosaryguide.core.model.CompletionQuote
 import app.rosaryguide.core.model.Feast
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -41,7 +42,7 @@ object NotificationPlan {
     const val QUOTE_ID_BASE = 300
     const val REMIND_ME_ID_BASE = 500
 
-    /** Default time for the daily quote (7:00 pm local). Off until the user turns it on. */
+    /** Default time for the Sunday quote (7:00 pm local). On until the user turns it off. */
     const val DEFAULT_QUOTE_MINUTES = 19 * 60
 
     /** UserDefaults / DataStore key for the calendar day that maps to the first quote in the rotation. */
@@ -52,7 +53,7 @@ object NotificationPlan {
         val dailyMinutes: Int,
         val feastEnabled: Boolean,
         val feastMinutes: Int,
-        val quotesEnabled: Boolean = false,
+        val quotesEnabled: Boolean = true,
         val quoteMinutes: Int = DEFAULT_QUOTE_MINUTES,
     ) {
         val isEmpty: Boolean get() = !dailyEnabled && !feastEnabled && !quotesEnabled
@@ -149,9 +150,12 @@ object NotificationPlan {
         )
     }
 
-    // MARK: Daily quote
+    // MARK: Sunday quote
 
-    /** Upcoming fire dates (today if the time has not passed, otherwise tomorrow) for [limit] days. */
+    /**
+     * Upcoming Sunday fire dates (this Sunday if the time has not passed) for [limit] weeks.
+     * [DayOfWeek.SUNDAY] is used regardless of the calendar's first day of week.
+     */
     fun quoteFireDates(
         minutes: Int,
         now: LocalDateTime,
@@ -162,9 +166,11 @@ object NotificationPlan {
         val today = now.toLocalDate()
         val dates = mutableListOf<LocalDateTime>()
         var offset = 0
-        while (dates.size < limit && offset < limit + 2) {
+        // Walk day by day far enough to collect `limit` Sundays after `now`.
+        while (dates.size < limit && offset < (limit + 2) * 7) {
             val day = today.plusDays(offset.toLong())
             offset += 1
+            if (day.dayOfWeek != DayOfWeek.SUNDAY) continue
             val fire = TimeOfDay.atDate(day, minutes, zone)
             if (fire.isAfter(now)) dates += fire
         }
@@ -193,7 +199,9 @@ object NotificationPlan {
     ): CompletionQuote {
         check(pool.isNotEmpty())
         val days = java.time.temporal.ChronoUnit.DAYS.between(anchor, on).toInt()
-        val index = ((days % pool.size) + pool.size) % pool.size
+        // One quote per Sunday: index by whole weeks from the Sunday anchor.
+        val weeks = days / 7
+        val index = ((weeks % pool.size) + pool.size) % pool.size
         return pool[index]
     }
 

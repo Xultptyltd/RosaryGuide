@@ -149,7 +149,7 @@ fun NotificationsSettingsScreen(
             }
             SettingsDivider()
             SettingsToggleRow(
-                title = "Daily Rosary quote",
+                title = "Sunday Rosary quote",
                 icon = SettingsSymbols.quoteOpening,
                 checked = settings.quoteAlertsEnabled,
                 onCheckedChange = { requestOrApply(it, onQuoteEnabled) },
@@ -201,7 +201,7 @@ fun NotificationsSettingsScreen(
                     SettingsFootnote("Notifications are turned off for Rosary Guide in Android Settings, so reminders can't be shown.")
                 }
                 else -> {
-                    SettingsFootnote("The daily reminder names that day's mysteries. Feast day alerts arrive at your chosen time on feast days in the Rosary Guide calendar. A daily quote shows a Rosary quote from the app at your chosen time.")
+                    SettingsFootnote("The daily reminder names that day's mysteries. Feast day alerts arrive at your chosen time on feast days in the Rosary Guide calendar. A Sunday quote shows a Rosary quote from the app once a week at your chosen time.")
                 }
             }
         }

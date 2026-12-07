@@ -19,6 +19,7 @@ class NotificationRebuildTest {
         dailyMinutes = TimeOfDay.DEFAULT_REMINDER_MINUTES,
         feastEnabled = false,
         feastMinutes = TimeOfDay.DEFAULT_REMINDER_MINUTES,
+        quotesEnabled = false,
     )
     private val quotesOn = off.copy(quotesEnabled = true, quoteMinutes = NotificationPlan.DEFAULT_QUOTE_MINUTES)
 
@@ -77,17 +78,17 @@ class NotificationRebuildTest {
             prefs = prefs,
             zone = zone,
         )
-        assertEquals(7, first[0].first.dayOfMonth)
-        val tuesdayAfter = LocalDateTime.of(2026, 12, 8, 19, 1)
+        assertEquals(13, first[0].first.dayOfMonth)
+        val afterSunday = LocalDateTime.of(2026, 12, 13, 19, 1)
         val second = NotificationPlan.quoteAssignments(
             minutes = NotificationPlan.DEFAULT_QUOTE_MINUTES,
-            now = tuesdayAfter,
+            now = afterSunday,
             limit = 3,
             prefs = prefs,
             zone = zone,
         )
-        assertEquals(9, second[0].first.dayOfMonth)
-        assertEquals(first[2].second.id, second[0].second.id)
-        assertEquals(LocalDate.of(2026, 12, 7), prefs.getAnchorDay())
+        assertEquals(20, second[0].first.dayOfMonth)
+        assertEquals(first[1].second.id, second[0].second.id)
+        assertEquals(LocalDate.of(2026, 12, 13), prefs.getAnchorDay())
     }
 }

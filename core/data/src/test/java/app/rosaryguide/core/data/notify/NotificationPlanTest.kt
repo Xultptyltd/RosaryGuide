@@ -18,7 +18,7 @@ class NotificationPlanTest {
     @Test
     fun dailyPlanSchedulesSevenWeekdayTriggers() {
         val plan = NotificationPlan.build(
-            NotificationPlan.Settings(true, TimeOfDay.DEFAULT_REMINDER_MINUTES, false, TimeOfDay.DEFAULT_REMINDER_MINUTES),
+            NotificationPlan.Settings(true, TimeOfDay.DEFAULT_REMINDER_MINUTES, false, TimeOfDay.DEFAULT_REMINDER_MINUTES, quotesEnabled = false),
             now,
             zone,
         )
@@ -45,7 +45,7 @@ class NotificationPlanTest {
             )
         }
         val plan = NotificationPlan.build(
-            NotificationPlan.Settings(false, TimeOfDay.DEFAULT_REMINDER_MINUTES, true, TimeOfDay.DEFAULT_REMINDER_MINUTES),
+            NotificationPlan.Settings(false, TimeOfDay.DEFAULT_REMINDER_MINUTES, true, TimeOfDay.DEFAULT_REMINDER_MINUTES, quotesEnabled = false),
             now,
             zone,
         ) { upcoming }
@@ -56,7 +56,7 @@ class NotificationPlanTest {
     @Test
     fun disabledPlanIsEmpty() {
         val plan = NotificationPlan.build(
-            NotificationPlan.Settings(false, TimeOfDay.DEFAULT_REMINDER_MINUTES, false, TimeOfDay.DEFAULT_REMINDER_MINUTES),
+            NotificationPlan.Settings(false, TimeOfDay.DEFAULT_REMINDER_MINUTES, false, TimeOfDay.DEFAULT_REMINDER_MINUTES, quotesEnabled = false),
             now,
             zone,
         )
