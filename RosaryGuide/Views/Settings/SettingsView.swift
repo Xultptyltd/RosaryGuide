@@ -1396,17 +1396,19 @@ struct RosarySettingsSheet: View {
                 .padding(.bottom, AppTheme.Space.xxl)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { RosaryResetFooter() }
-            .background(palette.bg.ignoresSafeArea())
+            .guideSheetPageBackground(ignoresSafeArea: true)
             .navigationTitle("Customise rosary")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
+                        .guideSheetToolbarButton()
                 }
             }
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+        .guideSheetGlassBackground()
     }
 }
 

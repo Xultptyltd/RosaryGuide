@@ -3604,6 +3604,14 @@ private struct PrayerJourneyView: View {
         .defaultScrollAnchor(DebugHooks.has("-RGDebugJourneyScrollEnd") ? .bottom : nil)
         .guideDetailChrome(tab.title)
         .navigationBarTitleDisplayMode(.inline)
+        #if DEBUG
+        .task {
+            // `-RGDebugOpenHistoryDay`: opens today's History day-detail sheet.
+            guard DebugHooks.has("-RGDebugOpenHistoryDay") else { return }
+            try? await Task.sleep(for: .seconds(0.6))
+            selectedDay = JourneySelectedDay(date: dayClock.today)
+        }
+        #endif
         .sheet(item: $selectedHistoryRow) { row in
             JourneyPrayerDetailSheet(row: row)
                 .guideHalfSheetPresentation()

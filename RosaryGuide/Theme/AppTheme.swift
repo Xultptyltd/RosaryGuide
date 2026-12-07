@@ -904,6 +904,61 @@ private struct GuideNavListModifier: ViewModifier {
     }
 }
 
+private struct GuideSheetGlassBackground: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.palette) private var palette
+
+    func body(content: Content) -> some View {
+        if reduceTransparency {
+            content.presentationBackground(palette.bg)
+        } else if #available(iOS 26.0, *) {
+            content.presentationBackground {
+                Rectangle()
+                    .fill(.clear)
+                    .glassEffect(.regular)
+                    .ignoresSafeArea()
+            }
+        } else {
+            content.presentationBackground(palette.bg)
+        }
+    }
+}
+
+private struct GuideSheetPageBackground: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.palette) private var palette
+    var ignoresSafeArea: Bool
+
+    func body(content: Content) -> some View {
+        let useSolid = reduceTransparency || !isGlassAvailable
+        if useSolid {
+            if ignoresSafeArea {
+                content.background(palette.bg.ignoresSafeArea())
+            } else {
+                content.background(palette.bg)
+            }
+        } else {
+            content.background(Color.clear)
+        }
+    }
+
+    private var isGlassAvailable: Bool {
+        if #available(iOS 26.0, *) { return true }
+        return false
+    }
+}
+
+private struct GuideSheetToolbarButton: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.buttonStyle(.glass)
+        } else {
+            content
+        }
+    }
+}
+
+
 struct GuideRootChrome: ViewModifier {
     static let contentTop = AppTheme.Space.xl
     let title: String
@@ -966,7 +1021,7 @@ struct GuideHalfSheetChrome<Content: View>: View {
                 .guideSheetInsets()
                 .guideReadableColumn()
         }
-        .background(palette.bg)
+        .guideSheetPageBackground()
         .guideLayoutScope()
     }
 }
@@ -980,6 +1035,24 @@ extension View {
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(AppTheme.containerRadius)
+            .guideSheetGlassBackground()
+    }
+
+    /// iOS 26 Liquid Glass sheet background, with a solid `palette.bg` fallback
+    /// below iOS 26 and when Reduce Transparency is on.
+    func guideSheetGlassBackground() -> some View {
+        modifier(GuideSheetGlassBackground())
+    }
+
+    /// Root fill for sheet content so the presentation glass can show through
+    /// on iOS 26. Solid `palette.bg` otherwise.
+    func guideSheetPageBackground(ignoresSafeArea: Bool = false) -> some View {
+        modifier(GuideSheetPageBackground(ignoresSafeArea: ignoresSafeArea))
+    }
+
+    /// Native glass toolbar button on iOS 26; unchanged below.
+    func guideSheetToolbarButton() -> some View {
+        modifier(GuideSheetToolbarButton())
     }
 }
 

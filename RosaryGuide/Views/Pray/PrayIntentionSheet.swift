@@ -86,7 +86,7 @@ struct PrayIntentionSheet: View {
                 }
             }
             .scrollIndicators(.hidden)
-            .background(palette.bg)
+            .guideSheetPageBackground()
             .navigationTitle("Offer this Rosary for")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarColorScheme(palette.scheme, for: .navigationBar)
@@ -125,6 +125,7 @@ struct PrayIntentionSheet: View {
             selectedDetent = detent
         }
         .presentationDragIndicator(.visible)
+        .guideSheetGlassBackground()
     }
 
     // MARK: - Rows

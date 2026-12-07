@@ -166,6 +166,24 @@ struct HomeView: View {
                     try? await Task.sleep(for: .seconds(3))
                     proxy.scrollTo("home-feasts", anchor: .center)
                 }
+                // `-RGDebugOpenMysterySheet`: opens the first mystery in today's set.
+                .task {
+                    guard DebugHooks.has("-RGDebugOpenMysterySheet") else { return }
+                    try? await Task.sleep(for: .seconds(0.6))
+                    if let first = mysteries.first { selectedMysteryDetail = first }
+                }
+                // `-RGDebugOpenWeekFeastSheet`: opens the featured upcoming feast sheet.
+                .task {
+                    guard DebugHooks.has("-RGDebugOpenWeekFeastSheet") else { return }
+                    try? await Task.sleep(for: .seconds(0.6))
+                    if let feast = feastDaysFeatured { weekFeastInfo = feast }
+                }
+                // `-RGDebugOpenIntentionSheet`: opens the Home intention sheet.
+                .task {
+                    guard DebugHooks.has("-RGDebugOpenIntentionSheet") else { return }
+                    try? await Task.sleep(for: .seconds(0.6))
+                    showIntentionSheet = true
+                }
                 #endif
                 .onPreferenceChange(HomeCTABottomPreferenceKey.self) { value in
                     measuredCTABottom = value
@@ -225,6 +243,7 @@ struct HomeView: View {
                 .presentationDetents([.height(weekFeastSheetHeight(for: item)), .large])
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(AppTheme.containerRadius)
+                .guideSheetGlassBackground()
         }
         .sheet(item: $selectedMysteryDetail, onDismiss: {
             // Leave the Home rail on the last mystery read, so closing feels continuous.
@@ -241,12 +260,14 @@ struct HomeView: View {
                 .presentationDetents([.height(mysteryDetailSheetHeight(for: mystery)), .large])
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(AppTheme.containerRadius)
+                .guideSheetGlassBackground()
         }
         .sheet(item: $selectedLiturgicalVerse) { verse in
             liturgicalVerseSheet(verse)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(AppTheme.containerRadius)
+                .guideSheetGlassBackground()
         }
 
     }
@@ -547,7 +568,7 @@ struct HomeView: View {
             .padding(.top, AppTheme.Space.xxl)
             .padding(.bottom, AppTheme.Space.xl)
         }
-        .background(palette.bg)
+        .guideSheetPageBackground()
     }
 
     private var comingUpSection: some View {
@@ -829,7 +850,7 @@ struct HomeView: View {
             .padding(.vertical, AppTheme.Space.lg)
             .guideFooterBackdrop()
         }
-        .background(palette.bg)
+        .guideSheetPageBackground()
     }
 
     private func weekFeastSheetHeight(for item: DatedFeast) -> CGFloat {
@@ -1177,7 +1198,7 @@ struct HomeView: View {
             .padding(.bottom, AppTheme.Space.lg)
             .guideFooterBackdrop()
         }
-        .background(palette.bg)
+        .guideSheetPageBackground()
     }
 
     private func showMysteryDetailPage(_ target: Int, in pages: [Mystery]) {
