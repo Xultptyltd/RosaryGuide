@@ -7,6 +7,7 @@ struct RosaryWalkthroughView: View {
     var onClose: () -> Void
     /// "Begin Rosary": closes the walkthrough and starts today's mysteries.
     var onBegin: () -> Void = {}
+    @Environment(\.guideLayout) private var layout
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -96,7 +97,7 @@ struct RosaryWalkthroughView: View {
                             .transition(.opacity)
                     }
                 }
-                .padding(.horizontal, AppTheme.gutter)
+                .guideScreenMargins()
                 .padding(.bottom, AppTheme.Space.xl)
                 .safeAreaPadding(.bottom)
             }
@@ -116,7 +117,7 @@ struct RosaryWalkthroughView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("Close guide")
                 }
-                .padding(.horizontal, AppTheme.gutter + AppTheme.Space.sm)
+                .padding(.horizontal, layout.screenMargin + AppTheme.Space.sm)
                 .padding(.top, AppTheme.Space.xs)
                 Spacer()
             }
@@ -158,6 +159,7 @@ private struct GuideWalkthroughPage<Content: View>: View {
     var onPrevious: () -> Void
     var onContentHeight: (CGFloat) -> Void
     @ViewBuilder var content: () -> Content
+    @Environment(\.guideLayout) private var layout
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(SettingsStore.self) private var settings
@@ -176,13 +178,13 @@ private struct GuideWalkthroughPage<Content: View>: View {
                 Color.clear.frame(height: heroHeight).accessibilityHidden(true)
                 Spacer(minLength: 0)
                 content()
-                    .frame(width: max(0, width - AppTheme.gutter * 2), alignment: .leading)
+                    .frame(width: max(0, width - layout.screenMargin * 2), alignment: .leading)
                     .onGeometryChange(for: CGFloat.self) { geometry in
                         geometry.size.height
                     } action: { height in
                         onContentHeight(height)
                     }
-                    .padding(.horizontal, AppTheme.gutter)
+                    .guideScreenMargins()
                     .padding(.top, AppTheme.Space.xs)
                     .padding(.bottom, GuideWalkthroughLayout.actionClearance)
             }
@@ -243,7 +245,7 @@ private struct GuideWalkthroughPage<Content: View>: View {
                     }
                 )
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.top, AppTheme.Space.lg)
             .padding(.bottom, GuideWalkthroughLayout.bottomPadding)
             .guideFooterBackdrop(prayerBackground: true)
@@ -277,6 +279,7 @@ private struct GuideReadingMetrics: Equatable {
 }
 
 struct HowToPrayView: View {
+    @Environment(\.guideLayout) private var layout
     @Environment(SettingsStore.self) private var settings
     @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var colorScheme
@@ -297,20 +300,20 @@ struct HowToPrayView: View {
                     .padding(.bottom, AppTheme.Space.xxl)
 
                 pathCard
-                    .padding(.bottom, AppTheme.sectionGap)
+                    .padding(.bottom, layout.sectionSpacing)
 
                 stepsCard
-                    .padding(.bottom, AppTheme.sectionGap)
+                    .padding(.bottom, layout.sectionSpacing)
 
                 weekdayCard
-                    .padding(.bottom, AppTheme.sectionGap)
+                    .padding(.bottom, layout.sectionSpacing)
 
                 beadsCard
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.top, AppTheme.Space.xxl)
-            .padding(.bottom, AppTheme.Space.section)
-            .frame(maxWidth: 576, alignment: .leading)
+            .padding(.bottom, layout.sectionSpacing)
+            .frame(maxWidth: AppTheme.Layout.articlePreferredWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .guideDetailChrome("How to pray")

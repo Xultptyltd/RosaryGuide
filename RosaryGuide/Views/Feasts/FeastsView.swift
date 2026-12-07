@@ -154,7 +154,7 @@ struct FeastsView: View {
                     calendarHandle
                     GuideSectionDivider()
                         .allowsHitTesting(false)
-                        .padding(.horizontal, -AppTheme.gutter)
+                        .guideScreenMargins(multiplier: -1)
                         .padding(.top, AppTheme.Component.calendarHandleDividerGap)
                         .padding(.bottom, AppTheme.Space.md)
 
@@ -176,8 +176,9 @@ struct FeastsView: View {
                         }
                     }
                 }
-                .padding(.horizontal, AppTheme.gutter)
+                .guideScreenMargins()
                 .padding(.top, GuideRootChrome.contentTop)
+                .guideReadableColumn()
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .guideTabBarPadding()
@@ -554,7 +555,7 @@ struct FeastDetailView: View {
 
                 Spacer(minLength: 40)
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .frame(maxWidth: .infinity, alignment: .leading)
             .coordinateSpace(name: FeastHeroChrome.contentSpace)
         }
@@ -931,7 +932,7 @@ struct FeastDetailView: View {
             .modifier(FeastHeroChrome.OverlapReader(overlap: $heroChromeOverlap))
         }
         .frame(height: 330)
-        .padding(.horizontal, -AppTheme.gutter)
+        .guideScreenMargins(multiplier: -1)
         .padding(.top, -8)
         .background(alignment: .bottom) { feastHeroTopFill }
         .ignoresSafeArea(edges: .top)
@@ -941,7 +942,7 @@ struct FeastDetailView: View {
     private var feastHeroTopFill: some View {
         palette.bg
             .frame(height: 330 + AppTheme.Space.section * 8)
-            .padding(.horizontal, -AppTheme.gutter)
+            .guideScreenMargins(multiplier: -1)
             .allowsHitTesting(false)
     }
 
@@ -1352,13 +1353,13 @@ private struct FeastSecondaryPage<Content: View>: View {
                     topChromeInset: heroChromeOverlap
                 )
                     .modifier(FeastHeroChrome.OverlapReader(overlap: $heroChromeOverlap))
-                    .padding(.horizontal, -AppTheme.gutter)
+                    .guideScreenMargins(multiplier: -1)
                     .padding(.top, -8)
                     // Plain page colour above the banner, not the ambient tint.
                     .background(alignment: .bottom) {
                         palette.bg
                             .frame(height: 238 + AppTheme.Space.section * 8)
-                            .padding(.horizontal, -AppTheme.gutter)
+                            .guideScreenMargins(multiplier: -1)
                             .allowsHitTesting(false)
                     }
                     .padding(.bottom, 22)
@@ -1382,7 +1383,7 @@ private struct FeastSecondaryPage<Content: View>: View {
 
                 Spacer(minLength: 34)
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .frame(maxWidth: .infinity, alignment: .leading)
             .coordinateSpace(name: FeastHeroChrome.contentSpace)
         }

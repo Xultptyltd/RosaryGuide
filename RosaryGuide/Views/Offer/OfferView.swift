@@ -283,7 +283,7 @@ struct OfferView: View {
                         .id("profile-backup")
                 }
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.top, GuideRootChrome.contentTop)
             // Reuses the onboarding sign-in step. Held here, not on the backup card: the card
             // goes the moment the account exists, which used to close this before its tick.
@@ -419,12 +419,12 @@ struct OfferView: View {
 
                     VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                         GuideSectionDivider()
-                            .padding(.horizontal, -AppTheme.gutter)
+                            .guideScreenMargins(multiplier: -1)
                         milestonesSection
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.horizontal, AppTheme.gutter)
+                .guideScreenMargins()
                 .padding(.top, AppTheme.Space.lg)
             }
             .padding(.top, GuideRootChrome.contentTop)
@@ -674,14 +674,14 @@ struct OfferView: View {
 
                     syncWarning
                         .padding(.top, AppTheme.Space.md)
-                        .padding(.horizontal, AppTheme.gutter)
+                        .guideScreenMargins()
                 }
 
                 GuideSectionBoundary()
 
                 VStack(alignment: .leading, spacing: 0) {
                     intentionsSectionHeader
-                        .guideNavList(pageGutter: AppTheme.gutter)
+                        .guideNavList()
 
                     if let currentIntention {
                         NextRosaryIntentionCard(
@@ -694,7 +694,7 @@ struct OfferView: View {
                             onDelete: { animateIntentionChange { offer.delete(id: currentIntention.id) } },
                             allowsPin: true
                         )
-                        .guideNavList(pageGutter: AppTheme.gutter)
+                        .guideNavList()
                         .padding(.top, AppTheme.sectionTitleGap)
                     }
 
@@ -718,13 +718,13 @@ struct OfferView: View {
                             }
                         }
                     }
-                    .guideNavList(pageGutter: AppTheme.gutter)
+                    .guideNavList()
                     .padding(.top, currentIntention == nil ? AppTheme.Space.md : AppTheme.Space.sm)
 
                     if hasMoreIntentionRows {
                         seeAllIntentionsButton
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .guideNavList(pageGutter: AppTheme.gutter)
+                            .guideNavList()
                             .padding(.top, AppTheme.Space.xs)
                     }
 
@@ -742,14 +742,14 @@ struct OfferView: View {
                         onAdd: { adoptSuggestion(papalSuggestion) },
                         onPin: { pinPapalSuggestion(papalSuggestion) }
                     )
-                    .guideNavList(pageGutter: AppTheme.gutter)
+                    .guideNavList()
                     .padding(.top, AppTheme.sectionTitleGap)
                 }
 
                 GuideSectionBoundary()
                 milestonesSection
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             // Same top breathing room as FeastsView before its title/control block.
             .padding(.top, GuideRootChrome.contentTop)
         }
@@ -1432,7 +1432,7 @@ private struct PapalIntentionDetailView: View {
             // Cap content to the ScrollView's proposed width so no child
             // (hero image ideal size, long unwrapped text) can widen the page.
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.top, 18)
         }
         .guideTabBarPadding()
@@ -1563,7 +1563,7 @@ private struct AllIntentionsView: View {
                 // Same gap as featured → Pope's / Add on My prayer.
                 .padding(.top, featured == nil ? 0 : AppTheme.Space.md)
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.top, GuideDetailChrome.contentTop)
         }
         .guideTabBarPadding()
@@ -1775,7 +1775,7 @@ private struct IntentionDetailView: View {
                 }
                 .padding(.top, shouldShowNotesField ? AppTheme.Space.lg - AppTheme.Space.md : 0)
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
         }
         .guideTabBarPadding()
         .toolbar {
@@ -1826,7 +1826,7 @@ private struct IntentionDetailView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
         }
         .frame(maxWidth: .infinity, alignment: .center)
-        .guideNavList(pageGutter: AppTheme.gutter)
+        .guideNavList()
     }
 
     private var statsCard: some View {
@@ -2693,7 +2693,7 @@ struct IntentionEditorSheet: View {
                         .accessibilityHint("Deletes \(editingItem.title)")
                     }
                     }
-                    .padding(.horizontal, AppTheme.gutter)
+                    .guideScreenMargins()
                     .padding(.top, AppTheme.Space.xl)
                     .padding(.bottom, AppTheme.Space.xxl + AppTheme.Space.sm)
                     .background(alignment: .bottom) {
@@ -2824,7 +2824,7 @@ struct IntentionEditorSheet: View {
         .accessibilityLabel(showCompact ? "Scroll to bottom" : "Done")
         // Pinned to the trailing edge, so the circle grows leftwards into the pill.
         .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.horizontal, AppTheme.gutter)
+        .guideScreenMargins()
         .padding(.top, AppTheme.Space.sm)
         .padding(.bottom, AppTheme.Space.lg)
         .guideFooterBackdrop(visible: !showCompact)
@@ -2912,7 +2912,7 @@ struct IntentionEditorSheet: View {
                     .tracking(1.8)
                     .foregroundStyle(palette.faint)
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.bottom, 54)
         }
         .ignoresSafeArea(edges: .top)
@@ -3142,7 +3142,6 @@ private struct IntentionIconPickerSheet: View {
     /// Bumped to force the hidden UITextField to become first responder (shows keyboard).
     @State private var emojiFocusNonce: Int = 0
 
-    private let horizontalPad: CGFloat = AppTheme.gutter
     private let swatchCount = CGFloat(IntentionAccent.pickerOrder.count)
 
     var body: some View {
@@ -3203,7 +3202,7 @@ private struct IntentionIconPickerSheet: View {
                         .frame(minHeight: AppTheme.Component.pillHeight)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, horizontalPad)
+                    .guideScreenMargins()
                 }
                 .padding(.bottom, AppTheme.Space.sm)
             }
@@ -3219,7 +3218,7 @@ private struct IntentionIconPickerSheet: View {
                 }
                 .multilineTextAlignment(.center)
                 .frame(minHeight: AppTheme.Component.pillHeight)
-                .padding(.horizontal, horizontalPad)
+                .guideScreenMargins()
                 .padding(.top, 6)
                 .padding(.bottom, 18) // ~12pt higher above the keyboard
                 .guideFooterBackdrop()
@@ -3612,7 +3611,7 @@ private struct PrayerJourneyView: View {
                     JourneyMilestonesContent(milestones: milestones, stage: stage)
                 }
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.top, GuideDetailChrome.contentTop)
         }
         .guideTabBarPadding(extra: AppTheme.Space.xs)
@@ -4762,7 +4761,7 @@ private struct ArchivedIntentionsView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, AppTheme.gutter)
+                    .guideScreenMargins()
                     .padding(.top, GuideDetailChrome.contentTop)
                 }
                 .guideTabBarPadding()
@@ -4824,6 +4823,6 @@ private struct ArchivedIntentionsView: View {
                 .foregroundStyle(palette.textSecondary)
         }
         .multilineTextAlignment(.center)
-        .padding(.horizontal, AppTheme.gutter)
+        .guideScreenMargins()
     }
 }

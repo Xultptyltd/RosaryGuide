@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct FifteenPromisesView: View {
+    @Environment(\.guideLayout) private var layout
     @Environment(\.palette) private var palette
 
     var body: some View {
@@ -47,11 +48,10 @@ struct FifteenPromisesView: View {
                 .padding(.horizontal, AppTheme.Space.lg)
                 .guideSurface(in: RoundedRectangle(cornerRadius: AppTheme.containerRadius, style: .continuous))
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.top, AppTheme.Space.xxl)
-            .padding(.bottom, AppTheme.Space.section)
-            .frame(maxWidth: 576, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            .padding(.bottom, layout.sectionSpacing)
+            .guideReadableColumn(preferred: AppTheme.Layout.articlePreferredWidth)
         }
         .guideTabBarPadding()
         .guideDetailChrome(RosaryPromises.title)

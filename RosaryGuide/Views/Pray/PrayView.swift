@@ -438,7 +438,7 @@ struct PrayView: View {
                             locus(step)
                             announceBody(step)
                         }
-                        .padding(.horizontal, AppTheme.gutter)
+                        .guideScreenMargins()
                         .padding(.top, textTopPadding)
                         .padding(.bottom, AppTheme.Space.lg + readingBottomPad)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -657,7 +657,7 @@ struct PrayView: View {
             onScroll: scrollToBottom,
             onAdvance: { advance() }
         )
-        .padding(.horizontal, AppTheme.gutter)
+        .guideScreenMargins()
         .padding(.top, AppTheme.Space.sm)
         .padding(.bottom, AppTheme.Space.lg)
         .guideFooterBackdrop(prayerBackground: true)
@@ -684,7 +684,7 @@ struct PrayView: View {
                             .transition(.opacity)
                         }
                         .guideAnimation(.easeInOut(duration: 0.22), value: language)
-                        .padding(.horizontal, AppTheme.gutter)
+                        .guideScreenMargins()
                         // At least 48pt from the close button to this title.
                         // The in-flow stage track already covers most of that;
                         // this pad is the rest (and never less than the old 4pt).
@@ -988,7 +988,7 @@ struct PrayView: View {
                                 addRequests: intentionAddRequests
                             )
                         }
-                        .padding(.horizontal, AppTheme.gutter)
+                        .guideScreenMargins()
                         .padding(.top, prayerTitleTopPadding)
                         .padding(.bottom, AppTheme.Space.lg)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1050,7 +1050,7 @@ struct PrayView: View {
 
                         PillButton(title: "Next", filled: true) { advance() }
                     }
-                    .padding(.horizontal, AppTheme.gutter)
+                    .guideScreenMargins()
                     .padding(.top, AppTheme.Space.md)
                     .padding(.bottom, AppTheme.Space.lg)
                     .guideFooterBackdrop(prayerBackground: true)
@@ -1206,7 +1206,7 @@ struct PrayView: View {
                 languageChipsSlot
             }
         }
-        .padding(.horizontal, AppTheme.gutter)
+        .guideScreenMargins()
         .padding(.bottom, AppTheme.Space.lg)
         .padding(.top, AppTheme.Space.md)
         // Solid foot in document flow (web phone). No upward fade — that covered the rosary.
@@ -1423,8 +1423,8 @@ struct PrayView: View {
                                     prayer: PrayerCatalog.saintMichael,
                                     language: michaelLanguageSelection
                                 )
-                                .frame(maxWidth: 560, alignment: .leading)
-                                .padding(.horizontal, AppTheme.gutter)
+                                .frame(maxWidth: AppTheme.Layout.learnPreferredWidth, alignment: .leading)
+                                .guideScreenMargins()
                                 .frame(maxWidth: .infinity)
                                 .padding(.top, AppTheme.Space.lg)
                                 .padding(.bottom, AppTheme.Space.lg)
@@ -1533,7 +1533,7 @@ struct PrayView: View {
                                 disarmLater { michaelArrowArmed = false }
                             }
                         }
-                        .padding(.horizontal, AppTheme.gutter)
+                        .guideScreenMargins()
                         .padding(.bottom, AppTheme.Space.lg)
                         .padding(.top, AppTheme.Space.md)
                         .guideFooterBackdrop()
@@ -1753,7 +1753,7 @@ struct PrayView: View {
             }
             languageChipsSlot
         }
-        .padding(.horizontal, AppTheme.gutter)
+        .guideScreenMargins()
         .padding(.bottom, AppTheme.Space.lg)
         .padding(.top, AppTheme.Space.md)
         .guideFooterBackdrop(prayerBackground: true)

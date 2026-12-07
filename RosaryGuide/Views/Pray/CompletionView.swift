@@ -107,7 +107,7 @@ struct CompletionView: View {
                     .padding(.bottom, -10)
 
                 completionContent()
-                    .padding(.horizontal, AppTheme.gutter)
+                    .guideScreenMargins()
                     // Laid out before the artwork, so the text keeps its room
                     // and the picture takes whatever is left.
                     .layoutPriority(1)
@@ -422,7 +422,7 @@ struct CompletionView: View {
                 .accessibilityLabel("Saint Michael Prayer")
             }
         }
-        .padding(.horizontal, AppTheme.gutter)
+        .guideScreenMargins()
         .padding(.bottom, 0)
     }
 

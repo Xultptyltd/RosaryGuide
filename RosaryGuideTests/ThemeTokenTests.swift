@@ -15,13 +15,54 @@ final class ThemeTokenTests: XCTestCase {
         XCTAssertEqual(AppTheme.sectionTitleGap, 20)
     }
 
-    func testGutterIsSixteenEverywhere() {
+    func testGutterIsSixteenOnPhoneWidths() {
         XCTAssertEqual(AppTheme.gutter, 16)
         XCTAssertEqual(AppTheme.gutterCompact, 16)
         XCTAssertEqual(AppTheme.Space.lg, 16)
         XCTAssertEqual(AppTheme.gutter(for: 320), 16)
         XCTAssertEqual(AppTheme.gutter(for: 376), 16)
         XCTAssertEqual(AppTheme.gutter(for: 390), 16)
+        XCTAssertEqual(AppTheme.gutter(for: 430), 16)
+        // iPhone 17 Pro Max landscape is regular width but under the iPad threshold.
+        XCTAssertEqual(AppTheme.gutter(for: 956), 16)
+    }
+
+    func testLayoutTokensResolveFromSizeClassAndWidth() {
+        let compact = AppTheme.Layout.compact
+        XCTAssertEqual(compact.screenMargin, 16)
+        XCTAssertEqual(compact.sectionSpacing, 44)
+        XCTAssertEqual(compact.stackSpacing, 12)
+        XCTAssertEqual(compact.cardPadding, 16)
+        XCTAssertEqual(compact.readableWidth, .infinity)
+        XCTAssertEqual(compact.sheetPadding, 16)
+        XCTAssertEqual(compact.sheetPaddingTop, 32)
+        XCTAssertEqual(compact.sheetPaddingBottom, 24)
+
+        let regular = AppTheme.Layout.regular
+        XCTAssertEqual(regular.screenMargin, 24)
+        XCTAssertEqual(regular.sectionSpacing, 48)
+        XCTAssertEqual(regular.stackSpacing, 16)
+        XCTAssertEqual(regular.cardPadding, 20)
+        XCTAssertEqual(regular.readableWidth, 720)
+        XCTAssertEqual(regular.sheetPadding, 24)
+        XCTAssertEqual(regular.sheetPaddingTop, 32)
+        XCTAssertEqual(regular.sheetPaddingBottom, 32)
+
+        XCTAssertEqual(AppTheme.Layout.wideRegularMinWidth, 1024)
+        XCTAssertEqual(AppTheme.Layout.metrics(sizeClass: .compact, width: 1366), compact)
+        XCTAssertEqual(AppTheme.Layout.metrics(sizeClass: .regular, width: 956), compact)
+        XCTAssertEqual(AppTheme.Layout.metrics(sizeClass: .regular, width: 1024), regular)
+        XCTAssertEqual(AppTheme.Layout.metrics(sizeClass: .regular, width: 1366), regular)
+        XCTAssertEqual(AppTheme.Layout.metrics(width: 956), compact)
+        XCTAssertEqual(AppTheme.Layout.metrics(width: 1024), regular)
+        XCTAssertEqual(AppTheme.gutter(for: 1024), 24)
+        XCTAssertEqual(AppTheme.gutter(for: 1366), 24)
+
+        XCTAssertEqual(compact.readableWidth(preferred: 576), 576)
+        XCTAssertEqual(compact.readableWidth(preferred: 560), 560)
+        XCTAssertEqual(compact.readableWidth(preferred: 640), 640)
+        XCTAssertEqual(regular.readableWidth(preferred: 576), 720)
+        XCTAssertEqual(compact.readableWidth(), .infinity)
     }
 
     func testHeroHeightClampedToWebsiteBand() {

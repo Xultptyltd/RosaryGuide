@@ -76,7 +76,7 @@ struct OnboardingView: View {
                         .accessibilityLabel(selection == pages.count - 1 ? "Begin, page \(selection + 1) of \(pageCount)" : "Continue, page \(selection + 1) of \(pageCount)")
                     }
                 }
-                .padding(.horizontal, AppTheme.gutter)
+                .guideScreenMargins()
                 .padding(.bottom, AppTheme.Space.xl)
                 .safeAreaPadding(.bottom)
             }
@@ -168,7 +168,7 @@ struct OnboardingPageView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .center)
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.bottom, AppTheme.Space.xl)
     }
 
@@ -337,7 +337,7 @@ private struct OnboardingSignInView: View {
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(OnboardingCopy.signInQuoteAccessibilityLabel)
             .guideReveal(delay: 0.05)
@@ -395,7 +395,7 @@ private struct OnboardingSignInView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, AppTheme.Space.sm)
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.bottom, AppTheme.Space.xl)
             .guideAnimation(.easeOut(duration: 0.2), value: auth.errorMessage)
             .guideReveal(delay: 0.14)

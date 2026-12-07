@@ -291,7 +291,7 @@ struct SettingsView: View {
                 .padding(.top, 40 - AppTheme.Space.xl)
                 .padding(.bottom, AppTheme.Space.xxl)
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.top, GuideDetailChrome.contentTop)
         }
     }
@@ -1010,7 +1010,7 @@ private struct SettingsDetailScaffold<Content: View>: View {
             VStack(alignment: .leading, spacing: AppTheme.sectionGap) {
                 content()
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.top, GuideDetailChrome.contentTop)
             .padding(.bottom, AppTheme.Space.xxl)
         }
@@ -1366,7 +1366,7 @@ private struct RosaryResetFooter: View {
         PillButton(title: "Reset to default", filled: false, tertiary: true) {
             confirmReset = true
         }
-        .padding(.horizontal, AppTheme.gutter)
+        .guideScreenMargins()
         .padding(.top, AppTheme.Space.md)
         .padding(.bottom, AppTheme.Space.md)
         .guideFooterBackdrop()
@@ -1391,7 +1391,7 @@ struct RosarySettingsSheet: View {
                     // Leaving the Rosary is the header's close button, not a row here.
                     RosarySettingsRows()
                 }
-                .padding(.horizontal, AppTheme.gutter)
+                .guideScreenMargins()
                 .padding(.top, AppTheme.Space.lg)
                 .padding(.bottom, AppTheme.Space.xxl)
             }
@@ -1795,8 +1795,8 @@ private struct SettingsLegalDocumentScreen: View {
                 }
             }
             .textSelection(.enabled)
-            .frame(maxWidth: 640, alignment: .leading)
-            .padding(.horizontal, AppTheme.gutter)
+            .frame(maxWidth: AppTheme.Layout.settingsPreferredWidth, alignment: .leading)
+            .guideScreenMargins()
             .frame(maxWidth: .infinity)
             .padding(.top, GuideDetailChrome.contentTop)
         }

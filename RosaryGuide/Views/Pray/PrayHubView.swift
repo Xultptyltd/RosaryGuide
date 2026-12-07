@@ -140,7 +140,7 @@ struct PrayHubView: View {
                     (PrayerCatalog.concluding, nil), (PrayerCatalog.signOfTheCross, nil)
                 ])
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.top, GuideDetailChrome.contentTop)
         }
         .guideTabBarPadding()
@@ -884,7 +884,7 @@ private struct LearnArticleView: View {
                     }
                 }
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.top, AppTheme.Space.xxl)
         }
         .guideTabBarPadding()
@@ -941,7 +941,7 @@ private struct AllPrayersView: View {
                     }
                 }
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.top, GuideDetailChrome.contentTop)
         }
         .guideTabBarPadding()
@@ -1074,8 +1074,8 @@ private struct LearnPrayerDetailView: View {
                 aboutBlock
 
             }
-            .frame(maxWidth: 560, alignment: .leading)
-            .padding(.horizontal, AppTheme.gutter)
+            .frame(maxWidth: AppTheme.Layout.learnPreferredWidth, alignment: .leading)
+            .guideScreenMargins()
             .frame(maxWidth: .infinity)
             .padding(.top, AppTheme.Space.lg)
             .padding(.bottom, AppTheme.Space.section)
@@ -1298,8 +1298,8 @@ private struct DevotionDetailView: View {
 
                 aboutSection
             }
-            .frame(maxWidth: 560, alignment: .leading)
-            .padding(.horizontal, AppTheme.gutter)
+            .frame(maxWidth: AppTheme.Layout.learnPreferredWidth, alignment: .leading)
+            .guideScreenMargins()
             .frame(maxWidth: .infinity)
             .padding(.top, AppTheme.Space.xl)
         }
@@ -1540,7 +1540,7 @@ struct LearnMysteryDetailView: View {
                     .guidePressable()
                 }
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.top, AppTheme.Space.xl)
         }
         .modifier(OptionalTabBarPadding(enabled: showsPrayAction))

@@ -78,7 +78,7 @@ struct PrayIntentionSheet: View {
 
                     addIntentionCard
                 }
-                .padding(.horizontal, AppTheme.gutter)
+                .guideScreenMargins()
                 .padding(.top, AppTheme.Space.sm)
                 .padding(.bottom, 28)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in

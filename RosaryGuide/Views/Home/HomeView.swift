@@ -298,7 +298,7 @@ struct HomeView: View {
                 glassTheme
             }
             .padding(.top, topInset)
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
         }
         .frame(height: AppTheme.homeHeroHeight(viewport: viewport) + topInset + artworkTop)
     }
@@ -440,8 +440,7 @@ struct HomeView: View {
         .padding(.horizontal, gutter)
         .padding(.top, AppTheme.Space.sm)
         .padding(.bottom, AppTheme.Space.xxl)
-        .frame(maxWidth: 576, alignment: .leading)
-        .frame(maxWidth: .infinity)
+        .guideReadableColumn(preferred: AppTheme.Layout.articlePreferredWidth)
     }
 
     private func syncCurrentIntentionIfNeeded() {
@@ -543,7 +542,7 @@ struct HomeView: View {
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.top, AppTheme.Space.xxl)
             .padding(.bottom, AppTheme.Space.xl)
         }
@@ -816,7 +815,7 @@ struct HomeView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.top, AppTheme.Space.xxl)
             .padding(.bottom, AppTheme.Space.xl)
         }
@@ -825,7 +824,7 @@ struct HomeView: View {
                 pendingFeastDetail = item
                 weekFeastInfo = nil
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.vertical, AppTheme.Space.lg)
             .guideFooterBackdrop()
         }
@@ -1172,7 +1171,7 @@ struct HomeView: View {
                     selectedMysteryDetail = nil
                 }
             }
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.top, AppTheme.Space.md)
             .padding(.bottom, AppTheme.Space.lg)
             .guideFooterBackdrop()
@@ -1223,7 +1222,7 @@ struct HomeView: View {
             // Width first, then the equal gutters: every text block shares one column
             // that is exactly `gutter` from both sheet edges.
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .padding(.horizontal, AppTheme.gutter)
+            .guideScreenMargins()
             .padding(.top, AppTheme.Space.xxl)
             .padding(.bottom, AppTheme.Space.xl)
         }
@@ -1233,7 +1232,7 @@ struct HomeView: View {
         // One detent for the whole set, so swiping never resizes the sheet under the finger.
         // Art uses the same aspect as the home mystery card.
         let pages = MysteryCatalog.mysteries(for: mystery.set)
-        let artHeight = (viewport.width - AppTheme.Space.lg - AppTheme.gutter * 2) / AppTheme.Component.mysteryCardArtAspect
+        let artHeight = (viewport.width - AppTheme.Space.lg - AppTheme.gutter(for: viewport.width) * 2) / AppTheme.Component.mysteryCardArtAspect
         let tallest = pages.map { page -> CGFloat in
             let title = page.title.primary(for: settings.language)
             let excerpt = MysteryScripture.display(for: page, translation: settings.rosaryConfig.translation, language: settings.language)

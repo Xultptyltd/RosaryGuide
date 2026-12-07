@@ -92,10 +92,78 @@ enum AppTheme {
     /// Reserved bottom clearance for content behind the liquid tab bar.
     static let tabBarContentClearance: CGFloat = 108
 
+    /// Screen-template layout metrics. Compact values match today's iPhone
+    /// spacing, including Pro Max landscape (regular width, but narrower than
+    /// `wideRegularMinWidth`). Regular values apply only when the horizontal
+    /// size class is regular *and* the container is at least
+    /// `wideRegularMinWidth` — iPad-class widths, and later unfolded foldables.
+    enum Layout {
+        /// Minimum container width at which regular (iPad-class) metrics apply.
+        /// Today's iPhones, including Pro Max landscape (~956pt), stay compact.
+        static let wideRegularMinWidth: CGFloat = 1024
+
+        /// Existing typographic column caps already used on article-style
+        /// screens. Kept as the compact preferred width so landscape iPhones
+        /// do not change. Wide regular uses `Metrics.readableWidth` instead.
+        static let articlePreferredWidth: CGFloat = 576
+        static let learnPreferredWidth: CGFloat = 560
+        static let settingsPreferredWidth: CGFloat = 640
+
+        struct Metrics: Equatable, Sendable {
+            var screenMargin: CGFloat
+            var sectionSpacing: CGFloat
+            var stackSpacing: CGFloat
+            var cardPadding: CGFloat
+            var readableWidth: CGFloat
+            var sheetPadding: CGFloat
+            var sheetPaddingTop: CGFloat
+            var sheetPaddingBottom: CGFloat
+
+            /// Column cap for a screen that already had a typographic max width.
+            /// Compact (including today's iPhones) keeps `preferred`; wide regular
+            /// uses `readableWidth`.
+            func readableWidth(preferred: CGFloat? = nil) -> CGFloat {
+                if readableWidth.isFinite { return readableWidth }
+                return preferred ?? .infinity
+            }
+        }
+
+        static let compact = Metrics(
+            screenMargin: 16,
+            sectionSpacing: 44,
+            stackSpacing: 12,
+            cardPadding: 16,
+            readableWidth: .infinity,
+            sheetPadding: 16,
+            sheetPaddingTop: 32,
+            sheetPaddingBottom: 24
+        )
+
+        static let regular = Metrics(
+            screenMargin: 24,
+            sectionSpacing: 48,
+            stackSpacing: 16,
+            cardPadding: 20,
+            readableWidth: 720,
+            sheetPadding: 24,
+            sheetPaddingTop: 32,
+            sheetPaddingBottom: 32
+        )
+
+        static func metrics(sizeClass: UserInterfaceSizeClass?, width: CGFloat) -> Metrics {
+            if sizeClass == .regular && width >= wideRegularMinWidth {
+                return regular
+            }
+            return compact
+        }
+
+        static func metrics(width: CGFloat) -> Metrics {
+            metrics(sizeClass: width >= wideRegularMinWidth ? .regular : .compact, width: width)
+        }
+    }
+
     static func gutter(for width: CGFloat) -> CGFloat {
-        // Single source of truth: always `gutter` (16pt), including compact widths.
-        _ = width
-        return gutter
+        Layout.metrics(width: width).screenMargin
     }
 
     static func heroHeight(viewport: CGFloat) -> CGFloat {
@@ -440,6 +508,18 @@ extension EnvironmentValues {
     }
 }
 
+private struct GuideLayoutKey: EnvironmentKey {
+    static let defaultValue = AppTheme.Layout.compact
+}
+
+extension EnvironmentValues {
+    /// Screen-template spacing for the current size class and container width.
+    var guideLayout: AppTheme.Layout.Metrics {
+        get { self[GuideLayoutKey.self] }
+        set { self[GuideLayoutKey.self] = newValue }
+    }
+}
+
 struct ThemedRoot<Content: View>: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
@@ -449,6 +529,7 @@ struct ThemedRoot<Content: View>: View {
         let palette = ThemePalette(scheme: colorScheme, contrast: colorSchemeContrast)
         content()
             .environment(\.palette, palette)
+            .guideLayoutScope()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(palette.bg.ignoresSafeArea())
             .onAppear {
@@ -751,6 +832,78 @@ extension View {
 
 /// Standard system large-title navigation for tab roots.
 /// UIKit owns the collapse, safe areas, material and toolbar placement.
+
+private struct GuideLayoutScopeModifier: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var width: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.guideLayout, AppTheme.Layout.metrics(sizeClass: sizeClass, width: width))
+            .background {
+                GeometryReader { geo in
+                    Color.clear
+                        .accessibilityHidden(true)
+                        .onAppear { width = geo.size.width }
+                        .onChange(of: geo.size.width) { _, newWidth in
+                            width = newWidth
+                        }
+                }
+            }
+    }
+}
+
+private struct GuideScreenMarginsModifier: ViewModifier {
+    @Environment(\.guideLayout) private var layout
+    var edges: Edge.Set
+    var multiplier: CGFloat
+
+    func body(content: Content) -> some View {
+        content.padding(edges, layout.screenMargin * multiplier)
+    }
+}
+
+private struct GuideReadableColumnModifier: ViewModifier {
+    @Environment(\.guideLayout) private var layout
+    var preferred: CGFloat?
+    var alignment: Alignment
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: layout.readableWidth(preferred: preferred), alignment: alignment)
+            .frame(maxWidth: .infinity)
+    }
+}
+
+private struct GuideCardPaddingModifier: ViewModifier {
+    @Environment(\.guideLayout) private var layout
+
+    func body(content: Content) -> some View {
+        content.padding(layout.cardPadding)
+    }
+}
+
+private struct GuideSheetInsetsModifier: ViewModifier {
+    @Environment(\.guideLayout) private var layout
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, layout.sheetPadding)
+            .padding(.top, layout.sheetPaddingTop)
+            .padding(.bottom, layout.sheetPaddingBottom)
+    }
+}
+
+private struct GuideNavListModifier: ViewModifier {
+    @Environment(\.guideLayout) private var layout
+    var pageGutter: CGFloat?
+
+    func body(content: Content) -> some View {
+        let gutter = pageGutter ?? layout.screenMargin
+        content.padding(.horizontal, layout.screenMargin - gutter)
+    }
+}
+
 struct GuideRootChrome: ViewModifier {
     static let contentTop = AppTheme.Space.xl
     let title: String
@@ -810,11 +963,11 @@ struct GuideHalfSheetChrome<Content: View>: View {
         ScrollView(showsIndicators: false) {
             content()
                 .frame(maxWidth: .infinity, alignment: .topLeading)
-                .padding(.horizontal, AppTheme.gutter)
-                .padding(.top, AppTheme.Space.xxl)
-                .padding(.bottom, AppTheme.Space.xl)
+                .guideSheetInsets()
+                .guideReadableColumn()
         }
         .background(palette.bg)
+        .guideLayoutScope()
     }
 }
 
@@ -1043,6 +1196,7 @@ private struct MorphingTitleWidthKey: PreferenceKey {
 struct MorphingNavTitle: View {
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.guideLayout) private var layout
 
     let title: String
     var progress: CGFloat
@@ -1057,8 +1211,8 @@ struct MorphingNavTitle: View {
             CollapsingTitleMetrics.smallSize,
             t
         )
-        // Match page content inset (`AppTheme.gutter` == Space.lg).
-        let gutter = AppTheme.gutter
+        // Match page content inset (`guideLayout.screenMargin`).
+        let gutter = layout.screenMargin
 
         GeometryReader { geo in
             let y = CollapsingTitleMetrics.lerp(
@@ -1843,10 +1997,37 @@ extension View {
     }
 
     /// Chevron nav rows: no card chrome. Cancels any page gutter so content sits
-    /// `AppTheme.gutter` / `Space.lg` (16pt) from the screen edge.
-    /// When `pageGutter` already equals `gutter`, this is a no-op.
-    func guideNavList(pageGutter: CGFloat) -> some View {
-        padding(.horizontal, AppTheme.gutter - pageGutter)
+    /// `guideLayout.screenMargin` from the screen edge.
+    /// When `pageGutter` already equals the current screen margin, this is a no-op.
+    func guideNavList(pageGutter: CGFloat? = nil) -> some View {
+        modifier(GuideNavListModifier(pageGutter: pageGutter))
+    }
+
+    /// Page-edge inset from `guideLayout.screenMargin`.
+    func guideScreenMargins(_ edges: Edge.Set = .horizontal, multiplier: CGFloat = 1) -> some View {
+        modifier(GuideScreenMarginsModifier(edges: edges, multiplier: multiplier))
+    }
+
+    /// Centers content in a typographic column. On today's iPhones this is a
+    /// no-op unless `preferred` is set (existing 560/576/640 caps stay). On
+    /// wide regular widths the column is `Layout.regular.readableWidth`.
+    func guideReadableColumn(preferred: CGFloat? = nil, alignment: Alignment = .leading) -> some View {
+        modifier(GuideReadableColumnModifier(preferred: preferred, alignment: alignment))
+    }
+
+    /// Interior padding for cards and grouped surfaces.
+    func guideCardPadding() -> some View {
+        modifier(GuideCardPaddingModifier())
+    }
+
+    /// Standard sheet content insets (horizontal, top, bottom).
+    func guideSheetInsets() -> some View {
+        modifier(GuideSheetInsetsModifier())
+    }
+
+    /// Measures the current container and publishes `guideLayout` for descendants.
+    func guideLayoutScope() -> some View {
+        modifier(GuideLayoutScopeModifier())
     }
 
     func guideSymbol(size: CGFloat = 17, weight: Font.Weight = .medium, relativeTo textStyle: Font.TextStyle = .body) -> some View {
