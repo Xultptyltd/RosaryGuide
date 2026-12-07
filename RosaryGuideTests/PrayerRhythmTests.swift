@@ -1780,6 +1780,13 @@ final class IntentionListingTests: XCTestCase {
 
 
 final class Dec7LabelTests: XCTestCase {
+    func testBilingualLanguageTitleIsBothAndStoredValueIsUnchanged() {
+        XCTAssertEqual(PrayerLanguage.bilingual.rawValue, "bilingual")
+        XCTAssertEqual(PrayerLanguage.bilingual.title, "Both")
+        XCTAssertEqual(PrayerLanguage.bilingual.chip, "Both")
+        XCTAssertEqual(PrayerLanguage(rawValue: "bilingual"), .bilingual)
+    }
+
     func testOSacramentMostHolyTitleCapitalisation() {
         XCTAssertEqual(PrayerCatalog.sacramentMostHoly.title.english, "O Sacrament Most Holy")
         XCTAssertTrue(PrayerCatalog.sacramentMostHoly.text.english.hasPrefix("O Sacrament Most Holy,"))

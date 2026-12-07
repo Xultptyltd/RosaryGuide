@@ -20,7 +20,7 @@ enum PrayerLanguage: String, CaseIterable, Codable, Identifiable {
         switch self {
         case .english: "English"
         case .latin: "Latin"
-        case .bilingual: "English + Latin"
+        case .bilingual: "Both"
         }
     }
 
