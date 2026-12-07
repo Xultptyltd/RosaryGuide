@@ -7,6 +7,7 @@ struct PrayHubView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Binding var prayLaunch: PrayLaunch?
     @State private var debugShowsRosaryPrayers = false
+    @State private var debugShowsPromises = false
     @State private var debugShowsPrayer = false
     @State private var searchText = ""
     @State private var showingWalkthrough = false
@@ -76,6 +77,13 @@ struct PrayHubView: View {
                 guard DebugHooks.has("-RGDebugRosaryPrayers") else { return }
                 try? await Task.sleep(for: .seconds(2))
                 debugShowsRosaryPrayers = true
+            }
+            // `-RGDebugPromises`: opens the Fifteen Promises page for screenshots.
+            .navigationDestination(isPresented: $debugShowsPromises) { FifteenPromisesView() }
+            .task {
+                guard DebugHooks.has("-RGDebugPromises") else { return }
+                try? await Task.sleep(for: .seconds(2))
+                debugShowsPromises = true
             }
             // `-RGDebugOpenPrayer`: opens the Apostles' Creed page for screenshots.
             .navigationDestination(isPresented: $debugShowsPrayer) { LearnPrayerDetailView(prayer: PrayerCatalog.apostlesCreed) }
@@ -266,6 +274,33 @@ struct PrayHubView: View {
                 }
                 .buttonStyle(.plain).guidePressable()
             }
+            NavigationLink { FifteenPromisesView() } label: {
+                HStack(alignment: .center, spacing: AppTheme.Space.md) {
+                    VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                        Text(RosaryPromises.title)
+                            .font(AppTheme.TypeRole.body(weight: .semibold))
+                            .foregroundStyle(palette.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("Traditionally attributed to Our Lady")
+                            .font(AppTheme.TypeRole.caption)
+                            .foregroundStyle(palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right")
+                        .guideSymbol(size: 12, weight: .regular)
+                        .foregroundStyle(palette.dim)
+                        .accessibilityHidden(true)
+                }
+                .padding(AppTheme.Space.lg)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .guideCard(radius: AppTheme.containerRadius, fill: palette.surface, elevated: false)
+                .contentShape(RoundedRectangle(cornerRadius: AppTheme.containerRadius, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .guidePressable()
+            .padding(.top, AppTheme.Space.md)
+            .accessibilityElement(children: .combine)
         }
     }
 
@@ -315,8 +350,9 @@ struct PrayHubView: View {
         let sets = MysterySetKind.displayOrder.filter { "\($0.shortName) Mysteries".localizedCaseInsensitiveContains(query) }
         let devotions = !DevotionCatalog.isEnabled ? [] : DevotionCatalog.all.filter { DevotionCatalog.matchesSearch($0, query: query) }
         let feasts = FeastCatalog.searchResults(matching: query, from: dayClock.today)
+        let showsPromises = RosaryPromises.matchesSearch(query)
         return VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-            if prayers.isEmpty && sets.isEmpty && devotions.isEmpty && feasts.isEmpty {
+            if prayers.isEmpty && sets.isEmpty && devotions.isEmpty && feasts.isEmpty && !showsPromises {
                 Text("Nothing can be found. Try another search")
                     .font(AppTheme.TypeRole.bodySmall).foregroundStyle(palette.dim)
             }
@@ -334,6 +370,11 @@ struct PrayHubView: View {
             ForEach(devotions) { devotion in
                 NavigationLink { DevotionDetailView(devotion: devotion, prayLaunch: $prayLaunch) } label: {
                     hubRow(devotion.title, detail: devotion.eyebrow, symbol: "book.closed")
+                }.guidePressable()
+            }
+            if showsPromises {
+                NavigationLink { FifteenPromisesView() } label: {
+                    hubRow(RosaryPromises.title, detail: "Traditionally attributed to Our Lady", symbol: "list.number")
                 }.guidePressable()
             }
         }
