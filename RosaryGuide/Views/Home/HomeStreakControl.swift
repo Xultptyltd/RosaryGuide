@@ -154,16 +154,9 @@ private struct StreaksDetailSheet: View {
                 // From the history link down, the gaps around the curved divider match the
                 // 16pt clear space GuideSectionBoundary gives it on Profile, Home, Pray and Settings.
                 VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
-                    Button(action: onSeeAllHistory) {
-                        Text("View prayer history")
-                            .font(AppTheme.TypeRole.body(weight: .medium))
-                            .foregroundStyle(palette.accentText)
-                            .frame(minHeight: AppTheme.Accessibility.minHitTarget, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("View prayer history")
-                    .accessibilityHint("Opens History in Profile.")
+                    // Same underlined ink text button as "Back to today" on Home.
+                    GuideTextButton(title: "View prayer history", alignment: .leading, action: onSeeAllHistory)
+                        .accessibilityHint("Opens History in Profile.")
 
                     // The large curved section divider used between sections on Profile and Home,
                     // full-bleed to the sheet edges like there.
