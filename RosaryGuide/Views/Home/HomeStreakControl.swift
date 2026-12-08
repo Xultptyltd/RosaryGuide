@@ -151,23 +151,27 @@ private struct StreaksDetailSheet: View {
                     "\(label): \(day.prayed ? "prayed" : day.isToday ? "today" : day.isFuture ? "upcoming" : "no prayer recorded")"
                 }.joined(separator: ". "))
 
-                Button(action: onSeeAllHistory) {
-                    Text("View prayer history")
-                        .font(AppTheme.TypeRole.body(weight: .medium))
-                        .foregroundStyle(palette.accentText)
-                        .frame(minHeight: AppTheme.Accessibility.minHitTarget, alignment: .leading)
-                        .contentShape(Rectangle())
+                // From the history link down, the gaps around the curved divider match the
+                // 16pt clear space GuideSectionBoundary gives it on Profile, Home, Pray and Settings.
+                VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+                    Button(action: onSeeAllHistory) {
+                        Text("View prayer history")
+                            .font(AppTheme.TypeRole.body(weight: .medium))
+                            .foregroundStyle(palette.accentText)
+                            .frame(minHeight: AppTheme.Accessibility.minHitTarget, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("View prayer history")
+                    .accessibilityHint("Opens History in Profile.")
+
+                    // The large curved section divider used between sections on Profile and Home,
+                    // full-bleed to the sheet edges like there.
+                    GuideSectionDivider()
+                        .guideScreenMargins(multiplier: -1)
+
+                    stats
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("View prayer history")
-                .accessibilityHint("Opens History in Profile.")
-
-                // The large curved section divider used between sections on Profile and Home,
-                // full-bleed to the sheet edges like there.
-                GuideSectionDivider()
-                    .guideScreenMargins(multiplier: -1)
-
-                stats
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .guideSheetInsets()
@@ -214,6 +218,9 @@ private struct StreaksDetailSheet: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(StreakStats.weeksInARowLabel(weeksRhythm.weekRun)). Prayed at least once each week")
+
+            Hairline()
+                .accessibilityHidden(true)
 
             HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.sm) {
                 Text("\(daysThisYear)")
