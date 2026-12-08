@@ -3536,10 +3536,37 @@ private struct PrayerJourneyView: View {
 
     private var partialDayStarts: Set<TimeInterval> {
         let calendar = Calendar.current
-        return Set(completedDecades.map { calendar.startOfDay(for: $0.completedAt).timeIntervalSince1970 })
+        let stored = Set(completedDecades.map { calendar.startOfDay(for: $0.completedAt).timeIntervalSince1970 })
+        #if DEBUG
+        return stored.union(sampleCalendarDays.partial)
+        #else
+        return stored
+        #endif
     }
+    /// Calendar's completed-Rosary days, plus DEBUG sample days for screenshots.
+    private var calendarPrayedDayStarts: Set<TimeInterval> {
+        #if DEBUG
+        return prayedDayStarts.union(sampleCalendarDays.prayed)
+        #else
+        return prayedDayStarts
+        #endif
+    }
+    #if DEBUG
+    /// DEBUG `-RGDebugSampleHistory`: the sample History rows also mark the month calendar,
+    /// so screenshots show completed and partial days. Rendering only.
+    private var sampleCalendarDays: (prayed: Set<TimeInterval>, partial: Set<TimeInterval>) {
+        let calendar = Calendar.current
+        var prayed: Set<TimeInterval> = []
+        var partial: Set<TimeInterval> = []
+        for row in sampleHistoryRows {
+            let start = calendar.startOfDay(for: row.date).timeIntervalSince1970
+            if row.kind == .rosary { prayed.insert(start) } else { partial.insert(start) }
+        }
+        return (prayed, partial)
+    }
+    #endif
     private var rhythm: PrayerRhythm { PrayerRhythm(prayedDayStarts: prayedDayStarts.union(partialDayStarts)) }
-    private var month: JourneyMonth { JourneyMonth(prayedDayStarts: prayedDayStarts, partialDayStarts: partialDayStarts, now: visibleMonth) }
+    private var month: JourneyMonth { JourneyMonth(prayedDayStarts: calendarPrayedDayStarts, partialDayStarts: partialDayStarts, now: visibleMonth) }
     private var monthSessions: [CompletedPrayerSession] {
         let interval = Calendar.current.dateInterval(of: .month, for: visibleMonth)
         return completedSessions.filter { session in
@@ -4036,15 +4063,10 @@ private struct JourneyCalendarCell: View {
     var body: some View {
         ZStack {
             if let day {
+                // Completed Rosary and today: Marian-blue outline. Partial: secondary-grey outline.
                 Circle()
-                    .fill(day.prayed ? palette.accent : .clear)
+                    .strokeBorder(markerStroke(for: day), lineWidth: 2)
                     .frame(width: day.prayed || day.partial || day.isToday ? 32 : 28, height: day.prayed || day.partial || day.isToday ? 32 : 28)
-                    .overlay {
-                        if day.partial || day.isToday {
-                            Circle()
-                                .strokeBorder(palette.accent, lineWidth: 2)
-                        }
-                    }
                     .opacity(day.prayed || day.partial || day.isToday ? 1 : 0)
 
                 Text("\(day.number)")
@@ -4057,8 +4079,13 @@ private struct JourneyCalendarCell: View {
         .accessibilityLabel(accessibilityLabel)
     }
 
+    private func markerStroke(for day: JourneyMonth.Day) -> Color {
+        if day.prayed || day.isToday { return palette.accent }
+        if day.partial { return palette.textSecondary }
+        return .clear
+    }
+
     private func foreground(for day: JourneyMonth.Day) -> Color {
-        if day.prayed { return palette.onAccent }
         if day.isFuture { return palette.futureDayText }
         return palette.ink
     }
@@ -4092,9 +4119,9 @@ private struct JourneyLegendDot: View {
     private var marker: some View {
         switch style {
         case .prayed:
-            Circle().fill(palette.accent).frame(width: 12, height: 12)
-        case .partial:
             Circle().strokeBorder(palette.accent, lineWidth: 2).frame(width: 12, height: 12)
+        case .partial:
+            Circle().strokeBorder(palette.textSecondary, lineWidth: 2).frame(width: 12, height: 12)
         }
     }
 }
