@@ -7,6 +7,8 @@ final class SettingsStore {
         static let language = "settings.language"
         static let rosaryLanguage = "settings.rosaryLanguage"
         static let appearance = "settings.appearance"
+        /// Set once this device has decided its appearance default (Dark for a fresh install).
+        static let appearanceDefaultResolved = "settings.appearance.defaultResolved"
         static let saintMichael = "settings.includeSaintMichael"
         static let haptics = "settings.hapticsEnabled"
         static let textSize = "settings.textSize"
@@ -188,7 +190,7 @@ final class SettingsStore {
         let legacyLanguage = PrayerLanguage(rawValue: defaults.string(forKey: Keys.language) ?? "") ?? .english
         language = legacyLanguage
         rosaryLanguage = PrayerLanguage(rawValue: defaults.string(forKey: Keys.rosaryLanguage) ?? "") ?? legacyLanguage
-        appearance = AppearancePreference(rawValue: defaults.string(forKey: Keys.appearance) ?? "") ?? .system
+        appearance = Self.initialAppearance(defaults: defaults)
         includeSaintMichael = defaults.object(forKey: Keys.saintMichael) as? Bool ?? false
         rosaryConfig = defaults.data(forKey: Keys.rosaryConfig)
             .flatMap { try? JSONDecoder().decode(RosaryConfig.self, from: $0) } ?? .default
@@ -215,6 +217,40 @@ final class SettingsStore {
         fieldUpdatedAt = (defaults.dictionary(forKey: Keys.fieldUpdatedAt) as? [String: Double] ?? [:])
             .mapValues { Date(timeIntervalSince1970: $0) }
         fillMissingFieldTimes()
+    }
+
+    /// A fresh install starts in Dark. A saved choice (System, Light or Dark) is always kept.
+    ///
+    /// "No saved value" alone cannot tell a fresh install from an existing user who never
+    /// opened Color theme, because the old System default was never written. So, once per
+    /// device, a missing value on a device that already has app data keeps System (recorded
+    /// locally, not as a user change), and only a device with no app data gets Dark.
+    /// Writing the value straight to defaults skips `didSet`, so no change time is stamped and
+    /// a signed-in account's synced appearance still wins the merge.
+    static func initialAppearance(defaults: UserDefaults) -> AppearancePreference {
+        if let saved = defaults.string(forKey: Keys.appearance).flatMap(AppearancePreference.init(rawValue:)) {
+            return saved
+        }
+        if defaults.bool(forKey: Keys.appearanceDefaultResolved) {
+            // Resolved before but the value is gone (for example after Delete account): Dark.
+            defaults.set(AppearancePreference.dark.rawValue, forKey: Keys.appearance)
+            return .dark
+        }
+        defaults.set(true, forKey: Keys.appearanceDefaultResolved)
+        let resolved: AppearancePreference = hasPriorUseData(defaults: defaults) ? .system : .dark
+        defaults.set(resolved.rawValue, forKey: Keys.appearance)
+        return resolved
+    }
+
+    /// True when this device already ran the app before: onboarding done, prayer progress,
+    /// app opens, intentions, or any saved setting.
+    static func hasPriorUseData(defaults: UserDefaults) -> Bool {
+        let exact: Set<String> = ["onboarding.completed"]
+        let prefixes = ["session.", "offer.", "settings.", "rosary.", "sync.", "review."]
+        return defaults.dictionaryRepresentation().keys.contains { key in
+            guard key != Keys.appearanceDefaultResolved else { return false }
+            return exact.contains(key) || prefixes.contains { key.hasPrefix($0) }
+        }
     }
 
     /// Settings from before per-field times: every field counts as changed when the set last

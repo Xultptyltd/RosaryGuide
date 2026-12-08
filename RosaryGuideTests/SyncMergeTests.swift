@@ -192,6 +192,56 @@ final class PreferencesMergeTests: XCTestCase {
     }
 }
 
+final class AppearanceDefaultTests: XCTestCase {
+    private func freshDefaults(_ name: String = #function) -> UserDefaults {
+        let suite = "AppearanceDefaultTests.\(name)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        return defaults
+    }
+
+    func testFreshInstallDefaultsToDark() {
+        let defaults = freshDefaults()
+        let settings = SettingsStore(defaults: defaults)
+        XCTAssertEqual(settings.appearance, .dark)
+        XCTAssertEqual(defaults.string(forKey: "settings.appearance"), "dark", "The fresh-install default is recorded")
+        XCTAssertEqual(settings.preferencesUpdatedAt, .syncNever, "The default is not a user change")
+        // Next launch keeps it.
+        XCTAssertEqual(SettingsStore(defaults: defaults).appearance, .dark)
+    }
+
+    func testExistingSavedValuesAreKept() {
+        for saved in ["system", "light", "dark"] {
+            let defaults = freshDefaults("saved-\(saved)")
+            defaults.set(saved, forKey: "settings.appearance")
+            XCTAssertEqual(SettingsStore(defaults: defaults).appearance.rawValue, saved)
+        }
+    }
+
+    func testExistingUserWithoutSavedAppearanceKeepsSystem() {
+        let defaults = freshDefaults()
+        defaults.set(true, forKey: "onboarding.completed")
+        let settings = SettingsStore(defaults: defaults)
+        XCTAssertEqual(settings.appearance, .system)
+        XCTAssertEqual(defaults.string(forKey: "settings.appearance"), "system")
+        XCTAssertEqual(settings.preferencesUpdatedAt, .syncNever)
+    }
+
+    func testSyncedAppearanceWinsOverFreshInstallDarkDefault() {
+        let defaults = freshDefaults()
+        let settings = SettingsStore(defaults: defaults)
+        XCTAssertEqual(settings.appearance, .dark)
+        var remote = SyncedPreferences.defaults
+        remote.appearance = .light
+        remote.updatedAt = Date(timeIntervalSince1970: 1_790_000_000)
+        let merged = SyncedPreferences.merge(local: settings.syncedPreferences, remote: remote)
+        XCTAssertEqual(merged.appearance, .light)
+        settings.applySynced(merged)
+        XCTAssertEqual(settings.appearance, .light)
+        XCTAssertEqual(SettingsStore(defaults: defaults).appearance, .light)
+    }
+}
+
 final class RosaryHistoryMergeTests: XCTestCase {
     private let now = Date()
 
