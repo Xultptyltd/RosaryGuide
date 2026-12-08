@@ -80,7 +80,7 @@ struct HomeStreakControl: View {
     }
 }
 
-/// Streak sheet, laid out like the "Prayer rhythm" reference: a centred title,
+/// Streak sheet, laid out like the reference: a centred "Prayer streaks" title,
 /// two current/best cards, the Mon–Sun week strip, a "View prayer history" link,
 /// a divider, and the weeks-in-a-row and days-prayed-this-year counts, with a
 /// pinned Done button at the bottom.
@@ -119,11 +119,6 @@ private struct StreaksDetailSheet: View {
         PrayerRhythm(prayedDayStarts: rhythmPrayerDays, now: dayClock.today)
     }
 
-    /// Completed-Rosary days only, for the week-strip markers.
-    private var rosaryWeek: PrayerRhythm {
-        PrayerRhythm(prayedDayStarts: session.completedDayStarts, now: dayClock.today)
-    }
-
     private var daysThisYear: Int {
         StreakStats.completedDaysThisYear(dayKeys: session.completedDayKeys, now: dayClock.today)
     }
@@ -135,7 +130,7 @@ private struct StreaksDetailSheet: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: AppTheme.Space.xl) {
-                Text("Prayer rhythm")
+                Text("Prayer streaks")
                     .font(AppTheme.TypeRole.headline(weight: .medium))
                     .foregroundStyle(palette.ink)
                     .multilineTextAlignment(.center)
@@ -144,13 +139,17 @@ private struct StreaksDetailSheet: View {
 
                 cards
 
+                // Heading style matches Home's "This week"; the row is the Profile "Your prayer"
+                // week row, reused so both places mark days the same way.
                 VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-                    Text("This week")
-                        .font(AppTheme.TypeRole.headline(weight: .medium))
-                        .foregroundStyle(palette.ink)
+                    GuideSectionLabel(text: "This week", prominence: .strong)
                         .accessibilityAddTraits(.isHeader)
-                    weekStrip
+                    PrayerRhythmWeekStrip(rhythm: weeksRhythm)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("This week. " + zip(weeksRhythm.weekdayLabels, weeksRhythm.currentWeek).map { label, day in
+                    "\(label): \(day.prayed ? "prayed" : day.isToday ? "today" : day.isFuture ? "upcoming" : "no prayer recorded")"
+                }.joined(separator: ". "))
 
                 Button(action: onSeeAllHistory) {
                     Text("View prayer history")
@@ -163,7 +162,10 @@ private struct StreaksDetailSheet: View {
                 .accessibilityLabel("View prayer history")
                 .accessibilityHint("Opens History in Profile.")
 
-                Hairline()
+                // The large curved section divider used between sections on Profile and Home,
+                // full-bleed to the sheet edges like there.
+                GuideSectionDivider()
+                    .guideScreenMargins(multiplier: -1)
 
                 stats
             }
@@ -281,66 +283,5 @@ private struct StreaksDetailSheet: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title), \(StreakStats.dayCount(stats.current)), \(StreakStats.bestDaysLabel(stats.best))")
-    }
-
-    private var weekStrip: some View {
-        let labels = weeksRhythm.weekdayLabels
-        let days = weeksRhythm.currentWeek
-        let rosaryDays = rosaryWeek.currentWeek
-        return HStack(spacing: 0) {
-            ForEach(Array(days.indices), id: \.self) { index in
-                let day = days[index]
-                let prayedRosary = index < rosaryDays.count && rosaryDays[index].prayed
-                let full = index < labels.count ? labels[index] : ""
-                // Accessibility sizes: one letter per day, as on the Rhythm card, so labels don't collide.
-                let weekday = dynamicTypeSize.isAccessibilitySize ? String(full.prefix(1)) : full
-                weekDayCell(label: weekday, day: day, prayedRosary: prayedRosary)
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("This week")
-    }
-
-    private func weekDayCell(label: String, day: PrayerRhythm.Day, prayedRosary: Bool) -> some View {
-        let numberColor: Color = day.isFuture ? palette.faint : palette.ink
-        let weekdayColor = day.isFuture ? palette.faint : palette.dim
-
-        return VStack(spacing: AppTheme.Space.xs) {
-            Text(label)
-                .font(AppTheme.TypeRole.calendarCaption)
-                .foregroundStyle(weekdayColor)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-
-            Text("\(day.number)")
-                .font(AppTheme.TypeRole.calendarDay(weight: day.isToday ? .medium : .regular))
-                .foregroundStyle(numberColor)
-                .monospacedDigit()
-                .frame(minWidth: 32, minHeight: 32)
-                .background {
-                    if day.isToday {
-                        Circle()
-                            .strokeBorder(palette.accent, lineWidth: AppTheme.Component.panelStrokeWidth)
-                    }
-                }
-
-            Image(systemName: "checkmark")
-                .guideSymbol(size: 11, weight: .semibold, relativeTo: .caption)
-                .foregroundStyle(palette.accentText)
-                .opacity(prayedRosary ? 1 : 0)
-                .accessibilityHidden(true)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(weekDayAccessibilityLabel(label: label, day: day, prayedRosary: prayedRosary))
-    }
-
-    private func weekDayAccessibilityLabel(label: String, day: PrayerRhythm.Day, prayedRosary: Bool) -> String {
-        var parts: [String] = []
-        if !label.isEmpty { parts.append(label) }
-        parts.append("\(day.number)")
-        if day.isToday { parts.append("today") }
-        if prayedRosary { parts.append("prayed") }
-        return parts.joined(separator: ", ")
     }
 }

@@ -262,7 +262,6 @@ struct PrayerRhythm: Equatable {
 /// Compact weekly preview; its parent button opens the full prayer calendar.
 struct PrayerRhythmCard: View {
     @Environment(\.palette) private var palette
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var rhythm: PrayerRhythm
 
@@ -296,21 +295,8 @@ struct PrayerRhythmCard: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, AppTheme.PrayerPreview.summaryGap)
 
-            HStack(alignment: .top, spacing: AppTheme.Space.none) {
-                ForEach(rhythm.currentWeek.indices, id: \.self) { index in
-                    VStack(spacing: AppTheme.PrayerPreview.dayLabelGap) {
-                        Text(dynamicTypeSize.isAccessibilitySize
-                             ? String(rhythm.weekdayLabels[index].prefix(1))
-                             : rhythm.weekdayLabels[index])
-                            .font(AppTheme.TypeRole.calendarCaption)
-                            .foregroundStyle(palette.textSecondary)
-                            .lineLimit(1)
-                        dayMarker(rhythm.currentWeek[index])
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            .padding(.top, AppTheme.PrayerPreview.weekGap)
+            PrayerRhythmWeekStrip(rhythm: rhythm)
+                .padding(.top, AppTheme.PrayerPreview.weekGap)
         }
         .padding(AppTheme.PrayerPreview.cardInset)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -319,6 +305,32 @@ struct PrayerRhythmCard: View {
         .accessibilityLabel("Your prayer, \(weeklySummary). " + zip(rhythm.weekdayLabels, rhythm.currentWeek).map { label, day in
             "\(label): \(day.prayed ? "prayed" : day.isToday ? "today" : day.isFuture ? "upcoming" : "no prayer recorded")"
         }.joined(separator: ". "))
+    }
+}
+
+/// The current week's row from the Profile "Your prayer" card: weekday labels above
+/// each day's marker (prayed tick, today ring, or dot). Shared with the streaks sheet.
+struct PrayerRhythmWeekStrip: View {
+    @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var rhythm: PrayerRhythm
+
+    var body: some View {
+        HStack(alignment: .top, spacing: AppTheme.Space.none) {
+            ForEach(rhythm.currentWeek.indices, id: \.self) { index in
+                VStack(spacing: AppTheme.PrayerPreview.dayLabelGap) {
+                    Text(dynamicTypeSize.isAccessibilitySize
+                         ? String(rhythm.weekdayLabels[index].prefix(1))
+                         : rhythm.weekdayLabels[index])
+                        .font(AppTheme.TypeRole.calendarCaption)
+                        .foregroundStyle(palette.textSecondary)
+                        .lineLimit(1)
+                    dayMarker(rhythm.currentWeek[index])
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
     }
 
     private func dayMarker(_ day: PrayerRhythm.Day) -> some View {
