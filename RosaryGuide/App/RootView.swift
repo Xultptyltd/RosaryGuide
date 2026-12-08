@@ -1,4 +1,5 @@
 import SwiftUI
+import Observation
 
 enum PrayLaunch: Identifiable, Hashable {
     case fresh(MysterySetKind, intentionId: UUID? = nil, startingDecade: Int? = nil)
@@ -75,6 +76,7 @@ struct RootView: View {
     @Environment(AuthStore.self) private var auth
     @Environment(\.palette) private var palette
     @Environment(NotificationDeepLink.self) private var deepLink
+    @Environment(ProfileHistoryNavigation.self) private var profileHistory
     @State private var prayLaunch: PrayLaunch?
     @State private var completedFromHome = false
     @State private var homeScrollReset = 0
@@ -84,6 +86,9 @@ struct RootView: View {
         rootTabs
             .onChange(of: deepLink.pending, initial: true) { _, pending in
                 if case .feast = pending { tab = .calendar }
+            }
+            .onChange(of: profileHistory.requestID) { _, requestID in
+                if requestID > 0 { tab = .intentions }
             }
             // The cover is modal, but the audit still walks the tab tree
             // behind it and flags leftover decorative nodes. Hide that tree
@@ -164,6 +169,22 @@ struct RootView: View {
     .environment(AuthStore())
     .environment(DayClock())
     .environment(NotificationDeepLink.shared)
+    .environment(ProfileHistoryNavigation.shared)
+}
+
+/// Cross-tab request: the Home streaks sheet asks Profile to open its History tab.
+/// `requestID` only increases, so Root can switch tabs and Profile can push History
+/// without either side clearing a flag the other still needs.
+@MainActor
+@Observable
+final class ProfileHistoryNavigation {
+    static let shared = ProfileHistoryNavigation()
+
+    private(set) var requestID = 0
+
+    func requestProfileHistory() {
+        requestID += 1
+    }
 }
 
 /// Launch-argument hooks for reproducing transitions in the simulator. Always false in release.

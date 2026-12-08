@@ -121,6 +121,7 @@ struct RosaryGuideApp: App {
             .environment(sync)
             .environment(dayClock)
             .environment(appOpenStreaks)
+            .environment(ProfileHistoryNavigation.shared)
             .preferredColorScheme(settings.appearance.colorScheme)
             .onChange(of: settings.appearance, initial: true) { _, appearance in
                 AppearanceWindowStyle.apply(appearance)

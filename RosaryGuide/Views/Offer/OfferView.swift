@@ -32,6 +32,9 @@ struct OfferView: View {
     /// Rows shown under the Add button; more than this shows "See all".
     private static let collapsedIntentionRowLimit = 3
     @Environment(DayClock.self) private var dayClock
+    @Environment(ProfileHistoryNavigation.self) private var profileHistory
+    /// Last streaks-sheet request this Profile screen has already opened.
+    @State private var handledProfileHistoryRequest = 0
     private var todaySet: MysterySetKind {
         MysteryCalendar.assignment(on: dayClock.today).set
     }
@@ -173,6 +176,11 @@ struct OfferView: View {
                     onDelete: { animateIntentionChange { offer.delete(id: item.id) } },
                     onPray: { prayWith(item) }
                 )
+            }
+            .onChange(of: profileHistory.requestID, initial: true) { _, requestID in
+                guard requestID > handledProfileHistoryRequest else { return }
+                handledProfileHistoryRequest = requestID
+                openJourney(.history)
             }
             .navigationDestination(isPresented: $showingJourney) {
                 PrayerJourneyView(

@@ -6,9 +6,15 @@ import SwiftUI
 struct HomeStreakControl: View {
     @Environment(SessionStore.self) private var session
     @Environment(DayClock.self) private var dayClock
+    @Environment(ProfileHistoryNavigation.self) private var profileHistory
     @Environment(\.palette) private var palette
 
     @State private var showingDetail = false
+    /// Set by "See all history"; the Profile History push waits until this sheet has closed.
+    @State private var openHistoryAfterDismiss = false
+    /// Opens at large so the cards, stats, week strip and history button all fit with room.
+    /// Medium stays available as a drag stop, where the content scrolls.
+    @State private var detent: PresentationDetent = .large
 
     private var prayer: StreakStats {
         #if DEBUG
@@ -19,6 +25,7 @@ struct HomeStreakControl: View {
 
     var body: some View {
         Button {
+            detent = .large
             showingDetail = true
         } label: {
             HStack(spacing: 3) {
@@ -36,15 +43,30 @@ struct HomeStreakControl: View {
         .accessibilityLabel(headerAccessibilityLabel)
         .accessibilityHint("Shows your prayer and app streaks.")
         .accessibilityAddTraits(.isButton)
-        .sheet(isPresented: $showingDetail) {
-            StreaksDetailSheet()
-                .guideHalfSheetPresentation()
+        .sheet(isPresented: $showingDetail, onDismiss: {
+            guard openHistoryAfterDismiss else { return }
+            openHistoryAfterDismiss = false
+            profileHistory.requestProfileHistory()
+        }) {
+            StreaksDetailSheet {
+                openHistoryAfterDismiss = true
+                showingDetail = false
+            }
+            .presentationDetents([.medium, .large], selection: $detent)
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(AppTheme.containerRadius)
         }
         #if DEBUG
         .task {
             if DebugHooks.has("-RGDebugOpenStreaks") {
                 try? await Task.sleep(for: .milliseconds(400))
                 showingDetail = true
+                // `-RGDebugStreaksSeeHistory`: taps "See all history" for the History screenshot.
+                if DebugHooks.has("-RGDebugStreaksSeeHistory") {
+                    try? await Task.sleep(for: .seconds(2))
+                    openHistoryAfterDismiss = true
+                    showingDetail = false
+                }
             }
         }
         #endif
@@ -62,6 +84,8 @@ struct HomeStreakControl: View {
 /// current/best cards, the Rhythm weeks run, days prayed this year, and
 /// a Mon–Sun week strip for the current week.
 private struct StreaksDetailSheet: View {
+    var onSeeAllHistory: () -> Void = {}
+
     @Environment(SessionStore.self) private var session
     @Environment(AppOpenStreakStore.self) private var appOpenStreaks
     @Environment(DayClock.self) private var dayClock
@@ -108,7 +132,7 @@ private struct StreaksDetailSheet: View {
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(spacing: AppTheme.Space.xl) {
+            VStack(spacing: AppTheme.Space.xxl) {
                 Text("Streaks help you build a daily prayer habit.")
                     .font(AppTheme.TypeRole.display)
                     .foregroundStyle(palette.ink)
@@ -119,7 +143,7 @@ private struct StreaksDetailSheet: View {
 
                 cards
 
-                VStack(spacing: AppTheme.Space.sm) {
+                VStack(spacing: AppTheme.Space.md) {
                     Text(StreakStats.weeksInARowLabel(weeksRhythm.weekRun))
                     Text(StreakStats.daysPrayingThisYearLabel(daysThisYear))
                 }
@@ -129,9 +153,14 @@ private struct StreaksDetailSheet: View {
                 .frame(maxWidth: .infinity)
 
                 weekStrip
+
+                PillButton(title: "See all history", filled: false, action: onSeeAllHistory)
+                    .accessibilityLabel("See all history")
+                    .accessibilityHint("Opens History in Profile.")
             }
             .frame(maxWidth: .infinity)
             .guideSheetInsets()
+            .padding(.top, AppTheme.Space.lg)
             .guideReadableColumn()
         }
         .background(palette.bg)
@@ -141,8 +170,8 @@ private struct StreaksDetailSheet: View {
     @ViewBuilder
     private var cards: some View {
         let layout = cardsStack
-            ? AnyLayout(VStackLayout(spacing: AppTheme.Space.md))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: AppTheme.Space.md))
+            ? AnyLayout(VStackLayout(spacing: AppTheme.Space.lg))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: AppTheme.Space.lg))
         layout {
             streakCard(
                 title: "Prayer streak",
@@ -158,7 +187,7 @@ private struct StreaksDetailSheet: View {
     }
 
     private func streakCard(title: String, stats: StreakStats, icon: String) -> some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+        VStack(alignment: .leading, spacing: AppTheme.Space.md) {
             Text(title)
                 .font(AppTheme.TypeRole.supportingLabel)
                 .foregroundStyle(palette.dim)
@@ -183,7 +212,7 @@ private struct StreaksDetailSheet: View {
                 .monospacedDigit()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .guideCardPadding()
+        .padding(AppTheme.Space.xl)
         .guideCard(radius: AppTheme.nestedRadius, fill: Color.clear, stroke: true)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(stats.cardAccessibilityLabel(title: title))
@@ -197,7 +226,9 @@ private struct StreaksDetailSheet: View {
             ForEach(Array(days.indices), id: \.self) { index in
                 let day = days[index]
                 let prayedRosary = index < rosaryDays.count && rosaryDays[index].prayed
-                let weekday = index < labels.count ? labels[index] : ""
+                let full = index < labels.count ? labels[index] : ""
+                // Accessibility sizes: one letter per day, as on the Rhythm card, so labels don't collide.
+                let weekday = dynamicTypeSize.isAccessibilitySize ? String(full.prefix(1)) : full
                 weekDayCell(label: weekday, day: day, prayedRosary: prayedRosary)
             }
         }
