@@ -238,4 +238,79 @@ final class StreakStatsDisplayTests: XCTestCase {
             "Days with a Rosary: 4 days now, 12 days best"
         )
     }
+
+    func testSheetCopy() {
+        XCTAssertEqual(StreakStats.weeksInARowLabel(0), "0 weeks in a row")
+        XCTAssertEqual(StreakStats.weeksInARowLabel(1), "1 week in a row")
+        XCTAssertEqual(StreakStats.weeksInARowLabel(4), "4 weeks in a row")
+        XCTAssertEqual(StreakStats.daysPrayingThisYearLabel(0), "0 days praying this year")
+        XCTAssertEqual(StreakStats.daysPrayingThisYearLabel(1), "1 day praying this year")
+        XCTAssertEqual(StreakStats.daysPrayingThisYearLabel(22), "22 days praying this year")
+        XCTAssertEqual(
+            StreakStats(current: 4, best: 12).cardAccessibilityLabel(title: "Prayer streak"),
+            "Prayer streak, 4, best 12"
+        )
+        XCTAssertEqual(
+            StreakStats.empty.cardAccessibilityLabel(title: "App streak"),
+            "App streak, 0, best 0"
+        )
+    }
+}
+
+final class StreakStatsYearCountTests: XCTestCase {
+    private var calendar: Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Australia/Perth")!
+        cal.locale = Locale(identifier: "en_AU")
+        return cal
+    }
+
+    private func date(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
+    }
+
+    private func keys(_ dates: [Date]) -> Set<String> {
+        Set(dates.map { SyncedProgress.dayKey(for: $0, calendar: calendar) })
+    }
+
+    private func count(_ dates: [Date], now: Date) -> Int {
+        StreakStats.completedDaysThisYear(dayKeys: keys(dates), now: now, calendar: calendar)
+    }
+
+    func testEmptyIsZero() {
+        XCTAssertEqual(count([], now: date(2026, 12, 7)), 0)
+    }
+
+    func testCountsDistinctDaysInTheCurrentYearOnly() {
+        let days = [
+            date(2025, 12, 31),
+            date(2026, 1, 1),
+            date(2026, 6, 15),
+            date(2026, 12, 7),
+        ]
+        XCTAssertEqual(count(days, now: date(2026, 12, 7, hour: 21)), 3)
+    }
+
+    func testIncludesTodayAndExcludesFutureDays() {
+        let days = [
+            date(2026, 12, 6),
+            date(2026, 12, 7),
+            date(2026, 12, 8),
+        ]
+        XCTAssertEqual(count(days, now: date(2026, 12, 7, hour: 9)), 2)
+    }
+
+    func testYearBoundaryResetsOnNewYearsDay() {
+        let days = [date(2025, 12, 31), date(2026, 1, 1)]
+        XCTAssertEqual(count(days, now: date(2025, 12, 31, hour: 21)), 1)
+        XCTAssertEqual(count(days, now: date(2026, 1, 1, hour: 1)), 1)
+    }
+
+    func testInvalidKeysAreIgnored() {
+        let dayKeys: Set<String> = ["2026-12-07", "not-a-date", "2025-06-01"]
+        XCTAssertEqual(
+            StreakStats.completedDaysThisYear(dayKeys: dayKeys, now: date(2026, 12, 7), calendar: calendar),
+            1
+        )
+    }
 }

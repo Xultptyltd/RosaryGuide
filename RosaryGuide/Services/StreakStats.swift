@@ -144,4 +144,32 @@ extension StreakStats {
     }
 
     static func dayCount(_ n: Int) -> String { n == 1 ? "1 day" : "\(n) days" }
+
+    /// Distinct completed-Rosary calendar days in the same year as `now`, on or before today.
+    static func completedDaysThisYear(
+        dayKeys: Set<String>,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Int {
+        let year = calendar.component(.year, from: now)
+        let todayStart = calendar.startOfDay(for: now)
+        return dayKeys.reduce(into: 0) { count, key in
+            guard let date = SyncedProgress.date(forDayKey: key, calendar: calendar) else { return }
+            let day = calendar.startOfDay(for: date)
+            guard calendar.component(.year, from: day) == year, day <= todayStart else { return }
+            count += 1
+        }
+    }
+
+    static func weeksInARowLabel(_ n: Int) -> String {
+        n == 1 ? "1 week in a row" : "\(n) weeks in a row"
+    }
+
+    static func daysPrayingThisYearLabel(_ n: Int) -> String {
+        n == 1 ? "1 day praying this year" : "\(n) days praying this year"
+    }
+
+    func cardAccessibilityLabel(title: String) -> String {
+        "\(title), \(current), best \(best)"
+    }
 }
