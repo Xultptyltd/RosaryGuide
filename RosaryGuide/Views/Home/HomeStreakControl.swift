@@ -132,8 +132,7 @@ private struct StreaksDetailSheet: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView(showsIndicators: false) {
+        ScrollView(showsIndicators: false) {
             VStack(spacing: AppTheme.Space.xxl) {
                 Text("Streaks help you build a daily prayer habit.")
                     .font(AppTheme.TypeRole.display)
@@ -161,6 +160,7 @@ private struct StreaksDetailSheet: View {
             .padding(.top, AppTheme.Space.lg)
             .guideReadableColumn()
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             streaksFooter
         }
         .background(palette.bg)
@@ -168,7 +168,7 @@ private struct StreaksDetailSheet: View {
     }
 
     /// Pinned to the bottom of the sheet, the same way "Reset to default" is pinned on
-    /// Customise rosary, but placed below the scroll view so the content stops above it and is never hidden behind it.
+    /// Customise rosary: the content scrolls behind this bar. `safeAreaInset` lets the end of the content scroll up clear of the bar.
     /// Stacked full width, white "See all history" above the blue "Done", matching the
     /// prayer flow's "Add intention" above "Next".
     private var streaksFooter: some View {
@@ -183,6 +183,12 @@ private struct StreaksDetailSheet: View {
         .guideScreenMargins()
         .padding(.top, AppTheme.Space.md)
         .padding(.bottom, AppTheme.Space.md)
+        .background {
+            // Solid page behind the buttons, through the home-indicator area, so
+            // content scrolling behind the bar is covered rather than showing through.
+            palette.bg
+                .ignoresSafeArea(edges: .bottom)
+        }
         .guideFooterBackdrop()
     }
 
