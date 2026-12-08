@@ -43,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -63,7 +64,6 @@ import app.rosaryguide.core.data.journey.PopeMonthIntention
 import app.rosaryguide.core.data.session.IntentionPrivacy
 import app.rosaryguide.core.data.session.IntentionListing
 import app.rosaryguide.core.data.session.OfferIntention
-import app.rosaryguide.core.data.journey.AppOpenStreakStore
 import app.rosaryguide.core.data.session.SessionStore
 import app.rosaryguide.core.designsystem.theme.PageStyle
 import app.rosaryguide.core.designsystem.component.GuestBackupCard
@@ -101,6 +101,7 @@ data class ProfileLaunch(
     val sampleIntentions: Boolean = false,
     val sampleHistory: Boolean = false,
     val sampleStreaks: Boolean = false,
+    val historyRequest: Int = 0,
     val openPapal: Boolean = false,
     val scrollToEnd: Boolean = false,
 )
@@ -118,7 +119,6 @@ fun ProfileScreen(
     onSignIn: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     launch: ProfileLaunch = ProfileLaunch(),
-    appOpenStreakStore: AppOpenStreakStore = AppOpenStreakStore(),
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalThemePalette.current
@@ -175,6 +175,16 @@ fun ProfileScreen(
     var detail by remember { mutableStateOf<OfferIntention?>(null) }
     var journeyHistoryTab by remember { mutableStateOf(launch.journeyHistory) }
     var historyDay by remember { mutableStateOf(launch.historyDay) }
+    var handledHistoryRequest by remember { mutableIntStateOf(0) }
+    LaunchedEffect(launch.historyRequest) {
+        if (launch.historyRequest > handledHistoryRequest) {
+            handledHistoryRequest = launch.historyRequest
+            journeyHistoryTab = true
+            if (stack.lastOrNull() != ProfileDestination.Journey) {
+                stack.add(ProfileDestination.Journey)
+            }
+        }
+    }
 
     val todaySet = remember(today) { MysteryCalendar.assignment(today).set }
     val nowEpochMs = remember(today, zone) { today.atTime(12, 0).atZone(zone).toInstant().toEpochMilli() }
@@ -294,8 +304,6 @@ fun ProfileScreen(
             startOnHistory = journeyHistoryTab,
             initialDay = historyDay,
             onBack = { pop(); historyDay = null },
-            appOpenStreakStore = appOpenStreakStore,
-            sampleStreaks = launch.sampleStreaks,
             modifier = modifier,
         )
     }

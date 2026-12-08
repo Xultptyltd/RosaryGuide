@@ -215,4 +215,55 @@ class StreakStatsTest {
         assertEquals(3, result.best)
         assertTrue(result.best >= result.current)
     }
+
+    @Test
+    fun testCountsDistinctDaysInTheCurrentYearOnly() {
+        val result = StreakStats.completedDaysThisYear(
+            setOf("2025-12-31", "2026-01-01", "2026-06-15", "2026-12-07"),
+            LocalDate.of(2026, 12, 7),
+        )
+        assertEquals(3, result)
+    }
+
+    @Test
+    fun testIncludesTodayAndExcludesFutureDays() {
+        val result = StreakStats.completedDaysThisYear(
+            setOf("2026-12-06", "2026-12-07", "2026-12-08"),
+            LocalDate.of(2026, 12, 7),
+        )
+        assertEquals(2, result)
+    }
+
+    @Test
+    fun testYearBoundaryResetsOnNewYearsDay() {
+        val keys = setOf("2025-12-31", "2026-01-01")
+        assertEquals(1, StreakStats.completedDaysThisYear(keys, LocalDate.of(2025, 12, 31)))
+        assertEquals(1, StreakStats.completedDaysThisYear(keys, LocalDate.of(2026, 1, 1)))
+    }
+
+    @Test
+    fun testInvalidKeysAreIgnoredForYearCount() {
+        assertEquals(
+            1,
+            StreakStats.completedDaysThisYear(setOf("2026-12-07", "not-a-date", "2025-06-01"), LocalDate.of(2026, 12, 7)),
+        )
+    }
+
+    @Test
+    fun testSheetCopy() {
+        assertEquals("0 weeks in a row", StreakStats.weeksInARowLabel(0))
+        assertEquals("1 week in a row", StreakStats.weeksInARowLabel(1))
+        assertEquals("4 weeks in a row", StreakStats.weeksInARowLabel(4))
+        assertEquals("0 days praying this year", StreakStats.daysPrayingThisYearLabel(0))
+        assertEquals("1 day praying this year", StreakStats.daysPrayingThisYearLabel(1))
+        assertEquals("week in a row", StreakStats.weeksInARowPhrase(1))
+        assertEquals("weeks in a row", StreakStats.weeksInARowPhrase(7))
+        assertEquals("day prayed this year", StreakStats.daysPrayedThisYearPhrase(1))
+        assertEquals("days prayed this year", StreakStats.daysPrayedThisYearPhrase(21))
+        assertEquals("Best · 1 day", StreakStats.bestDaysLabel(1))
+        assertEquals("Best · 4 days", StreakStats.bestDaysLabel(4))
+        assertEquals("Prayer streak, none yet", StreakStats.empty.headerAccessibilityLabel())
+        assertEquals("Prayer streak, 4 days", StreakStats(4, 12).headerAccessibilityLabel())
+        assertEquals("Prayer streak, 1 day", StreakStats(1, 1).headerAccessibilityLabel())
+    }
 }

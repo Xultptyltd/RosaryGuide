@@ -25,6 +25,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.rosaryguide.core.data.journey.PrayerRhythm
+import app.rosaryguide.core.designsystem.component.PrayerRhythmWeekStrip
+import app.rosaryguide.core.designsystem.component.WeekStripDay
 import app.rosaryguide.core.designsystem.theme.LocalThemePalette
 import app.rosaryguide.core.designsystem.theme.PageStyle
 import app.rosaryguide.core.designsystem.theme.RosarySpace
@@ -75,47 +77,15 @@ fun PrayerRhythmCard(
             modifier = Modifier.padding(top = RosarySpace.sm),
         )
         Spacer(Modifier.height(RosarySpace.lg))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            rhythm.currentWeek.forEachIndexed { index, day ->
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(
-                        text = rhythm.weekdayLabels.getOrElse(index) { "" },
-                        style = RosaryType.captionPray,
-                        color = palette.textSecondary,
-                        maxLines = 1,
-                    )
-                    Spacer(Modifier.height(RosarySpace.sm))
-                    RhythmDayMarker(day)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RhythmDayMarker(day: PrayerRhythm.Day) {
-    val palette = LocalThemePalette.current
-    Box(
-        modifier = Modifier.size(24.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        when {
-            day.prayed -> Text("✓", style = RosaryType.captionPray, color = palette.accent)
-            day.isToday -> Box(
-                modifier = Modifier
-                    .padding(1.dp)
-                    .size(22.dp)
-                    .border(2.dp, palette.strokeSelected, CircleShape),
-            )
-            else -> Box(
-                modifier = Modifier
-                    .size(12.dp)
-                    .clip(CircleShape)
-                    .background(if (day.isFuture) palette.strokeRegular else palette.strokeStrong),
-            )
-        }
+        PrayerRhythmWeekStrip(
+            days = rhythm.currentWeek.mapIndexed { index, day ->
+                WeekStripDay(
+                    label = rhythm.weekdayLabels.getOrElse(index) { "" },
+                    prayed = day.prayed,
+                    isToday = day.isToday,
+                    isFuture = day.isFuture,
+                )
+            },
+        )
     }
 }

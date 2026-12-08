@@ -555,6 +555,44 @@ private fun AppTabs(
     val completedTodaySets = remember(completedRosaries, today) {
         MysterySetKind.entries.filter { sessionStore.completedToday(it) }.toSet()
     }
+    val completedDayKeys by sessionStore.completedDayKeys.collectAsStateWithLifecycle()
+    val appOpenKeys by appOpenStreakStore.dayKeys.collectAsStateWithLifecycle()
+    val journey by sessionStore.journey.collectAsStateWithLifecycle()
+    val prayerStreak = remember(completedDayKeys, today, debugLaunch.sampleStreaks) {
+        if (debugLaunch.sampleStreaks) app.rosaryguide.core.data.journey.StreakStats.DEBUG_SAMPLE_PRAYER
+        else app.rosaryguide.core.data.journey.StreakStats.from(completedDayKeys, today)
+    }
+    val appOpenStreak = remember(appOpenKeys, today, debugLaunch.sampleStreaks) {
+        if (debugLaunch.sampleStreaks) app.rosaryguide.core.data.journey.StreakStats.DEBUG_SAMPLE_APP_OPEN
+        else app.rosaryguide.core.data.journey.StreakStats.from(appOpenKeys, today)
+    }
+    val homeRhythm = remember(completedDayKeys, journey, today) {
+        val starts = sessionStore.prayedDayStarts().toMutableSet()
+        for (decade in sessionStore.completedDecades) {
+            val day = java.time.Instant.ofEpochMilli(decade.completedAtEpochMs)
+                .atZone(java.time.ZoneId.systemDefault())
+                .toLocalDate()
+            starts += day.atStartOfDay(java.time.ZoneId.systemDefault()).toEpochSecond()
+        }
+        app.rosaryguide.core.data.journey.PrayerRhythm.from(
+            prayedDayStarts = starts,
+            now = today.atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant(),
+            zone = java.time.ZoneId.systemDefault(),
+        )
+    }
+    val daysThisYear = remember(completedDayKeys, today) {
+        app.rosaryguide.core.data.journey.StreakStats.completedDaysThisYear(completedDayKeys, today)
+    }
+    var profileHistoryRequest by remember { mutableIntStateOf(0) }
+    LaunchedEffect(profileHistoryRequest) {
+        if (profileHistoryRequest > 0) {
+            navController.navigate(ProfileRoute) {
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val startRoute: Any = when (debugLaunch.startTab) {
@@ -669,6 +707,13 @@ private fun AppTabs(
                         onAppearance = onAppearance,
                         language = language,
                         translation = translation,
+                        prayerStreak = prayerStreak,
+                        appOpenStreak = appOpenStreak,
+                        rhythm = homeRhythm,
+                        daysThisYear = daysThisYear,
+                        openStreaks = debugLaunch.openStreaks,
+                        streaksHalf = debugLaunch.streaksHalf,
+                        onViewPrayerHistory = { profileHistoryRequest += 1 },
                     )
                 }
             }
@@ -706,10 +751,10 @@ private fun AppTabs(
                     onPrayWith = onPrayWith,
                     onSignIn = onSignIn,
                     onOpenSettings = onOpenSettings,
-                    appOpenStreakStore = appOpenStreakStore,
                     launch = ProfileLaunch(
                         openJourney = debugLaunch.openJourney || debugLaunch.historyDay != null,
                         journeyHistory = debugLaunch.journeyHistory || debugLaunch.historyDay != null,
+                        historyRequest = profileHistoryRequest,
                         openAllIntentions = debugLaunch.openAllIntentions,
                         openEditor = debugLaunch.openIntentionEditor,
                         openArchived = debugLaunch.openArchived,

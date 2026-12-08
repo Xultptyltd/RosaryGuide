@@ -226,8 +226,6 @@ class ParityScreenshotTest {
 
     @Test fun journeyHistoryLight() = shot("prayer-journey-history", dark = false) { Journey(history = true) }
     @Test fun journeyHistoryDark() = shot("prayer-journey-history", dark = true) { Journey(history = true) }
-    @Test fun journeyHistoryStreaksLight() = shot("prayer-journey-history-streaks", dark = false) { Journey(history = true, sampleStreaks = true) }
-    @Test fun journeyHistoryStreaksDark() = shot("prayer-journey-history-streaks", dark = true) { Journey(history = true, sampleStreaks = true) }
 
     @Test fun historyDayLight() = shot("journey-day-sheet", dark = false) { Journey(history = true, day = java.time.LocalDate.of(2026, 11, 17)) }
     @Test fun historyDayDark() = shot("journey-day-sheet", dark = true) { Journey(history = true, day = java.time.LocalDate.of(2026, 11, 17)) }
@@ -804,7 +802,7 @@ class ParityScreenshotTest {
     }
 
     @Composable
-    private fun Journey(history: Boolean, day: LocalDate? = null, openPrayerSheet: Boolean = false, sampleStreaks: Boolean = false) {
+    private fun Journey(history: Boolean, day: LocalDate? = null, openPrayerSheet: Boolean = false) {
         val captureToday = java.time.LocalDate.of(2026, 11, 17)
         JourneyScreen(
             sessionStore = filledStore(captureToday = captureToday),
@@ -815,7 +813,6 @@ class ParityScreenshotTest {
             startOnHistory = history,
             initialDay = day,
             openPrayerSheet = openPrayerSheet,
-            sampleStreaks = sampleStreaks,
             onBack = {},
         )
     }

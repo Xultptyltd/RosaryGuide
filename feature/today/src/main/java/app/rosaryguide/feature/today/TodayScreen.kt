@@ -1,5 +1,6 @@
 package app.rosaryguide.feature.today
 
+import app.rosaryguide.core.designsystem.theme.LocalGuideLayout
 import app.rosaryguide.core.designsystem.theme.guideScreenMargins
 
 import app.rosaryguide.core.data.catalog.MysteryScripture
@@ -159,6 +160,13 @@ fun TodayScreen(
      */
     prefersWeekday: Boolean = false,
     onPrefersWeekdayChange: (Boolean) -> Unit = {},
+    prayerStreak: app.rosaryguide.core.data.journey.StreakStats = app.rosaryguide.core.data.journey.StreakStats.empty,
+    appOpenStreak: app.rosaryguide.core.data.journey.StreakStats = app.rosaryguide.core.data.journey.StreakStats.empty,
+    rhythm: app.rosaryguide.core.data.journey.PrayerRhythm? = null,
+    daysThisYear: Int = 0,
+    openStreaks: Boolean = false,
+    streaksHalf: Boolean = false,
+    onViewPrayerHistory: () -> Unit = {},
 ) {
     val palette = LocalThemePalette.current
     val context = LocalContext.current
@@ -297,6 +305,35 @@ fun TodayScreen(
                             ),
                         ),
                 )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(top = maxOf(topInset, 62.dp), start = LocalGuideLayout.current.screenMargin),
+                ) {
+                    var showStreaks by remember { mutableStateOf(openStreaks) }
+                    HomeStreakControl(
+                        prayer = prayerStreak,
+                        onClick = { showStreaks = true },
+                    )
+                    if (showStreaks) {
+                        PrayerStreaksSheet(
+                            prayer = prayerStreak,
+                            appOpen = appOpenStreak,
+                            rhythm = rhythm ?: app.rosaryguide.core.data.journey.PrayerRhythm.from(
+                                prayedDayStarts = emptySet(),
+                                now = today.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant(),
+                                zone = java.time.ZoneId.systemDefault(),
+                            ),
+                            daysThisYear = daysThisYear,
+                            onDismiss = { showStreaks = false },
+                            onViewHistory = {
+                                showStreaks = false
+                                onViewPrayerHistory()
+                            },
+                            startHalf = streaksHalf,
+                        )
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)

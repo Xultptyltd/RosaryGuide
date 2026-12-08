@@ -87,5 +87,40 @@ data class StreakStats(
             SyncedProgress.dateForDayKey(key)?.minusDays(1)?.toString()
 
         fun days(count: Int): String = if (count == 1) "1 day" else "$count days"
+
+        /** Distinct completed-Rosary calendar days in the same year as [today], on or before today. */
+        fun completedDaysThisYear(dayKeys: Set<String>, today: LocalDate): Int {
+            val year = today.year
+            return dayKeys.count { key ->
+                val day = SyncedProgress.dateForDayKey(key) ?: return@count false
+                day.year == year && !day.isAfter(today)
+            }
+        }
+
+        fun weeksInARowLabel(n: Int): String =
+            if (n == 1) "1 week in a row" else "$n weeks in a row"
+
+        fun weeksInARowPhrase(n: Int): String =
+            if (n == 1) "week in a row" else "weeks in a row"
+
+        fun daysPrayingThisYearLabel(n: Int): String =
+            if (n == 1) "1 day praying this year" else "$n days praying this year"
+
+        fun daysPrayedThisYearPhrase(n: Int): String =
+            if (n == 1) "day prayed this year" else "days prayed this year"
+
+        fun bestDaysLabel(n: Int): String = "Best · ${days(n)}"
     }
+
+    /** Short label for the Home control. Null when there is no current run. */
+    val compactCurrentLabel: String?
+        get() = if (current > 0) days(current) else null
+
+    fun headerAccessibilityLabel(): String {
+        val label = compactCurrentLabel
+        return if (label != null) "Prayer streak, $label" else "Prayer streak, none yet"
+    }
+
+    fun cardAccessibilityLabel(title: String): String =
+        "$title, ${days(current)}, ${bestDaysLabel(best)}"
 }
