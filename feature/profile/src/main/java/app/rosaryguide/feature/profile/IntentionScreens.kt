@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.profile
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
@@ -140,7 +142,7 @@ fun AllIntentionsScreen(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = RosarySpace.gutter)
+                    .guideScreenMargins()
                     // iOS first icon top is 144 pt; without this the Android list sat at 128.
                     .padding(top = 16.dp, bottom = RosarySpace.tabBarContentClearance),
             ) {
@@ -219,7 +221,7 @@ fun IntentionEditorScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
-                    .padding(horizontal = RosarySpace.gutter),
+                    .guideScreenMargins(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 EditorChromeChip(text = "Cancel", enabled = true, onClick = onBack)
@@ -243,7 +245,7 @@ fun IntentionEditorScreen(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = RosarySpace.gutter)
+                .guideScreenMargins()
                 .padding(top = RosarySpace.xl, bottom = RosarySpace.xxl),
             verticalArrangement = Arrangement.spacedBy(RosarySpace.xl),
         ) {
@@ -330,7 +332,7 @@ fun IntentionEditorScreen(
             enabled = canSave,
             onClick = { persist() },
             modifier = Modifier
-                .padding(horizontal = RosarySpace.gutter)
+                .guideScreenMargins()
                 .padding(bottom = RosarySpace.lg)
                 .navigationBarsPadding(),
         )
@@ -470,7 +472,7 @@ fun IntentionDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = RosarySpace.gutter)
+                .guideScreenMargins()
                 .padding(top = 18.dp, bottom = RosarySpace.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -654,7 +656,7 @@ fun ArchivedIntentionsScreen(
         GuideDetailTopBar(title = "Archived intentions", onBack = onBack, milkyOnPlain = true, chevronBack = true)
         if (intentions.isEmpty()) {
             Column(
-                modifier = Modifier.fillMaxSize().padding(horizontal = RosarySpace.gutter),
+                modifier = Modifier.fillMaxSize().guideScreenMargins(),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -667,7 +669,7 @@ fun ArchivedIntentionsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = RosarySpace.gutter)
+                    .guideScreenMargins()
                     .padding(top = 16.dp, bottom = RosarySpace.xl),
             ) {
                 intentions.forEachIndexed { index, item ->

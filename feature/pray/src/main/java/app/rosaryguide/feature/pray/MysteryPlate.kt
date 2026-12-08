@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.pray
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -113,7 +115,7 @@ fun MysteryPlateReading(
     val mystery = step.mystery ?: return
     val eyebrow = mystery.set.shortName.uppercase()
     // Ported from iOS `locus` + `announceBody` + `MysteryFruitLine` for a plate.
-    Column(modifier.padding(horizontal = RosarySpace.gutter).padding(top = 6.dp)) {
+    Column(modifier.guideScreenMargins().padding(top = 6.dp)) {
         Row(
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(RosarySpace.md),
             verticalAlignment = Alignment.Top,

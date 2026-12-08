@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.learn
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import android.app.Activity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -201,7 +203,7 @@ fun RosaryWalkthroughScreen(
                         .weight(1f)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = RosarySpace.gutter),
+                        .guideScreenMargins(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
@@ -229,7 +231,7 @@ fun RosaryWalkthroughScreen(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = RosarySpace.gutter)
+                .guideScreenMargins()
                 .padding(bottom = RosarySpace.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

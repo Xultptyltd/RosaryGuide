@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.profile
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import app.rosaryguide.core.designsystem.theme.PageStyle
@@ -160,7 +162,7 @@ fun JourneyScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = RosarySpace.gutter)
+                .guideScreenMargins()
                 .padding(top = RosarySpace.lg),
         ) {
         val tabs = listOf("Milestones", "History")
@@ -507,7 +509,8 @@ private fun HistoryTab(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(bottom = RosarySpace.xl),
-        verticalArrangement = Arrangement.spacedBy(RosarySpace.xl),
+        // iOS History: calendar, then the list with `.padding(.top, AppTheme.sectionGap)` (44).
+        verticalArrangement = Arrangement.spacedBy(RosarySpace.section),
     ) {
         Column {
             JourneyStreaksRow(
@@ -836,7 +839,7 @@ fun HistoryDaySheet(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = RosarySpace.gutter)
+            .guideScreenMargins()
             // iOS GuideHalfSheetChrome: medium detent (half the screen), xxl top under the
             // overlaid grabber; header title/subtitle spacing sm, then xl to the entries.
             .heightIn(min = (LocalConfiguration.current.screenHeightDp / 2).dp)
@@ -982,7 +985,7 @@ fun JourneyPrayerDetailSheet(
         modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = RosarySpace.gutter)
+            .guideScreenMargins()
             .heightIn(min = (LocalConfiguration.current.screenHeightDp / 2).dp)
             .padding(top = RosarySpace.xxl - HalfSheetGrabberHeight, bottom = RosarySpace.xl)
             .navigationBarsPadding(),

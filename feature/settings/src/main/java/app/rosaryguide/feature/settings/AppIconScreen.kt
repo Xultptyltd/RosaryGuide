@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.settings
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -62,7 +64,7 @@ fun AppIconScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = RosarySpace.gutter)
+                .guideScreenMargins()
                 .padding(top = RosarySpace.lg, bottom = RosarySpace.xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

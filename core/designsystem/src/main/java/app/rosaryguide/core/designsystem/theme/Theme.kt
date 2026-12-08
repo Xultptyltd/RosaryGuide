@@ -18,10 +18,12 @@ fun RosaryGuideTheme(
 ) {
     val colors = if (darkTheme) darkRosaryColors() else lightRosaryColors()
     val palette = ThemePalette(isDark = darkTheme, contrast = contrast)
+    val layout = guideLayoutForWindow()
     CompositionLocalProvider(
         LocalRosaryColors provides colors,
         LocalRosaryDimens provides RosaryDimens(),
         LocalThemePalette provides palette,
+        LocalGuideLayout provides layout,
     ) {
         MaterialTheme(
             colorScheme = colors.toMaterialScheme(),

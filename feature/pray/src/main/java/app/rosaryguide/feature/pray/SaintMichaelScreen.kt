@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.pray
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,7 +68,7 @@ fun SaintMichaelScreen(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = RosarySpace.gutter),
+                .guideScreenMargins(),
         ) {
             Text(
                 text = title?.resolved(language) ?: "Saint Michael the Archangel",
@@ -115,7 +117,7 @@ fun SaintMichaelScreen(
             title = "Done",
             onClick = onDone,
             modifier = Modifier
-                .padding(horizontal = RosarySpace.gutter)
+                .guideScreenMargins()
                 .padding(bottom = RosarySpace.lg),
         )
     }

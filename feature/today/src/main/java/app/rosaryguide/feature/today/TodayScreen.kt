@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.today
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import app.rosaryguide.core.data.catalog.MysteryScripture
 import app.rosaryguide.core.model.BibleTranslation
 import app.rosaryguide.core.model.PrayerLanguage
@@ -349,7 +351,7 @@ fun TodayScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .offset(y = -RosarySpace.homeSheetOverlap)
-                    .padding(horizontal = RosarySpace.gutter)
+                    .guideScreenMargins()
                     .padding(top = RosarySpace.sm),
             ) {
                 Text(text = dateLabel, style = RosaryType.caption, color = palette.dim)
@@ -451,7 +453,7 @@ fun TodayScreen(
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
                     .offset(y = -RosarySpace.homeSheetOverlap)
-                    .padding(horizontal = RosarySpace.gutter)
+                    .guideScreenMargins()
                     .padding(bottom = RosarySpace.sm),
                 horizontalArrangement = Arrangement.spacedBy(RosarySpace.md),
             ) {
@@ -479,14 +481,14 @@ fun TodayScreen(
                 GuideSectionLabel(
                     text = HomeCopy.UPCOMING_FEAST_DAYS,
                     strong = true,
-                    modifier = Modifier.padding(horizontal = RosarySpace.gutter),
+                    modifier = Modifier.guideScreenMargins(),
                 )
                 if (featured != null) {
                     FeaturedFeastCard(
                         item = featured,
                         today = today,
                         onClick = { onFeastClick(featured) },
-                        modifier = Modifier.padding(horizontal = RosarySpace.gutter),
+                        modifier = Modifier.guideScreenMargins(),
                     )
                     Spacer(Modifier.height(RosarySpace.sm))
                 }
@@ -494,20 +496,20 @@ fun TodayScreen(
                     FeastRow(
                         item = item,
                         onClick = { onFeastClick(item) },
-                        modifier = Modifier.padding(horizontal = RosarySpace.gutter, vertical = RosarySpace.xs),
+                        modifier = Modifier.guideScreenMargins().padding(vertical = RosarySpace.xs),
                     )
                 }
                 GuideOutlineButton(
                     title = HomeCopy.VIEW_ALL_FEASTS,
                     onClick = onViewAllFeasts,
-                    modifier = Modifier.padding(horizontal = RosarySpace.gutter, vertical = RosarySpace.md),
+                    modifier = Modifier.guideScreenMargins().padding(vertical = RosarySpace.md),
                 )
 
                 SectionBand(fullBleed = false)
                 GuideSectionLabel(
                     text = HomeCopy.THIS_WEEK,
                     strong = true,
-                    modifier = Modifier.padding(horizontal = RosarySpace.gutter),
+                    modifier = Modifier.guideScreenMargins(),
                 )
                 week.forEachIndexed { index, (date, dayAssignment) ->
                     val isTodayRow = date == today
@@ -523,11 +525,11 @@ fun TodayScreen(
                                 is NavigationIa.WeekDayAction.OpenWeekFeastSheet -> weekFeast = action.feast
                             }
                         },
-                        modifier = Modifier.padding(horizontal = RosarySpace.gutter),
+                        modifier = Modifier.guideScreenMargins(),
                     )
                     if (index < week.lastIndex && !isTodayRow && !nextIsToday) {
                         HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = RosarySpace.gutter),
+                            modifier = Modifier.guideScreenMargins(),
                             color = palette.hair,
                             thickness = Hairline.thickness,
                         )
@@ -986,7 +988,7 @@ private fun WeekFeastSheet(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = RosarySpace.gutter)
+                .guideScreenMargins()
                 // −2.5 dp: Android's caption line box puts the ink lower than iOS's (measured).
                 .padding(top = RosarySpace.xxl - SheetGrabberHeight - 2.5.dp, bottom = SheetFooterPillHeight + RosarySpace.xl),
         ) {
@@ -1019,7 +1021,7 @@ private fun WeekFeastSheet(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .guideFooterBackdrop(palette.bg, palette.isDark)
-                .padding(horizontal = RosarySpace.gutter)
+                .guideScreenMargins()
                 .padding(top = RosarySpace.lg, bottom = SheetFooterBottom)
                 .height(SheetPillHeight),
         )
@@ -1134,7 +1136,7 @@ private fun MysteryDetailPagerSheet(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .guideFooterBackdrop(palette.bg, palette.isDark)
-                .padding(horizontal = RosarySpace.gutter)
+                .guideScreenMargins()
                 .padding(top = RosarySpace.md, bottom = SheetFooterBottom),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(RosarySpace.md),
@@ -1177,7 +1179,7 @@ private fun MysteryDetailPage(
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = RosarySpace.gutter)
+            .guideScreenMargins()
             // iOS: padding top xxl under the overlaid grabber; bottom xl + the footer inset.
             .padding(top = RosarySpace.xxl - SheetGrabberHeight, bottom = MysteryFooterHeight + RosarySpace.xl),
     ) {

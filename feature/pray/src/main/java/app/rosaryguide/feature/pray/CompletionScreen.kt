@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.pray
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -173,7 +175,7 @@ fun CompletionScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .offset(y = (-10).dp)
-                .padding(horizontal = RosarySpace.gutter),
+                .guideScreenMargins(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -260,7 +262,7 @@ fun CompletionScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .offset(y = (-10).dp)
-                .padding(horizontal = RosarySpace.gutter),
+                .guideScreenMargins(),
             verticalArrangement = Arrangement.spacedBy(RosarySpace.md),
         ) {
             GuidePrimaryButton(title = "Done", onClick = onDone)

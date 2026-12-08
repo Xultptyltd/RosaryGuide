@@ -1,5 +1,7 @@
 package app.rosaryguide.android.parity
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import android.app.Application
 import android.content.res.Configuration
 import app.rosaryguide.feature.settings.CustomiseRosaryScreen
@@ -519,7 +521,7 @@ class ParityScreenshotTest {
             modifier = Modifier
                 .fillMaxSize()
                 .background(palette.prayBg)
-                .padding(horizontal = RosarySpace.gutter, vertical = RosarySpace.lg),
+                .guideScreenMargins().padding(vertical = RosarySpace.lg),
             contentAlignment = androidx.compose.ui.Alignment.BottomEnd,
         ) {
             GuideScrollActionButton(

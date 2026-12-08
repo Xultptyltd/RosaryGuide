@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.onboarding
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,7 +38,7 @@ fun SignInStubScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = RosarySpace.gutter, vertical = RosarySpace.xl),
+            .guideScreenMargins().padding(vertical = RosarySpace.xl),
         verticalArrangement = Arrangement.Top,
     ) {
         Text(

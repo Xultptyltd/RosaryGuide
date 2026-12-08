@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.profile
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -56,7 +58,7 @@ fun PapalIntentionScreen(
             milkyOnPlain = true,
             chevronBack = true,
         )
-        Column(Modifier.padding(horizontal = RosarySpace.gutter).padding(bottom = RosarySpace.xl)) {
+        Column(Modifier.guideScreenMargins().padding(bottom = RosarySpace.xl)) {
             Image(
                 painter = painterResource(R.drawable.pope_leo_wide),
                 contentDescription = null,

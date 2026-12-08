@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.feasts
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -187,7 +189,7 @@ private fun FeastSecondaryPage(
                 height = heroHeight,
                 chromeOverlapPx = underlapPx,
             )
-            Column(Modifier.padding(horizontal = RosarySpace.gutter)) {
+            Column(Modifier.guideScreenMargins()) {
                 Spacer(Modifier.height(22.dp))
                 GuideSectionLabel(
                     text = feast.rank.title,

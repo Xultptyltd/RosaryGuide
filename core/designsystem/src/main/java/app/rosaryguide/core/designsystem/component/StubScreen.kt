@@ -1,5 +1,7 @@
 package app.rosaryguide.core.designsystem.component
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -25,7 +27,7 @@ fun StubScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = RosarySpace.gutter, vertical = RosarySpace.xl),
+            .guideScreenMargins().padding(vertical = RosarySpace.xl),
         verticalArrangement = Arrangement.Top,
     ) {
         Text(text = title, style = RosaryType.headingPrimary, color = colors.textPrimary)

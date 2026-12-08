@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.learn
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -75,7 +77,7 @@ fun LearnArticleScreen(article: LearnArticle, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = RosarySpace.gutter, vertical = RosarySpace.lg)
+            .guideScreenMargins().padding(vertical = RosarySpace.lg)
             .padding(bottom = RosarySpace.tabBarContentClearance),
     ) {
         Text(text = article.eyebrow, style = RosaryType.captionPray, color = palette.dim)
@@ -100,7 +102,7 @@ fun PrayerReaderScreen(prayer: Prayer, modifier: Modifier = Modifier) {
             .fillMaxSize()
             
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = RosarySpace.gutter, vertical = RosarySpace.lg)
+            .guideScreenMargins().padding(vertical = RosarySpace.lg)
             .padding(bottom = RosarySpace.tabBarContentClearance),
     ) {
         Text(text = prayer.title.english, style = RosaryType.headingPrimaryPray, color = palette.ink)
@@ -156,7 +158,7 @@ fun MysterySetScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = RosarySpace.gutter)
+            .guideScreenMargins()
             .padding(top = RosarySpace.xl, bottom = if (showsPrayAction) RosarySpace.tabBarContentClearance else RosarySpace.xl),
     ) {
         if (heroId != 0) {
@@ -276,7 +278,7 @@ fun RosaryPrayersScreen(
             .fillMaxSize()
             
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = RosarySpace.gutter)
+            .guideScreenMargins()
             .padding(top = RosarySpace.lg, bottom = RosarySpace.tabBarContentClearance),
     ) {
         RosaryPrayerGroup(
@@ -387,7 +389,7 @@ fun AllPrayersScreen(
             .fillMaxSize()
             .background(palette.bg)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = RosarySpace.gutter)
+            .guideScreenMargins()
             .padding(top = RosarySpace.lg, bottom = RosarySpace.tabBarContentClearance),
     ) {
         val fieldPalette = palette

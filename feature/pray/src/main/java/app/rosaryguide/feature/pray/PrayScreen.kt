@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.pray
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -774,7 +776,7 @@ fun PrayScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .verticalScroll(prayerScroll)
-                                    .padding(horizontal = RosarySpace.gutter),
+                                    .guideScreenMargins(),
                             ) {
                                 current?.let { step ->
                                     // iOS column: padding(.top, prayerTitleTopPadding) = 4 (the
@@ -899,7 +901,7 @@ fun PrayScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = RosarySpace.gutter),
+                            .guideScreenMargins(),
                     ) {
                         Text(
                             text = "Customise rosary",

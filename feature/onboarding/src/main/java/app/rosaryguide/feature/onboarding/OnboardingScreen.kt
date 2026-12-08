@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.onboarding
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import android.app.Activity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -87,7 +89,7 @@ fun OnboardingScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(horizontal = RosarySpace.gutter)
+                .guideScreenMargins()
                 .padding(bottom = ctaBottomPad),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(RosarySpace.lg),
@@ -177,7 +179,7 @@ private fun OnboardingPageBody(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = titleTopPad)
-                .padding(horizontal = RosarySpace.gutter),
+                .guideScreenMargins(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(

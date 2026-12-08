@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.settings
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.activity.compose.BackHandler
 import android.content.Intent
 import android.net.Uri
@@ -247,7 +249,7 @@ private fun SettingsRoot(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = RosarySpace.gutter)
+                .guideScreenMargins()
                 // iOS guideDetailChrome contentTop (16) + (sectionGap − xl) = 36.
                 .padding(
                     top = RosarySpace.lg + (RosarySpace.section - RosarySpace.xl),

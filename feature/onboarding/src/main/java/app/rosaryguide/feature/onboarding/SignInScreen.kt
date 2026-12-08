@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.onboarding
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -90,7 +92,7 @@ fun SignInScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = quoteTop)
-                    .padding(horizontal = RosarySpace.gutter),
+                    .guideScreenMargins(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -114,7 +116,7 @@ fun SignInScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = googleTop)
-                    .padding(horizontal = RosarySpace.gutter)
+                    .guideScreenMargins()
                     .padding(bottom = RosarySpace.xl),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

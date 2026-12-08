@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.settings
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -70,7 +72,7 @@ fun LegalDocumentBody(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = RosarySpace.gutter)
+                .guideScreenMargins()
                 .padding(top = RosarySpace.lg, bottom = RosarySpace.xxl),
             verticalArrangement = Arrangement.spacedBy(RosarySpace.lg),
         ) {
@@ -112,7 +114,7 @@ fun AcknowledgementsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = RosarySpace.gutter)
+                .guideScreenMargins()
                 .padding(top = RosarySpace.lg, bottom = RosarySpace.xxl),
         ) {
             items.forEach { item ->
@@ -173,7 +175,7 @@ fun LicenseDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = RosarySpace.gutter)
+                .guideScreenMargins()
                 .padding(top = RosarySpace.lg, bottom = RosarySpace.xxl),
         ) {
             Text(

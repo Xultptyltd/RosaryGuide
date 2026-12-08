@@ -1,4 +1,8 @@
 package app.rosaryguide.feature.profile
+
+import app.rosaryguide.core.designsystem.theme.LocalGuideLayout
+
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.foundation.ScrollState
@@ -362,7 +366,7 @@ private fun ProfileHome(
 ) {
     val palette = LocalThemePalette.current
     val preview = active.take(3)
-    val gutter = Modifier.padding(horizontal = RosarySpace.gutter)
+    val gutter = Modifier.guideScreenMargins()
     Box(modifier = modifier.fillMaxSize()) {
         AppPageBackground()
         val scroll = remember(scrollToEnd) { ScrollState(if (scrollToEnd) Int.MAX_VALUE else 0) }
@@ -610,8 +614,8 @@ private fun ProfileLargeTitle(onOpenSettings: () -> Unit) {
             .fillMaxWidth()
             .statusBarsPadding()
             .padding(
-                start = RosarySpace.gutter,
-                end = RosarySpace.gutter,
+                start = LocalGuideLayout.current.screenMargin,
+                end = LocalGuideLayout.current.screenMargin,
                 // 60 dp below the status strip (iOS title top ≈ 119 pt with a 59 pt inset).
                 top = 60.dp,
                 // Title-to-card gap under a fixed 54 dp text box (device and Robolectric

@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.feasts
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import app.rosaryguide.core.model.PrayerLanguage
 
 import androidx.compose.animation.AnimatedVisibility
@@ -120,7 +122,7 @@ fun FeastDetailScreen(
                 height = heroHeight,
                 chromeOverlapPx = underlapPx,
             )
-            Column(Modifier.padding(horizontal = RosarySpace.gutter)) {
+            Column(Modifier.guideScreenMargins()) {
                 Spacer(Modifier.height(18.dp))
                 Text(
                     text = metadata,

@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.pray
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
@@ -58,7 +60,7 @@ fun PrayIntentionSheet(
         modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = RosarySpace.gutter),
+            .guideScreenMargins(),
     ) {
         Text(
             text = "Offer this Rosary for",

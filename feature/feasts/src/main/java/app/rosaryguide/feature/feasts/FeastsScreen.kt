@@ -1,5 +1,8 @@
 package app.rosaryguide.feature.feasts
 
+import app.rosaryguide.core.designsystem.theme.LocalGuideLayout
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -149,7 +152,7 @@ fun FeastsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = RosarySpace.gutter)
+                    .guideScreenMargins()
                     .padding(top = RosarySpace.lg),
             ) {
                 FeastScopeControl(
@@ -291,7 +294,7 @@ private fun FeastsLargeTitle() {
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = RosarySpace.gutter)
+            .guideScreenMargins()
             // Fixed text box (device and Robolectric trim the box differently); the
             // 19.5 dp gap lands the scope control at iOS 211.7 pt.
             .padding(top = 56.dp, bottom = 19.5.dp),
@@ -632,8 +635,9 @@ private fun datedFeasts(selectedDay: LocalDate, marianOnly: Boolean): List<Dated
 }
 
 /** Expand past a parent that already applied the 16 dp gutter, matching iOS `-gutter`. */
+@Composable
 private fun Modifier.layoutExpandToBleed(): Modifier {
-    val gutter = RosarySpace.gutter
+    val gutter = LocalGuideLayout.current.screenMargin
     return this.layout { measurable, constraints ->
         val gutterPx = gutter.roundToPx()
         val width = constraints.maxWidth + gutterPx * 2

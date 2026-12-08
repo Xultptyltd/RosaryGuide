@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.learn
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -68,7 +70,7 @@ fun HowToPrayScreen(
             .fillMaxSize()
             .background(palette.bg)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = RosarySpace.gutter)
+            .guideScreenMargins()
             .padding(top = RosarySpace.xl, bottom = RosarySpace.xxl),
     ) {
         GuideSectionLabel(text = "Guide")

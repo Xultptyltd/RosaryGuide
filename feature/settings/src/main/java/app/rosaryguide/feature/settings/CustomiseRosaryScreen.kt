@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.settings
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import app.rosaryguide.core.designsystem.component.guideFooterBackdrop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -56,7 +58,7 @@ fun CustomiseRosaryScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = RosarySpace.gutter)
+                .guideScreenMargins()
                 .padding(top = RosarySpace.lg),
         ) {
             RosarySettingsRows(config = config, onConfigChange = onConfigChange)
@@ -68,7 +70,7 @@ fun CustomiseRosaryScreen(
             onClick = { confirmReset = true },
             modifier = Modifier
                 .guideFooterBackdrop(palette.bg, palette.isDark)
-                .padding(horizontal = RosarySpace.gutter)
+                .guideScreenMargins()
                 .padding(top = RosarySpace.md, bottom = RosarySpace.md),
         )
     }

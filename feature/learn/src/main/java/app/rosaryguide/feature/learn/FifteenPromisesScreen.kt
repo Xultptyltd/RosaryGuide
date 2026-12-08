@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.learn
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
@@ -42,7 +44,7 @@ fun FifteenPromisesScreen(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = RosarySpace.gutter)
+            .guideScreenMargins()
             .padding(top = RosarySpace.xxl, bottom = RosarySpace.section)
             .padding(bottom = RosarySpace.tabBarContentClearance),
         horizontalAlignment = Alignment.CenterHorizontally,

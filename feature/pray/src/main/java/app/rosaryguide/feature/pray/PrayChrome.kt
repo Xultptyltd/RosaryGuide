@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.pray
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
@@ -362,7 +364,7 @@ fun PrayActionFooter(
         modifier = modifier
             .fillMaxWidth()
             .then(if (showScroll) Modifier else Modifier.background(palette.prayBg))
-            .padding(horizontal = RosarySpace.gutter)
+            .guideScreenMargins()
             .padding(top = RosarySpace.md, bottom = RosarySpace.lg),
         verticalArrangement = Arrangement.spacedBy(RosarySpace.md),
     ) {
@@ -430,7 +432,7 @@ fun IntentionActionFooter(
         modifier = modifier
             .fillMaxWidth()
             .background(palette.prayBg)
-            .padding(horizontal = RosarySpace.gutter)
+            .guideScreenMargins()
             .padding(top = RosarySpace.md, bottom = RosarySpace.lg),
         verticalArrangement = Arrangement.spacedBy(RosarySpace.md),
     ) {

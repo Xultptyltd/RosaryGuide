@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.settings
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -112,7 +114,7 @@ fun NotificationsSettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = RosarySpace.gutter)
+                .guideScreenMargins()
                 // iOS SettingsDetailScaffold: GuideDetailChrome.contentTop (16) under the bar.
                 .padding(top = RosarySpace.lg, bottom = RosarySpace.xxl),
         ) {

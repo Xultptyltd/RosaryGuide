@@ -35,4 +35,43 @@ class ThemeTokenTest {
     fun darkAccentTextIsReadableBlue() {
         assertEquals(0xFF3D7DFFL, RosaryHex.MarianBlueDarkText)
     }
+
+    @Test
+    fun layoutTokensResolveFromSizeClassAndWidth() {
+        val compact = GuideLayout.compact
+        assertEquals(16f, compact.screenMargin.value)
+        assertEquals(44f, compact.sectionSpacing.value)
+        assertEquals(12f, compact.stackSpacing.value)
+        assertEquals(16f, compact.cardPadding.value)
+        assertEquals(null, compact.readableWidth)
+        assertEquals(16f, compact.sheetPadding.value)
+        assertEquals(32f, compact.sheetPaddingTop.value)
+        assertEquals(24f, compact.sheetPaddingBottom.value)
+
+        val regular = GuideLayout.regular
+        assertEquals(24f, regular.screenMargin.value)
+        assertEquals(48f, regular.sectionSpacing.value)
+        assertEquals(16f, regular.stackSpacing.value)
+        assertEquals(20f, regular.cardPadding.value)
+        assertEquals(720f, regular.readableWidth!!.value)
+        assertEquals(24f, regular.sheetPadding.value)
+        assertEquals(32f, regular.sheetPaddingTop.value)
+        assertEquals(32f, regular.sheetPaddingBottom.value)
+
+        assertEquals(1024f, GuideLayout.wideRegularMinWidth.value)
+        assertEquals(compact, GuideLayout.metrics(regularSizeClass = false, widthDp = 1366f))
+        assertEquals(compact, GuideLayout.metrics(regularSizeClass = true, widthDp = 956f))
+        assertEquals(regular, GuideLayout.metrics(regularSizeClass = true, widthDp = 1024f))
+        assertEquals(regular, GuideLayout.metrics(regularSizeClass = true, widthDp = 1366f))
+        assertEquals(compact, GuideLayout.metrics(956f))
+        assertEquals(regular, GuideLayout.metrics(1024f))
+        assertEquals(16f, GuideLayout.gutter(956f).value)
+        assertEquals(24f, GuideLayout.gutter(1024f).value)
+
+        assertEquals(576f, compact.readableWidth(GuideLayout.articlePreferredWidth)!!.value)
+        assertEquals(560f, compact.readableWidth(GuideLayout.learnPreferredWidth)!!.value)
+        assertEquals(640f, compact.readableWidth(GuideLayout.settingsPreferredWidth)!!.value)
+        assertEquals(720f, regular.readableWidth(GuideLayout.articlePreferredWidth)!!.value)
+        assertEquals(null, compact.readableWidth())
+    }
 }

@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.learn
 
+import app.rosaryguide.core.designsystem.theme.guideScreenMargins
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -146,7 +148,7 @@ fun LearnScreen(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(scroll)
-                    .padding(horizontal = RosarySpace.gutter)
+                    .guideScreenMargins()
                     .padding(bottom = RosarySpace.tabBarContentClearance),
             ) {
                 BoxSearch(value = query, onValueChange = { query = it }, placeholder = LearnCopy.SEARCH_PROMPT)
@@ -466,7 +468,7 @@ private fun LearnLargeTitle() {
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = RosarySpace.gutter)
+            .guideScreenMargins()
             // Fixed text box: device font metrics and Robolectric differ in the trimmed
             // box height, which moved the search field by 24 dp between them. The 32 dp
             // gap puts the 52 dp search pill's top at the iOS 194 pt.
