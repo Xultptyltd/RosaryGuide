@@ -65,6 +65,7 @@ import androidx.compose.material3.HorizontalDivider
 import app.rosaryguide.core.data.journey.JourneyDayDetail
 import app.rosaryguide.core.data.journey.JourneyDayEntry
 import app.rosaryguide.core.data.journey.JourneyDuration
+import app.rosaryguide.core.data.journey.HistoryCalendarMarker
 import app.rosaryguide.core.data.journey.JourneyMilestones
 import app.rosaryguide.core.data.session.OfferedIntentions
 import app.rosaryguide.core.data.session.SessionStore
@@ -693,17 +694,19 @@ private fun JourneyMonthCalendar(
                         contentAlignment = Alignment.Center,
                     ) {
                         if (date != null) {
-                            val marked = prayed || partial || isToday
+                            val marker = HistoryCalendarMarker.resolve(prayed, partial, isToday)
+                            val marked = marker != HistoryCalendarMarker.None
                             Box(
                                 modifier = Modifier
                                     .size(if (marked) 32.dp else 28.dp)
                                     .clip(CircleShape)
-                                    .background(if (prayed) palette.accent else Color.Transparent)
                                     .then(
-                                        if (partial || isToday) {
-                                            Modifier.border(BorderStroke(2.dp, palette.accent), CircleShape)
-                                        } else {
-                                            Modifier
+                                        when (marker) {
+                                            HistoryCalendarMarker.BlueOutline ->
+                                                Modifier.border(BorderStroke(2.dp, palette.accent), CircleShape)
+                                            HistoryCalendarMarker.GreyOutline ->
+                                                Modifier.border(BorderStroke(2.dp, palette.textSecondary), CircleShape)
+                                            HistoryCalendarMarker.None -> Modifier
                                         },
                                     ),
                                 contentAlignment = Alignment.Center,
@@ -711,11 +714,7 @@ private fun JourneyMonthCalendar(
                                 Text(
                                     date.dayOfMonth.toString(),
                                     style = RosaryType.captionPray,
-                                    color = when {
-                                        prayed -> palette.onAccent
-                                        isFuture -> palette.futureDayText
-                                        else -> palette.ink
-                                    },
+                                    color = if (isFuture) palette.futureDayText else palette.ink,
                                 )
                             }
                         }
@@ -727,8 +726,8 @@ private fun JourneyMonthCalendar(
             horizontalArrangement = Arrangement.spacedBy(RosarySpace.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            JourneyLegendDot("Completed", filled = true)
-            JourneyLegendDot("Partial", filled = false)
+            JourneyLegendDot("Completed", partial = false)
+            JourneyLegendDot("Partial", partial = true)
         }
         Box(
             modifier = Modifier
@@ -769,7 +768,7 @@ private fun JourneyMonthCalendar(
 }
 
 @Composable
-private fun JourneyLegendDot(title: String, filled: Boolean) {
+private fun JourneyLegendDot(title: String, partial: Boolean) {
     val palette = LocalThemePalette.current
     Row(
         horizontalArrangement = Arrangement.spacedBy(RosarySpace.xs),
@@ -779,10 +778,7 @@ private fun JourneyLegendDot(title: String, filled: Boolean) {
             modifier = Modifier
                 .size(12.dp)
                 .clip(CircleShape)
-                .then(
-                    if (filled) Modifier.background(palette.accent)
-                    else Modifier.border(BorderStroke(2.dp, palette.accent), CircleShape)
-                ),
+                .border(BorderStroke(2.dp, if (partial) palette.textSecondary else palette.accent), CircleShape),
         )
         Text(title, style = RosaryType.captionPray, color = palette.dim)
     }
