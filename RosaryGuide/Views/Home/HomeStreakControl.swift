@@ -86,6 +86,7 @@ struct HomeStreakControl: View {
 private struct StreaksDetailSheet: View {
     var onSeeAllHistory: () -> Void = {}
 
+    @Environment(\.dismiss) private var dismiss
     @Environment(SessionStore.self) private var session
     @Environment(AppOpenStreakStore.self) private var appOpenStreaks
     @Environment(DayClock.self) private var dayClock
@@ -131,7 +132,8 @@ private struct StreaksDetailSheet: View {
     }
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
+        VStack(spacing: 0) {
+            ScrollView(showsIndicators: false) {
             VStack(spacing: AppTheme.Space.xxl) {
                 Text("Streaks help you build a daily prayer habit.")
                     .font(AppTheme.TypeRole.display)
@@ -153,18 +155,35 @@ private struct StreaksDetailSheet: View {
                 .frame(maxWidth: .infinity)
 
                 weekStrip
-
-                PillButton(title: "See all history", filled: false, action: onSeeAllHistory)
-                    .accessibilityLabel("See all history")
-                    .accessibilityHint("Opens History in Profile.")
             }
             .frame(maxWidth: .infinity)
             .guideSheetInsets()
             .padding(.top, AppTheme.Space.lg)
             .guideReadableColumn()
         }
+            streaksFooter
+        }
         .background(palette.bg)
         .guideLayoutScope()
+    }
+
+    /// Pinned to the bottom of the sheet, the same way "Reset to default" is pinned on
+    /// Customise rosary, but placed below the scroll view so the content stops above it and is never hidden behind it.
+    /// Stacked full width, white "See all history" above the blue "Done", matching the
+    /// prayer flow's "Add intention" above "Next".
+    private var streaksFooter: some View {
+        VStack(spacing: AppTheme.Space.md) {
+            PillButton(title: "See all history", filled: false, surface: true, action: onSeeAllHistory)
+                .accessibilityLabel("See all history")
+                .accessibilityHint("Opens History in Profile.")
+            PillButton(title: "Done") { dismiss() }
+                .accessibilityLabel("Done")
+                .accessibilityHint("Closes the streaks sheet.")
+        }
+        .guideScreenMargins()
+        .padding(.top, AppTheme.Space.md)
+        .padding(.bottom, AppTheme.Space.md)
+        .guideFooterBackdrop()
     }
 
     @ViewBuilder
