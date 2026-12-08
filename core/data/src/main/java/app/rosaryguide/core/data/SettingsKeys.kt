@@ -12,6 +12,8 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 object SettingsKeys {
     val OnboardingCompleted = booleanPreferencesKey("onboarding.completed")
     val Appearance = stringPreferencesKey("appearance")
+    /** Set once this device has decided its appearance default (Dark for a fresh install). iOS `settings.appearance.defaultResolved`. */
+    val AppearanceDefaultResolved = booleanPreferencesKey("settings.appearance.defaultResolved")
     val AskedForNotifications = booleanPreferencesKey("settings.notifications.askedForNotifications")
     /** `none`, `guest`, or `google`. Guest is local-only and is not `isSignedIn`. */
     val AuthProvider = stringPreferencesKey("auth.provider")
