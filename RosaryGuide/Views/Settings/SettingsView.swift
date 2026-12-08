@@ -1313,14 +1313,11 @@ private struct RosarySettingsRows: View {
 
     var body: some View {
         @Bindable var settings = settings
-        // A leftover `.webCatholic` value still decodes, but the picker offers
-        // only Douay-Rheims and the Vulgate. Show it as Douay-Rheims without
-        // rewriting storage until the user picks a translation.
+        // A leftover `.webCatholic` value still decodes, but the picker offers only
+        // the Catholic Public Domain Version (default), Douay-Rheims and the Vulgate.
+        // Show it as the default without rewriting storage until the user picks one.
         let translationPicker = Binding<BibleTranslation>(
-            get: {
-                let current = settings.rosaryConfig.translation
-                return current == .webCatholic ? .douayRheims : current
-            },
+            get: { settings.rosaryConfig.translation.resolved },
             set: { settings.rosaryConfig.translation = $0 }
         )
         VStack(alignment: .leading, spacing: 0) {
@@ -1425,6 +1422,7 @@ private struct SettingsAcknowledgementsScreen: View {
             }
 
             SettingsSection(title: "Scripture") {
+                SettingsValueOnlyRow(title: "Catholic Public Domain Version (Ronald L. Conte Jr., 2009)", value: "Public domain")
                 SettingsValueOnlyRow(title: "Douay-Rheims (Challoner, 1899 American edition)", value: "Public domain")
                 SettingsValueOnlyRow(title: "Clementine Vulgate", value: "Public domain")
             }

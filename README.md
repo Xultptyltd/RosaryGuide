@@ -43,7 +43,7 @@ A rosary already underway can be resumed only on the **same calendar day**.
 ## Texts and type
 
 - Traditional prayer texts in English and Latin (Sign of the Cross, Apostles’ Creed, Our Father, Hail Mary, Glory Be, Fatima prayer, Hail Holy Queen, concluding collect, Prayer to Saint Michael).
-- All **20 mysteries** use titles and fruits from `docs/WebsiteReference/mysteries.js`. Scripture is the **Douay-Rheims Bible, Challoner revision, 1899 American edition** (eBible.org, public domain), with the Clementine Vulgate as a Latin alternative in Settings.
+- All **20 mysteries** use titles and fruits from `docs/WebsiteReference/mysteries.js`. Scripture defaults to the **Catholic Public Domain Version** (CPDV, Ronald L. Conte Jr., 2009; text from sacredbible.org/catholic, public domain), with the **Douay-Rheims Bible, Challoner revision, 1899 American edition** (eBible.org, public domain) and the Clementine Vulgate as alternatives in Settings → Bible translation. The same translation applies to the mystery scripture, the Feast passages, and the Home verses (the Vulgate keeps the Douay-Rheims English for Feast passages and Home verses). Citations keep modern Catholic book names and numbering; the CPDV and Douay-Rheims follow Vulgate numbering for the Psalms and a few other books, so each passage was located by content (see `RosaryGuide/Data/CPDVScripture.swift`).
 - Completion quotes from saints and Our Lady of Fatima.
 - **Instrument Sans** and **Newsreader** live in `RosaryGuide/Fonts/` (original `.woff2` plus iOS `.ttf`). They are registered at launch and listed in `UIAppFonts`. Home type size, tracking, and line-height follow `docs/WebsiteReference/app.css` (`h1.title` clamp, `--gut`, 1.02 display leading).
 

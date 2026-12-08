@@ -27,9 +27,14 @@ struct LiturgicalVerse: Identifiable, Hashable, Sendable {
         let excerpt = homeExcerpt.trimmingCharacters(in: .whitespacesAndNewlines)
         let full = fullText.trimmingCharacters(in: .whitespacesAndNewlines)
         let isShortened = !full.isEmpty && excerpt != full
-        let body = isShortened
+        let trimmed = isShortened
             ? excerpt.trimmingCharacters(in: CharacterSet(charactersIn: ".!?… "))
             : excerpt
+        // The excerpt is wrapped in a pair of quote marks here, so any speech quoted
+        // inside it (the Catholic Public Domain Version marks speech) uses single marks.
+        let body = trimmed
+            .replacingOccurrences(of: "“", with: "‘")
+            .replacingOccurrences(of: "”", with: "’")
         return "“\(body)\(isShortened ? "…" : "")”"
     }
 
@@ -77,27 +82,36 @@ struct LiturgicalVerse: Identifiable, Hashable, Sendable {
 
 enum LiturgicalVerseCatalog {
     /// Today's Home verse for the user's local calendar date.
-    static func verse(for date: Date = .now, calendar: Calendar = .current) -> LiturgicalVerse {
+    ///
+    /// `translation` is the user's Bible translation setting. The Catholic Public Domain
+    /// Version (the default) has its own text for every verse; the Douay-Rheims and the
+    /// Latin Vulgate settings show the Douay-Rheims English, as the Home verses always have.
+    static func verse(
+        for date: Date = .now,
+        calendar: Calendar = .current,
+        translation: BibleTranslation = .default
+    ) -> LiturgicalVerse {
         let day = calendar.startOfDay(for: date)
 
         // 1. Feast already modeled in the app with feast-linked Scripture.
-        if let feastVerse = feastVerse(on: day, calendar: calendar) {
+        if let feastVerse = feastVerse(on: day, calendar: calendar, translation: translation) {
             return feastVerse
         }
 
         // 2. Ordinary day: curated verse of the day (not claimed as liturgy).
-        return verseOfTheDay(on: day, calendar: calendar)
+        return verseOfTheDay(on: day, calendar: calendar, translation: translation)
     }
 
     // MARK: - Feast resolution
 
-    private static func feastVerse(on date: Date, calendar: Calendar) -> LiturgicalVerse? {
+    private static func feastVerse(on date: Date, calendar: Calendar, translation: BibleTranslation) -> LiturgicalVerse? {
         let feasts = FeastCatalog.feasts(on: date, calendar: calendar)
         for item in feasts {
-            if let curated = byFeastId[item.feast.id] {
+            if let curated = featured(item.feast.id, translation: translation) {
                 return curated
             }
-            if let fromScripture = highlight(from: FeastScriptures.passages(for: item.feast.id), feastId: item.feast.id) {
+            let passages = FeastScriptures.passages(for: item.feast.id, translation: translation)
+            if let fromScripture = highlight(from: passages, feastId: item.feast.id) {
                 return fromScripture
             }
         }
@@ -117,9 +131,25 @@ enum LiturgicalVerseCatalog {
             readingLabel: preferred.title,
             sourceLabel: "Scripture for this feast",
             fullText: preferred.excerpt,
-            homeExcerpt: homeLength(preferred.excerpt)
+            homeExcerpt: preferred.homeExcerpt ?? homeLength(preferred.excerpt)
         )
     }
+
+    /// Curated feast verse in the chosen translation (`nil` when the feast has none).
+    static func featured(_ feastId: String, translation: BibleTranslation) -> LiturgicalVerse? {
+        guard var verse = byFeastId[feastId] else { return nil }
+        if translation.resolved == .cpdv, let entry = CPDVScripture.featured[feastId] {
+            verse.fullText = entry.text
+            verse.homeExcerpt = entry.home ?? LiturgicalVerse.firstSentence(from: entry.text)
+        }
+        return verse
+    }
+
+    /// Feast ids that have a curated Home verse.
+    static var featuredFeastIds: Set<String> { Set(byFeastId.keys) }
+
+    /// Ids of the rotating verses of the day (`v01` …).
+    static var dailyVerseIds: [String] { dailyVerses.map(\.id) }
 
     /// Keep Home to one complete sentence; the full reading remains available on tap.
     private static func homeLength(_ excerpt: String, maxChars: Int = 220) -> String {
@@ -467,18 +497,29 @@ enum LiturgicalVerseCatalog {
 
     private static let verseOfDaySourceLabel = "A verse for today"
 
-    private static func verseOfTheDay(on date: Date, calendar: Calendar) -> LiturgicalVerse {
+    private static func verseOfTheDay(on date: Date, calendar: Calendar, translation: BibleTranslation) -> LiturgicalVerse {
         let dayOfYear = calendar.ordinality(of: .day, in: .year, for: date) ?? 1
         let index = (dayOfYear - 1) % dailyVerses.count
-        let entry = dailyVerses[index]
+        return dailyVerse(dailyVerses[index].id, translation: translation) ?? dailyVerse(dailyVerses[0].id, translation: .douayRheims)!
+    }
+
+    /// One verse of the day by id (`v01` …) in the chosen translation.
+    static func dailyVerse(_ id: String, translation: BibleTranslation) -> LiturgicalVerse? {
+        guard let entry = dailyVerses.first(where: { $0.id == id }) else { return nil }
+        var full = entry.full
+        var home = entry.excerpt ?? LiturgicalVerse.firstSentence(from: entry.full)
+        if translation.resolved == .cpdv, let cpdv = CPDVScripture.daily[id] {
+            full = cpdv.text
+            home = cpdv.home ?? LiturgicalVerse.firstSentence(from: cpdv.text)
+        }
         return LiturgicalVerse(
             id: "daily-\(entry.id)",
-            text: entry.full,
+            text: full,
             reference: entry.reference,
             readingLabel: nil,
             sourceLabel: verseOfDaySourceLabel,
-            fullText: entry.full,
-            homeExcerpt: entry.excerpt ?? LiturgicalVerse.firstSentence(from: entry.full)
+            fullText: full,
+            homeExcerpt: home
         )
     }
 

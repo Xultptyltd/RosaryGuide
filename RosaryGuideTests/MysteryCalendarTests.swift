@@ -375,7 +375,7 @@ final class RosaryConfigTests: XCTestCase {
         let partial = try JSONDecoder().decode(RosaryConfig.self, from: Data(#"{"memorare":true}"#.utf8))
         XCTAssertTrue(partial.memorare)
         XCTAssertTrue(partial.fatimaPrayer)
-        XCTAssertEqual(partial.translation, .douayRheims)
+        XCTAssertEqual(partial.translation, .cpdv)
     }
 }
 
@@ -436,7 +436,7 @@ final class RosaryRemapTests: XCTestCase {
         let plate = old.firstIndex { $0.isPlate }!
         let mapped = RosarySequenceBuilder.remap(index: plate, from: old, to: new)
         XCTAssertEqual(mapped, plate)
-        XCTAssertTrue(old[plate].body.english.hasPrefix("And in the sixth month, the angel Gabriel"))
+        XCTAssertTrue(old[plate].body.english.hasPrefix("Then, in the sixth month, the Angel Gabriel"))
         XCTAssertTrue(new[mapped].body.english.hasPrefix("In mense autem sexto"))
     }
 }
@@ -455,14 +455,14 @@ final class DouayRheimsScriptureTests: XCTestCase {
     private func allScripture() -> [String] {
         var texts = MysteryCatalog.all.map(\.scriptureExcerpt.english)
         for id in FeastScriptures.coveredIds {
-            texts += FeastScriptures.passages(for: id).map(\.excerpt)
+            texts += FeastScriptures.passages(for: id, translation: .douayRheims).map(\.excerpt)
         }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         let start = calendar.date(from: DateComponents(year: 2026, month: 1, day: 1))!
         for offset in 0..<(366 * 2) {
             let day = calendar.date(byAdding: .day, value: offset, to: start)!
-            let verse = LiturgicalVerseCatalog.verse(for: day, calendar: calendar)
+            let verse = LiturgicalVerseCatalog.verse(for: day, calendar: calendar, translation: .douayRheims)
             texts += [verse.homeExcerpt, verse.fullText]
         }
         return texts
@@ -479,9 +479,12 @@ final class DouayRheimsScriptureTests: XCTestCase {
     func testScriptureIsDouayRheims() {
         let joyful = MysteryCatalog.all.first { $0.id == "joyful-1" }!
         XCTAssertTrue(joyful.scriptureExcerpt.english.hasPrefix("And in the sixth month, the angel Gabriel was sent from God"))
-        XCTAssertEqual(RosaryConfig().translation, .douayRheims)
-        XCTAssertEqual(BibleTranslation.selectableCases, [.douayRheims, .vulgate])
-        let plate = RosarySequenceBuilder.build(set: .joyful, config: .default).first { $0.isPlate }
+        // The default is now the Catholic Public Domain Version (see CPDVScriptureTests).
+        XCTAssertEqual(RosaryConfig().translation, .cpdv)
+        XCTAssertEqual(BibleTranslation.selectableCases, [.cpdv, .douayRheims, .vulgate])
+        var douay = RosaryConfig()
+        douay.translation = .douayRheims
+        let plate = RosarySequenceBuilder.build(set: .joyful, config: douay).first { $0.isPlate }
         XCTAssertTrue(plate?.body.english.hasPrefix("And in the sixth month") == true)
         let resurrection = MysteryCatalog.all.first { $0.id == "glorious-1" }!
         XCTAssertEqual(resurrection.scriptureReference, "Luke 24:5-6")
@@ -502,17 +505,17 @@ final class DouayRheimsScriptureTests: XCTestCase {
         XCTAssertEqual(encoded["translation"] as? String, "webc")
         XCTAssertEqual(try JSONDecoder().decode(RosaryConfig.self, from: JSONEncoder().encode(stored)), stored)
         // An unknown token cannot be decoded, so RosaryConfig falls back to the
-        // current default (Douay-Rheims). Legacy `rsv2ce` / `webc` still map to
+        // current default (Catholic Public Domain Version). Legacy `rsv2ce` / `webc` still map to
         // the hidden `.webCatholic` case above.
         let unknown = try JSONDecoder().decode(RosaryConfig.self, from: Data(#"{"translation":"kjv"}"#.utf8))
-        XCTAssertEqual(unknown.translation, .douayRheims)
+        XCTAssertEqual(unknown.translation, .cpdv)
     }
 
     func testFirestoreKeepsTokenTheDeployedRulesAllow() {
         XCTAssertEqual(RosaryConfig(firestore: ["translation": "rsv2ce"]).translation, .webCatholic)
         XCTAssertEqual(RosaryConfig(firestore: ["translation": "webc"]).translation, .webCatholic)
         XCTAssertEqual(RosaryConfig(firestore: ["translation": "vulgate"]).translation, .vulgate)
-        let allowed: Set<String> = ["rsv2ce", "douayRheims", "vulgate"]
+        let allowed: Set<String> = ["rsv2ce", "douayRheims", "vulgate", "cpdv"]
         for translation in BibleTranslation.allCases {
             var config = RosaryConfig()
             config.translation = translation

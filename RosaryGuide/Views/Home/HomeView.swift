@@ -480,7 +480,7 @@ struct HomeView: View {
     }
 
     private var liturgicalVerseSection: some View {
-        let verse = LiturgicalVerseCatalog.verse(for: today)
+        let verse = LiturgicalVerseCatalog.verse(for: today, translation: settings.rosaryConfig.translation)
         return Button {
             HapticService.play(.light, enabled: settings.hapticsEnabled)
             selectedLiturgicalVerse = verse

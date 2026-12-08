@@ -618,11 +618,14 @@ enum BeadLocus: Hashable, Codable {
     case closing
 }
 
-/// Bible translation for the mystery scripture on each decade's announcement.
-/// Catholic editions only, all public domain: the Douay-Rheims Bible (Challoner,
-/// 1899 American edition, eBible.org) and the Clementine Vulgate. A hidden
-/// `.webCatholic` case is kept so older stored values still decode.
+/// Bible translation for the Scripture the app quotes: the mystery on each decade's
+/// announcement, the Feast passages, and the Home verses. Catholic editions only, all
+/// public domain: the Catholic Public Domain Version (the default), the Douay-Rheims
+/// Bible (Challoner, 1899 American edition, eBible.org) and the Clementine Vulgate.
+/// A hidden `.webCatholic` case is kept so older stored values still decode; it
+/// reads as the default (see `resolved`).
 enum BibleTranslation: String, CaseIterable, Codable, Identifiable, Sendable {
+    case cpdv
     case webCatholic = "webc"
     case douayRheims
     case vulgate
@@ -631,16 +634,28 @@ enum BibleTranslation: String, CaseIterable, Codable, Identifiable, Sendable {
 
     var title: String {
         switch self {
+        case .cpdv: "Catholic Public Domain Version"
         case .webCatholic: "World English Bible (Catholic)"
-        case .douayRheims: "Douay-Rheims"
+        case .douayRheims: "Douay-Rheims (Challoner)"
         case .vulgate: "Latin Vulgate"
         }
     }
 
-    /// Translations offered in Settings. `.webCatholic` remains a hidden legacy
-    /// case so stored `webc` / Firestore `rsv2ce` values still decode, without
-    /// changing the deployed rules. Displayed English scripture is Douay-Rheims.
-    static var selectableCases: [BibleTranslation] { [.douayRheims, .vulgate] }
+    /// The translation a user who never picked one gets: the Catholic Public Domain
+    /// Version. Fresh installs, and stored values that name no current translation,
+    /// start here. A saved or synced `douayRheims` / `vulgate` choice is never replaced.
+    static let `default`: BibleTranslation = .cpdv
+
+    /// Translations offered in Settings, in order: the default first.
+    static var selectableCases: [BibleTranslation] { [.cpdv, .douayRheims, .vulgate] }
+
+    /// What is actually shown. The hidden legacy `.webCatholic` value (stored `webc` or
+    /// Firestore `rsv2ce`) was never a choice offered in Settings and showed the
+    /// Douay-Rheims by accident of the fallback, so it reads as the default. The stored
+    /// or synced value itself is left alone.
+    var resolved: BibleTranslation {
+        self == .webCatholic ? Self.default : self
+    }
 
     /// Value saved by builds up to 1.589 (5) for the app's original modern translation.
     /// Still read from device storage and Firestore, and still written to Firestore
@@ -656,10 +671,10 @@ enum BibleTranslation: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
-    /// Token for `rosaryConfig.translation` in Firestore. The deployed rules only allow
-    /// 'rsv2ce', 'douayRheims' and 'vulgate'. The hidden `.webCatholic` case still
-    /// writes the legacy `rsv2ce` token so a rules change is not required. New
-    /// defaults write `douayRheims`.
+    /// Token for `rosaryConfig.translation` in Firestore: 'cpdv', 'douayRheims' or
+    /// 'vulgate' (the rules also still accept the legacy 'rsv2ce'). The hidden
+    /// `.webCatholic` case writes the legacy `rsv2ce` token back unchanged.
+    /// Android uses the same tokens.
     var firestoreValue: String {
         self == .webCatholic ? Self.legacyModernRawValue : rawValue
     }
@@ -680,7 +695,7 @@ enum BibleTranslation: String, CaseIterable, Codable, Identifiable, Sendable {
 /// Rosary rebuilds the same steps (and `stepIndex` keeps its meaning) even if
 /// Settings changed meanwhile. Syncs with the in-progress Rosary (`session.rosaryConfig`).
 struct RosaryConfig: Codable, Equatable, Hashable, Sendable {
-    var translation: BibleTranslation = .douayRheims
+    var translation: BibleTranslation = .default
     var fatimaPrayer = true
     /// O Sacrament Most Holy, after the Fatima prayer in each decade.
     var oSacrament = false

@@ -821,7 +821,7 @@ struct FeastDetailView: View {
     }
 
     private var feastScriptures: [FeastScripturePassage] {
-        feast.scripturePassages
+        feast.scripturePassages(translation: settings.rosaryConfig.translation)
     }
 
     private var isLikelyHolyDayOfObligation: Bool {
@@ -1298,10 +1298,11 @@ private struct FeastPatronagesView: View {
 
 private struct FeastScriptureView: View {
     var feast: Feast
+    @Environment(SettingsStore.self) private var settings
     @Environment(\.palette) private var palette
 
     private var passages: [FeastScripturePassage] {
-        feast.scripturePassages
+        feast.scripturePassages(translation: settings.rosaryConfig.translation)
     }
 
     var body: some View {

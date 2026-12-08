@@ -156,20 +156,18 @@ enum MysteryCatalog {
 /// 1899 American edition (eBible.org, public domain).
 enum MysteryScripture {
     static func excerpt(for mystery: Mystery, translation: BibleTranslation) -> String {
-        switch translation {
-        case .webCatholic: mystery.scriptureExcerpt.english
+        switch translation.resolved {
+        case .cpdv, .webCatholic: CPDVScripture.mystery(mystery.id) ?? mystery.scriptureExcerpt.english
         case .douayRheims: douayRheims[mystery.id] ?? mystery.scriptureExcerpt.english
         case .vulgate: vulgate[mystery.id] ?? mystery.scriptureExcerpt.english
         }
     }
 
     /// Excerpt for display outside the prayer flow (Home, Learn), following the
-    /// Bible translation setting live. The hidden `.webCatholic` case uses the
-    /// English (Douay-Rheims) excerpt and follows the prayer-language choice.
+    /// Bible translation setting live. The hidden legacy `.webCatholic` case reads as
+    /// the default translation (`BibleTranslation.resolved`).
     static func display(for mystery: Mystery, translation: BibleTranslation, language: PrayerLanguage) -> String {
-        translation == .webCatholic
-            ? mystery.scriptureExcerpt.primary(for: language)
-            : excerpt(for: mystery, translation: translation)
+        excerpt(for: mystery, translation: translation)
     }
 
     static let douayRheims: [String: String] = [
