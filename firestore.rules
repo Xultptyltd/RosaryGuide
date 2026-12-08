@@ -99,7 +99,7 @@ service cloud.firestore {
       ];
       return config is map
         && config.keys().hasOnly(flags.concat(['translation']))
-        && (!('translation' in config) || config.translation in ['rsv2ce', 'douayRheims', 'vulgate'])
+        && (!('translation' in config) || config.translation in ['rsv2ce', 'douayRheims', 'vulgate', 'cpdv'])
         && (!('showScripture' in config) || config.showScripture is bool)
         && (!('fatimaPrayer' in config) || config.fatimaPrayer is bool)
         && (!('oSacrament' in config) || config.oSacrament is bool)

@@ -204,6 +204,13 @@ async function main() {
     await assertSucceeds(setDoc(progress, validProgress({ session: validSession({ intentionIds: ids, intentionTitles: ["A", "B", "C", "D"], rosaryConfig: sessionConfig }) })));
     await assertSucceeds(setDoc(progress, validProgress({ session: validSession({ rosaryConfig: {} }) })));
     await assertFails(setDoc(progress, validProgress({ session: validSession({ rosaryConfig: { ...sessionConfig, translation: "kjv" } }) })));
+    // Catholic Public Domain Version, plus the older tokens, stay valid; unknown ones do not.
+    for (const translation of ["cpdv", "douayRheims", "vulgate", "rsv2ce"]) {
+      await assertSucceeds(setDoc(progress, validProgress({ session: validSession({ rosaryConfig: { ...sessionConfig, translation } }) })));
+      await assertSucceeds(setDoc(prefs, validPreferences({ rosaryConfig: { ...sessionConfig, translation } })));
+    }
+    await assertFails(setDoc(prefs, validPreferences({ rosaryConfig: { ...sessionConfig, translation: "CPDV" } })));
+    await assertFails(setDoc(prefs, validPreferences({ rosaryConfig: { ...sessionConfig, translation: "kjv" } })));
     await assertFails(setDoc(progress, validProgress({ session: validSession({ rosaryConfig: { ...sessionConfig, memorare: "yes" } }) })));
     await assertSucceeds(setDoc(progress, validProgress({ session: validSession({ rosaryConfig: { ...sessionConfig, showBeads: false } }) })));
     await assertFails(setDoc(progress, validProgress({ session: validSession({ rosaryConfig: { ...sessionConfig, showBeads: "no" } }) })));
