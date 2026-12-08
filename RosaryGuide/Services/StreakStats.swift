@@ -165,8 +165,22 @@ extension StreakStats {
         n == 1 ? "1 week in a row" : "\(n) weeks in a row"
     }
 
+    /// Words beside the big week count: "week in a row" / "weeks in a row".
+    static func weeksInARowPhrase(_ n: Int) -> String {
+        n == 1 ? "week in a row" : "weeks in a row"
+    }
+
     static func daysPrayingThisYearLabel(_ n: Int) -> String {
         n == 1 ? "1 day praying this year" : "\(n) days praying this year"
+    }
+
+    /// Words beside the big year count: "day prayed this year" / "days prayed this year".
+    static func daysPrayedThisYearPhrase(_ n: Int) -> String {
+        n == 1 ? "day prayed this year" : "days prayed this year"
+    }
+
+    static func bestDaysLabel(_ n: Int) -> String {
+        "Best · \(dayCount(n))"
     }
 
     func cardAccessibilityLabel(title: String) -> String {

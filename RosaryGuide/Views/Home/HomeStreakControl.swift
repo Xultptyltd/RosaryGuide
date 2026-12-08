@@ -61,7 +61,7 @@ struct HomeStreakControl: View {
             if DebugHooks.has("-RGDebugOpenStreaks") {
                 try? await Task.sleep(for: .milliseconds(400))
                 showingDetail = true
-                // `-RGDebugStreaksSeeHistory`: taps "See all history" for the History screenshot.
+                // `-RGDebugStreaksSeeHistory`: taps "View prayer history" for the History screenshot.
                 if DebugHooks.has("-RGDebugStreaksSeeHistory") {
                     try? await Task.sleep(for: .seconds(2))
                     openHistoryAfterDismiss = true
@@ -80,9 +80,10 @@ struct HomeStreakControl: View {
     }
 }
 
-/// YouVersion-style streak sheet: a centred habit headline, two outlined
-/// current/best cards, the Rhythm weeks run, days prayed this year, and
-/// a Mon–Sun week strip for the current week.
+/// Streak sheet, laid out like the "Prayer rhythm" reference: a centred title,
+/// two current/best cards, the Mon–Sun week strip, a "View prayer history" link,
+/// a divider, and the weeks-in-a-row and days-prayed-this-year counts, with a
+/// pinned Done button at the bottom.
 private struct StreaksDetailSheet: View {
     var onSeeAllHistory: () -> Void = {}
 
@@ -133,31 +134,41 @@ private struct StreaksDetailSheet: View {
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(spacing: AppTheme.Space.xxl) {
-                Text("Streaks help you build a daily prayer habit.")
-                    .font(AppTheme.TypeRole.display)
+            VStack(alignment: .leading, spacing: AppTheme.Space.xl) {
+                Text("Prayer rhythm")
+                    .font(AppTheme.TypeRole.headline(weight: .medium))
                     .foregroundStyle(palette.ink)
                     .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
                     .accessibilityAddTraits(.isHeader)
 
                 cards
 
-                VStack(spacing: AppTheme.Space.md) {
-                    Text(StreakStats.weeksInARowLabel(weeksRhythm.weekRun))
-                    Text(StreakStats.daysPrayingThisYearLabel(daysThisYear))
+                VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+                    Text("This week")
+                        .font(AppTheme.TypeRole.headline(weight: .medium))
+                        .foregroundStyle(palette.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    weekStrip
                 }
-                .font(AppTheme.TypeRole.body)
-                .foregroundStyle(palette.ink)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
 
-                weekStrip
+                Button(action: onSeeAllHistory) {
+                    Text("View prayer history")
+                        .font(AppTheme.TypeRole.body(weight: .medium))
+                        .foregroundStyle(palette.accentText)
+                        .frame(minHeight: AppTheme.Accessibility.minHitTarget, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("View prayer history")
+                .accessibilityHint("Opens History in Profile.")
+
+                Hairline()
+
+                stats
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .guideSheetInsets()
-            .padding(.top, AppTheme.Space.lg)
             .guideReadableColumn()
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -168,79 +179,108 @@ private struct StreaksDetailSheet: View {
     }
 
     /// Pinned to the bottom of the sheet, the same way "Reset to default" is pinned on
-    /// Customise rosary: the content scrolls behind this bar. `safeAreaInset` lets the end of the content scroll up clear of the bar.
-    /// Stacked full width, white "See all history" above the blue "Done", matching the
-    /// prayer flow's "Add intention" above "Next".
+    /// Customise rosary: the content scrolls behind this bar.
     private var streaksFooter: some View {
-        VStack(spacing: AppTheme.Space.md) {
-            PillButton(title: "See all history", filled: false, surface: true, action: onSeeAllHistory)
-                .accessibilityLabel("See all history")
-                .accessibilityHint("Opens History in Profile.")
-            PillButton(title: "Done") { dismiss() }
-                .accessibilityLabel("Done")
-                .accessibilityHint("Closes the streaks sheet.")
+        PillButton(title: "Done") { dismiss() }
+            .accessibilityLabel("Done")
+            .accessibilityHint("Closes the streaks sheet.")
+            .guideScreenMargins()
+            .padding(.top, AppTheme.Space.md)
+            .padding(.bottom, AppTheme.Space.md)
+            .background {
+                palette.bg
+                    .ignoresSafeArea(edges: .bottom)
+            }
+            .guideFooterBackdrop()
+    }
+
+    private var stats: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.sm) {
+                    Text("\(weeksRhythm.weekRun)")
+                        .font(AppTheme.TypeRole.display)
+                        .foregroundStyle(palette.ink)
+                        .monospacedDigit()
+                    Text(StreakStats.weeksInARowPhrase(weeksRhythm.weekRun))
+                        .font(AppTheme.TypeRole.body)
+                        .foregroundStyle(palette.ink)
+                }
+                Text("Prayed at least once each week")
+                    .font(AppTheme.TypeRole.caption)
+                    .foregroundStyle(palette.dim)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(StreakStats.weeksInARowLabel(weeksRhythm.weekRun)). Prayed at least once each week")
+
+            HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.sm) {
+                Text("\(daysThisYear)")
+                    .font(AppTheme.TypeRole.display)
+                    .foregroundStyle(palette.ink)
+                    .monospacedDigit()
+                Text(StreakStats.daysPrayedThisYearPhrase(daysThisYear))
+                    .font(AppTheme.TypeRole.body)
+                    .foregroundStyle(palette.ink)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(daysThisYear) \(StreakStats.daysPrayedThisYearPhrase(daysThisYear))")
         }
-        .guideScreenMargins()
-        .padding(.top, AppTheme.Space.md)
-        .padding(.bottom, AppTheme.Space.md)
-        .background {
-            // Solid page behind the buttons, through the home-indicator area, so
-            // content scrolling behind the bar is covered rather than showing through.
-            palette.bg
-                .ignoresSafeArea(edges: .bottom)
-        }
-        .guideFooterBackdrop()
     }
 
     @ViewBuilder
     private var cards: some View {
         let layout = cardsStack
             ? AnyLayout(VStackLayout(spacing: AppTheme.Space.lg))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: AppTheme.Space.lg))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: AppTheme.Space.md))
         layout {
             streakCard(
-                title: "Prayer streak",
+                title: "Rosary prayed",
                 stats: prayer,
-                icon: "flame.fill"
+                icon: "flame.fill",
+                tinted: true
             )
             streakCard(
-                title: "App streak",
+                title: "App opened",
                 stats: appOpen,
-                icon: "bolt.fill"
+                icon: "bolt.fill",
+                tinted: false
             )
         }
     }
 
-    private func streakCard(title: String, stats: StreakStats, icon: String) -> some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+    private func streakCard(title: String, stats: StreakStats, icon: String, tinted: Bool) -> some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+            Image(systemName: icon)
+                .guideSymbol(size: 22, weight: .semibold, relativeTo: .title2)
+                .foregroundStyle(palette.accentText)
+                .accessibilityHidden(true)
+
             Text(title)
                 .font(AppTheme.TypeRole.supportingLabel)
                 .foregroundStyle(palette.dim)
                 .fixedSize(horizontal: false, vertical: true)
 
-            HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.sm) {
-                Text("\(stats.current)")
-                    .font(AppTheme.TypeRole.display)
-                    .foregroundStyle(palette.ink)
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-                Image(systemName: icon)
-                    .guideSymbol(size: 22, weight: .semibold, relativeTo: .title2)
-                    .foregroundStyle(palette.accentText)
-                    .accessibilityHidden(true)
-            }
+            Text(StreakStats.dayCount(stats.current))
+                .font(AppTheme.TypeRole.display)
+                .foregroundStyle(palette.ink)
+                .monospacedDigit()
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
 
-            Text("Best: \(stats.best)")
+            Text(StreakStats.bestDaysLabel(stats.best))
                 .font(AppTheme.TypeRole.caption)
                 .foregroundStyle(palette.dim)
                 .monospacedDigit()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(AppTheme.Space.xl)
-        .guideCard(radius: AppTheme.nestedRadius, fill: Color.clear, stroke: true)
+        .padding(AppTheme.Space.lg)
+        .guideCard(
+            radius: AppTheme.containerRadius,
+            fill: tinted ? palette.stepNumberFill : nil,
+            stroke: true
+        )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(stats.cardAccessibilityLabel(title: title))
+        .accessibilityLabel("\(title), \(StreakStats.dayCount(stats.current)), \(StreakStats.bestDaysLabel(stats.best))")
     }
 
     private var weekStrip: some View {
@@ -262,14 +302,8 @@ private struct StreaksDetailSheet: View {
     }
 
     private func weekDayCell(label: String, day: PrayerRhythm.Day, prayedRosary: Bool) -> some View {
-        let numberColor: Color = {
-            if day.isToday { return palette.onAccent }
-            if day.isFuture { return palette.faint }
-            return palette.ink
-        }()
+        let numberColor: Color = day.isFuture ? palette.faint : palette.ink
         let weekdayColor = day.isFuture ? palette.faint : palette.dim
-        // The marker sits below the date, on the sheet, so it stays Marian blue even on today.
-        let dotColor = palette.accent
 
         return VStack(spacing: AppTheme.Space.xs) {
             Text(label)
@@ -286,13 +320,13 @@ private struct StreaksDetailSheet: View {
                 .background {
                     if day.isToday {
                         Circle()
-                            .fill(palette.accent)
+                            .strokeBorder(palette.accent, lineWidth: AppTheme.Component.panelStrokeWidth)
                     }
                 }
 
-            Circle()
-                .fill(dotColor)
-                .frame(width: 5, height: 5)
+            Image(systemName: "checkmark")
+                .guideSymbol(size: 11, weight: .semibold, relativeTo: .caption)
+                .foregroundStyle(palette.accentText)
                 .opacity(prayedRosary ? 1 : 0)
                 .accessibilityHidden(true)
         }

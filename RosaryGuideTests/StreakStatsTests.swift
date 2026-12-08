@@ -246,6 +246,12 @@ final class StreakStatsDisplayTests: XCTestCase {
         XCTAssertEqual(StreakStats.daysPrayingThisYearLabel(0), "0 days praying this year")
         XCTAssertEqual(StreakStats.daysPrayingThisYearLabel(1), "1 day praying this year")
         XCTAssertEqual(StreakStats.daysPrayingThisYearLabel(22), "22 days praying this year")
+        XCTAssertEqual(StreakStats.weeksInARowPhrase(1), "week in a row")
+        XCTAssertEqual(StreakStats.weeksInARowPhrase(7), "weeks in a row")
+        XCTAssertEqual(StreakStats.daysPrayedThisYearPhrase(1), "day prayed this year")
+        XCTAssertEqual(StreakStats.daysPrayedThisYearPhrase(21), "days prayed this year")
+        XCTAssertEqual(StreakStats.bestDaysLabel(1), "Best · 1 day")
+        XCTAssertEqual(StreakStats.bestDaysLabel(4), "Best · 4 days")
         XCTAssertEqual(
             StreakStats(current: 4, best: 12).cardAccessibilityLabel(title: "Prayer streak"),
             "Prayer streak, 4, best 12"
