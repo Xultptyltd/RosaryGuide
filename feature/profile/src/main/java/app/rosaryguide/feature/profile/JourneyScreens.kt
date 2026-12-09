@@ -456,7 +456,8 @@ private fun HistoryTab(
                 JourneyHistoryRow(
                     date = date,
                     label = "Rosary prayed",
-                    status = "Prayed before times and mysteries were recorded",
+                    // iOS legacy row: "Rosary prayed", "Rosary completed".
+                    status = "Rosary completed",
                     intentionCount = null,
                     durationText = null,
                     mysterySet = null,
@@ -470,8 +471,12 @@ private fun HistoryTab(
         }
     }.sortedByDescending { it.date }
 
-    val grouped = rows.groupBy { YearMonth.from(it.date) }
-    val monthFormatter = DateTimeFormatter.ofPattern("LLLL yyyy", locale)
+    // iOS `groupedHistoryRows`: Today, Yesterday, This week, This month, Last month, N months ago.
+    val grouped = rows
+        .groupBy { app.rosaryguide.core.data.journey.JourneyHistoryPeriod.of(it.date, today, firstWeekday) }
+        .mapValues { (_, items) -> items.sortedByDescending { it.completedAtEpochMs } }
+        .toList()
+        .sortedByDescending { it.first.sortDate }
     val oldest = (dayKeys.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() } + sessionDates + decadeDates)
         .minOrNull()
     val hasOlder = oldest != null && oldest.isBefore(cutoff)
@@ -512,6 +517,9 @@ private fun HistoryTab(
             onOpenDay = onOpenDay,
         )
 
+        // iOS History: a VStack(spacing: xl) of period groups, each a GuideSectionLabel
+        // (strong) 12 above its rows, rows 8 apart.
+        Column(verticalArrangement = Arrangement.spacedBy(RosarySpace.xl)) {
         if (sessions.isEmpty() && decades.isEmpty() && dayKeys.isEmpty()) {
             Text(
                 "Your completed Rosaries and decades will appear here.",
@@ -538,31 +546,22 @@ private fun HistoryTab(
                         .padding(RosarySpace.lg),
                 )
             }
-            grouped.toSortedMap(compareByDescending { it }).forEach { (month, items) ->
-                GuideSectionLabel(text = month.format(monthFormatter).replaceFirstChar { it.titlecase(locale) })
-                items.forEach { row ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(RosarySpace.containerRadius))
-                            .background(palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Grouped))
-                            .border(Hairline.thickness, palette.cardSurfaceStroke, RoundedCornerShape(RosarySpace.containerRadius))
-                            .clickable {
-                                when (NavigationIa.journeySheetForHistoryRow()) {
-                                    NavigationIa.JourneySheet.PrayerDetail -> onOpenRow(row)
-                                    NavigationIa.JourneySheet.DayDetail -> onOpenDay(row.date)
-                                }
-                            }
-                            .semantics { contentDescription = "Journey history row" }
-                            .padding(RosarySpace.lg),
-                    ) {
-                        Text(row.label, style = RosaryType.bodyPray, color = palette.ink)
-                        Text(row.status, style = RosaryType.captionPray, color = palette.textSecondary)
-                        row.intentionCount?.let {
-                            Text(it, style = RosaryType.captionPray, color = palette.textSecondary)
+            grouped.forEach { (period, items) ->
+                Column(verticalArrangement = Arrangement.spacedBy(RosarySpace.md)) {
+                    GuideSectionLabel(text = period.title, strong = true, bottomPadding = 0.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(RosarySpace.sm)) {
+                        items.forEach { row ->
+                            JourneyHistoryRowCard(
+                                row = row,
+                                onClick = {
+                                    when (NavigationIa.journeySheetForHistoryRow()) {
+                                        NavigationIa.JourneySheet.PrayerDetail -> onOpenRow(row)
+                                        NavigationIa.JourneySheet.DayDetail -> onOpenDay(row.date)
+                                    }
+                                },
+                            )
                         }
                     }
-                    Spacer(Modifier.height(RosarySpace.sm))
                 }
             }
             if (hasOlder) {
@@ -587,6 +586,7 @@ private fun HistoryTab(
                     )
                 }
             }
+        }
         }
     }
 }
@@ -635,7 +635,8 @@ private fun JourneyMonthCalendar(
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             IconButton(
                 onClick = { onShiftMonth(-1) },
-                modifier = Modifier.size(48.dp).semantics { contentDescription = "Previous month" },
+                // iOS: chevron in a 40 pt control frame with the 44 pt minimum hit target.
+                modifier = Modifier.size(44.dp).semantics { contentDescription = "Previous month" },
             ) {
                 Icon(
                     Icons.AutoMirrored.Filled.KeyboardArrowLeft,
@@ -653,7 +654,8 @@ private fun JourneyMonthCalendar(
             )
             IconButton(
                 onClick = { onShiftMonth(1) },
-                modifier = Modifier.size(48.dp).semantics { contentDescription = "Next month" },
+                // iOS: chevron in a 40 pt control frame with the 44 pt minimum hit target.
+                modifier = Modifier.size(44.dp).semantics { contentDescription = "Next month" },
             ) {
                 Icon(
                     Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -663,11 +665,14 @@ private fun JourneyMonthCalendar(
                 )
             }
         }
+        // iOS compact grid: weekday row and 32 pt week rows, 4 pt apart.
+        Column(verticalArrangement = Arrangement.spacedBy(RosarySpace.xs)) {
         Row(modifier = Modifier.fillMaxWidth()) {
             labels.forEach { label ->
                 Text(
                     label,
-                    style = RosaryType.captionPray,
+                    // iOS `TypeRole.caption(weight: .medium)`.
+                    style = RosaryType.captionPray.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
                     color = palette.dim,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
@@ -717,7 +722,8 @@ private fun JourneyMonthCalendar(
                             ) {
                                 Text(
                                     date.dayOfMonth.toString(),
-                                    style = RosaryType.captionPray,
+                                    // iOS calendarCaptionMedium on today, prayed and partial days.
+                                    style = if (isToday || prayed || partial) RosaryType.calendarCaptionMedium else RosaryType.calendarCaption,
                                     color = if (isFuture) palette.futureDayText else palette.ink,
                                 )
                             }
@@ -726,7 +732,10 @@ private fun JourneyMonthCalendar(
                 }
             }
         }
+        }
         Row(
+            // iOS legend, hairline and stats each sit 4 pt lower (.padding(.top, xs)).
+            modifier = Modifier.padding(top = RosarySpace.xs),
             horizontalArrangement = Arrangement.spacedBy(RosarySpace.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -735,32 +744,35 @@ private fun JourneyMonthCalendar(
         }
         Box(
             modifier = Modifier
+                .padding(top = RosarySpace.xs)
                 .fillMaxWidth()
                 .height(1.dp)
                 .background(palette.strokeSubtle),
         )
-        Row(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth().padding(top = RosarySpace.xs)) {
             JourneyInlineStat(
                 value = monthRosaries.toString(),
                 label = if (monthRosaries == 1) "Rosary" else "Rosaries",
                 modifier = Modifier.weight(1f),
             )
+            // iOS JourneyMetricDivider: hair at 55%, hairline wide, 44 + 4 tall.
             Box(
                 modifier = Modifier
-                    .width(1.dp)
+                    .width(Hairline.thickness)
                     .height(48.dp)
-                    .background(palette.strokeSubtle),
+                    .background(palette.hair.copy(alpha = 0.55f)),
             )
             JourneyInlineStat(
                 value = monthDecadeCount.toString(),
                 label = if (monthDecadeCount == 1) "Decade" else "Decades",
                 modifier = Modifier.weight(1f),
             )
+            // iOS JourneyMetricDivider: hair at 55%, hairline wide, 44 + 4 tall.
             Box(
                 modifier = Modifier
-                    .width(1.dp)
+                    .width(Hairline.thickness)
                     .height(48.dp)
-                    .background(palette.strokeSubtle),
+                    .background(palette.hair.copy(alpha = 0.55f)),
             )
             JourneyInlineStat(
                 value = monthDurationText,
@@ -1031,6 +1043,66 @@ fun JourneyPrayerDetailSheet(
     }
 }
 
+
+/**
+ * iOS `JourneyHistoryRow`: the set's icon, title and status (and intention count), with a
+ * prayed tick for a Rosary or a small accent ring for a decade on the trailing edge.
+ */
+@Composable
+private fun JourneyHistoryRowCard(row: JourneyHistoryRow, onClick: () -> Unit) {
+    val palette = LocalThemePalette.current
+    val shape = RoundedCornerShape(RosarySpace.containerRadius)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Grouped))
+            .border(Hairline.thickness, palette.cardSurfaceStroke, shape)
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = "Journey history row" }
+            .padding(RosarySpace.lg),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RosarySpace.md),
+    ) {
+        val set = row.mysterySet
+        if (set != null) {
+            JourneyMysteryThumb(set)
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(palette.accentTint),
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(RosarySpace.xs),
+        ) {
+            Text(row.label, style = RosaryType.bodyPray, color = palette.ink)
+            Text(row.status, style = RosaryType.captionPray, color = palette.textSecondary)
+            row.intentionCount?.let {
+                Text(it, style = RosaryType.captionPray, color = palette.textSecondary, maxLines = 1)
+            }
+        }
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+            if (row.decade == null) {
+                app.rosaryguide.core.designsystem.component.PrayedTick(
+                    size = 21.dp,
+                    color = palette.accent,
+                    modifier = Modifier.semantics { contentDescription = "Completed" },
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .border(2.dp, palette.accent, CircleShape)
+                        .semantics { contentDescription = "Partial prayer" },
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun JourneyMysteryThumb(set: MysterySetKind, size: androidx.compose.ui.unit.Dp = 56.dp) {
