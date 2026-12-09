@@ -437,7 +437,8 @@ fun IntentionActionFooter(
         verticalArrangement = Arrangement.spacedBy(RosarySpace.md),
     ) {
         val shape = RoundedCornerShape(percent = 50)
-        val fill = palette.cardSurface(on = PageStyle.Grouped)
+        // iOS PillButton(surface: true) since 3738164: always-white `todayPillFill` with the black
+        // `todayPillText` label in light and dark, plus the 1 pt cardSurfaceStroke rim.
         Button(
             onClick = onAdd,
             modifier = Modifier
@@ -445,10 +446,10 @@ fun IntentionActionFooter(
                 .height(RosarySpace.pillHeight),
             shape = shape,
             colors = ButtonDefaults.buttonColors(
-                containerColor = fill,
-                contentColor = palette.ink,
+                containerColor = palette.todayPillFill,
+                contentColor = palette.todayPillText,
             ),
-            border = if (palette.isDark) null else BorderStroke(Hairline.thickness, palette.cardSurfaceStroke),
+            border = BorderStroke(1.dp, palette.cardSurfaceStroke),
         ) {
             Text(text = "Add intention", style = RosaryType.bodyPray)
         }
