@@ -47,3 +47,12 @@ fun rememberIncreasedContrast(): Boolean {
     val context = LocalContext.current
     return remember(context) { isIncreasedContrast(context) }
 }
+
+/**
+ * Size multiplier for symbols that iOS sizes with Dynamic Type (`guideSymbol(size:relativeTo:)`).
+ * iOS grows them with the text: on the 1b97d1c accessibility-size refs the 22 pt streak
+ * symbols draw 1.69x and the 21 pt prayed tick 1.82x. Android follows the font scale,
+ * capped near that iOS growth.
+ */
+@Composable
+fun symbolScale(): Float = LocalDensity.current.fontScale.coerceIn(1f, 1.75f)

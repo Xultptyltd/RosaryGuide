@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
 import app.rosaryguide.core.designsystem.theme.LocalThemePalette
@@ -97,11 +98,16 @@ fun GuideSectionLabel(
     strong: Boolean = false,
     icon: ImageVector? = null,
     style: TextStyle? = null,
+    /**
+     * Android-only space under the label. iOS `GuideSectionLabel` has none; screens checked
+     * against iOS pass 0 (the Prayer streaks sheet, History groups).
+     */
+    bottomPadding: Dp = RosarySpace.xs,
 ) {
     val palette = LocalThemePalette.current
     val color = if (strong) palette.ink else palette.textSecondary
     val style = style ?: if (strong) RosaryType.body else RosaryType.supportingLabel
-    val labelMod = modifier.padding(bottom = RosarySpace.xs).guideHeading()
+    val labelMod = modifier.padding(bottom = bottomPadding).guideHeading()
     if (icon != null) {
         Row(
             modifier = labelMod,

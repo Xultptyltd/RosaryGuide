@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +21,7 @@ import app.rosaryguide.core.designsystem.theme.LocalThemePalette
 import app.rosaryguide.core.designsystem.theme.RosarySpace
 import app.rosaryguide.core.designsystem.theme.RosaryType
 import app.rosaryguide.core.designsystem.theme.isAccessibilitySize
+import app.rosaryguide.core.designsystem.theme.symbolScale
 
 /**
  * One day in the shared Profile "Your prayer" week row (iOS `PrayerRhythm.Day`).
@@ -57,7 +59,8 @@ fun PrayerRhythmWeekStrip(
                 val label = if (accessibility) day.label.take(1) else day.label
                 Text(
                     text = label,
-                    style = RosaryType.captionPray,
+                    // iOS `TypeRole.calendarCaption`.
+                    style = RosaryType.calendarCaption,
                     color = palette.textSecondary,
                     maxLines = 1,
                 )
@@ -75,7 +78,11 @@ private fun WeekStripDayMarker(day: WeekStripDay) {
         contentAlignment = Alignment.Center,
     ) {
         when {
-            day.prayed -> Text("✓", style = RosaryType.captionPray, color = palette.accent)
+            // iOS `PrayedTick(size: tickSize 21, color: accent)`: a filled disc with the tick cut out.
+            // It grows with Dynamic Type on iOS and overflows the 24 pt marker frame at AX sizes.
+            day.prayed -> Box(Modifier.requiredSize(PrayedTickSize * symbolScale()), contentAlignment = Alignment.Center) {
+                PrayedTick(size = PrayedTickSize * symbolScale(), color = palette.accent)
+            }
             day.isToday -> Box(
                 modifier = Modifier
                     .padding(1.dp)
