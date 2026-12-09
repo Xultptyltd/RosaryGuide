@@ -6,11 +6,19 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,8 +31,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
+import app.rosaryguide.core.designsystem.theme.PageStyle
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,7 +87,7 @@ fun HomeStreakControl(
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Image(
-            painter = painterResource(R.drawable.ic_rhythm_flame),
+            painter = painterResource(R.drawable.ic_streak_flame_fill),
             contentDescription = null,
             colorFilter = ColorFilter.tint(palette.accentText),
             modifier = Modifier.size(15.dp),
@@ -102,8 +113,16 @@ fun PrayerStreaksSheet(
 ) {
     val palette = LocalThemePalette.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
-    LaunchedEffect(startHalf) {
-        if (startHalf) sheetState.partialExpand() else sheetState.expand()
+    // ModalBottomSheet shows at the half stop when the sheet is taller than half the screen.
+    // iOS opens at `.large`, so once the show animation has brought the sheet up, raise it to
+    // expanded. The half stop stays available by dragging down.
+    LaunchedEffect(startHalf, sheetState) {
+        if (!startHalf) {
+            androidx.compose.runtime.snapshotFlow { sheetState.currentValue }
+                .first { it == SheetValue.PartiallyExpanded }
+            androidx.compose.runtime.snapshotFlow { sheetState.isAnimationRunning }.first { !it }
+            if (sheetState.currentValue == SheetValue.PartiallyExpanded) sheetState.expand()
+        }
     }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -123,6 +142,24 @@ fun PrayerStreaksSheet(
     }
 }
 
+/**
+ * Status bar height from the platform `status_bar_height` dimen, used when the sheet's dialog
+ * window reports zero insets (as Robolectric does).
+ */
+@Composable
+private fun rememberStatusBarResourceHeight(): Dp {
+    val context = LocalView.current.context
+    val density = LocalDensity.current
+    val px = remember(context) {
+        val id = context.resources.getIdentifier("status_bar_height", "dimen", "android")
+        if (id > 0) context.resources.getDimensionPixelSize(id) else 0
+    }
+    return with(density) { px.toDp() }
+}
+
+/** GuideSheetDragHandle height (5 dp top padding + 4 dp grabber). */
+private val SheetGrabberHeight = 9.dp
+
 @Composable
 fun PrayerStreaksSheetContent(
     prayer: StreakStats,
@@ -138,14 +175,36 @@ fun PrayerStreaksSheetContent(
     val stackCards = isAccessibilitySize()
     val margin = layout.screenMargin
 
-    Box(modifier = modifier.fillMaxWidth()) {
+    // iOS `.large` detent: the expanded sheet fills the screen below the status bar, with Done
+    // pinned at the bottom, even though the content is shorter.
+    // The sheet's dialog window reports no insets, so fall back to the platform status bar
+    // height when the inset is zero.
+    val statusBarTop = maxOf(
+        WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
+        rememberStatusBarResourceHeight(),
+    )
+    // iOS `.large` detent stops below the status bar; the sheet sizes to its content, so cap
+    // the content height at the window height minus the status bar.
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    val density = LocalDensity.current
+    val sheetHeight = if (constraints.hasBoundedHeight) {
+        (with(density) { constraints.maxHeight.toDp() } - statusBarTop).coerceAtLeast(0.dp)
+    } else {
+        Dp.Unspecified
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (sheetHeight != Dp.Unspecified) Modifier.height(sheetHeight) else Modifier),
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = layout.sheetPadding)
-                // iOS `guideSheetInsets` top is 32, below the drag indicator.
-                .padding(top = layout.sheetPaddingTop)
+                // iOS `guideSheetInsets` top is 32 from the sheet top; iOS overlays the drag
+                // indicator, while the Material sheet stacks it (5 + 4 dp) above the content.
+                .padding(top = layout.sheetPaddingTop - SheetGrabberHeight)
                 // Room for the pinned Done bar plus the nav-bar inset.
                 .padding(bottom = 120.dp)
                 .navigationBarsPadding(),
@@ -245,6 +304,7 @@ fun PrayerStreaksSheetContent(
             GuidePrimaryButton(title = "Done", onClick = onDone)
         }
     }
+    }
 }
 
 @Composable
@@ -257,7 +317,9 @@ private fun StreakCard(
 ) {
     val palette = LocalThemePalette.current
     val shape = RoundedCornerShape(RosarySpace.containerRadius)
-    val fill = if (tinted) palette.stepNumberFill else palette.surface
+    // iOS `guideCard(fill: tinted ? stepNumberFill : nil)`: the untinted card takes the card
+    // surface for the page (white on the light sheet), not the grey `surface` token.
+    val fill = if (tinted) palette.stepNumberFill else palette.cardSurface(PageStyle.Grouped)
     val stroke = palette.ink.copy(alpha = if (palette.isDark) 0.12f else 0.07f)
     Column(
         modifier = modifier
@@ -271,7 +333,7 @@ private fun StreakCard(
         verticalArrangement = Arrangement.spacedBy(RosarySpace.sm),
     ) {
         Image(
-            painter = painterResource(if (flame) R.drawable.ic_rhythm_flame else R.drawable.ic_streak_bolt),
+            painter = painterResource(if (flame) R.drawable.ic_streak_flame_fill else R.drawable.ic_streak_bolt),
             contentDescription = null,
             colorFilter = ColorFilter.tint(palette.accentText),
             modifier = Modifier.size(22.dp),
