@@ -102,6 +102,7 @@ struct OfferView: View {
                                 // bar item below carries the Settings button for it instead.
                                 .accessibilityHidden(true)
                         }
+                        .guideRootTitleColumn()
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         Color.clear

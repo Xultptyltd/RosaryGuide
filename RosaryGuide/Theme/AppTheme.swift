@@ -696,7 +696,9 @@ extension View {
     func guidePageTitle(_ text: String) -> some View {
         toolbar {
             if #available(iOS 26.0, *) {
-                ToolbarItem(placement: .largeTitle) { GuidePageTitle(text: text) }
+                ToolbarItem(placement: .largeTitle) {
+                    GuidePageTitle(text: text).guideRootTitleColumn()
+                }
             }
         }
     }
@@ -879,6 +881,28 @@ private struct GuideScreenMarginsModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content.padding(edges, layout.screenMargin * multiplier)
+    }
+}
+
+/// Large-title toolbar rows must share the column and inset of their page content.
+private struct GuideRootTitleColumnModifier: ViewModifier {
+    @Environment(\.guideLayout) private var layout
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if layout.readableWidth.isFinite {
+            content
+                .padding(.horizontal, layout.screenMargin)
+                .guideReadableColumn()
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    func guideRootTitleColumn() -> some View {
+        modifier(GuideRootTitleColumnModifier())
     }
 }
 

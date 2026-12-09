@@ -1005,7 +1005,8 @@ struct HomeView: View {
                 .scrollTargetBehavior(.viewAligned)
                 .scrollPosition(id: $mysteryScrollID)
                 .frame(width: geo.size.width)
-                .clipped()
+                // Let neighbouring cards extend into the iPad margins, as on iPhone.
+                .scrollClipDisabled(guideLayout.readableWidth.isFinite)
             }
             .frame(height: mysteryRailHeight)
             .padding(.horizontal, -gutter)
@@ -1016,7 +1017,7 @@ struct HomeView: View {
     /// Art (85% width at `mysteryCardArtAspect`) plus room for caption, two title lines and the
     /// fruit row; accessibility sizes get more so nothing clips.
     private var mysteryRailHeight: CGFloat {
-        let width = (UIScreen.main.bounds.width * AppTheme.Component.mysteryCardWidthFraction).rounded()
+        let width = (min(viewport.width, guideLayout.readableWidth) * AppTheme.Component.mysteryCardWidthFraction).rounded()
         let text: CGFloat = dynamicTypeSize.isAccessibilitySize ? 380 : (dynamicTypeSize >= .xxLarge ? 160 : 104)
         return (width / AppTheme.Component.mysteryCardArtAspect).rounded() + text + AppTheme.Space.sm + AppTheme.Space.lg
     }
