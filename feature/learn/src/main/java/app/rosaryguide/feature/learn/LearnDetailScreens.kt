@@ -1,5 +1,6 @@
 package app.rosaryguide.feature.learn
 
+import app.rosaryguide.core.designsystem.component.guideCard
 import app.rosaryguide.core.designsystem.theme.guideScreenMargins
 
 import androidx.compose.foundation.Image
@@ -186,9 +187,7 @@ fun MysterySetScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(shape)
-                .background(palette.cardSurface(PageStyle.Grouped))
-                .border(1.dp, palette.strokeRegular, shape)
+                .guideCard(palette, shape)
                 .padding(horizontal = RosarySpace.lg),
         ) {
             mysteries.forEachIndexed { index, mystery ->
@@ -337,8 +336,7 @@ private fun RosaryPrayerGroup(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(palette.cardSurface(PageStyle.Grouped)),
+            .guideCard(palette, shape),
     ) {
         rows.forEachIndexed { index, row ->
             val prayer = app.rosaryguide.core.data.catalog.PrayerCatalog.prayer(row.id) ?: return@forEachIndexed

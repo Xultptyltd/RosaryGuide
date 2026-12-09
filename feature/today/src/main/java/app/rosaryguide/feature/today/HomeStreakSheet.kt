@@ -269,7 +269,7 @@ fun PrayerStreaksSheetContent(
 
             Column(verticalArrangement = Arrangement.spacedBy(RosarySpace.md)) {
                 // iOS GuideSectionLabel has no bottom padding: label to strip is exactly 12.
-                GuideSectionLabel(text = "This week", strong = true, bottomPadding = 0.dp)
+                GuideSectionLabel(text = "This week", strong = true)
                 val weekDays = rhythm.currentWeek.mapIndexed { index, day ->
                     WeekStripDay(
                         label = rhythm.weekdayLabels.getOrElse(index) { "" },

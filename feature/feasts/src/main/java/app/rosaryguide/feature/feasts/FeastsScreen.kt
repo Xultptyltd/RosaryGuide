@@ -530,7 +530,7 @@ private fun AgendaSection(
                 text = section.title,
                 strong = true,
                 style = RosaryType.bodyPray,
-                modifier = Modifier.padding(bottom = RosarySpace.sectionTitleGap - RosarySpace.xs),
+                modifier = Modifier.padding(bottom = RosarySpace.sectionTitleGap),
             )
         } else {
             Spacer(Modifier.height(RosarySpace.sectionTitleGap))

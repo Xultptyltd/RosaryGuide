@@ -1,5 +1,6 @@
 package app.rosaryguide.feature.learn
 
+import app.rosaryguide.core.designsystem.component.guideCard
 import app.rosaryguide.core.designsystem.theme.guideScreenMargins
 
 import androidx.compose.foundation.background
@@ -71,9 +72,7 @@ fun FifteenPromisesScreen(modifier: Modifier = Modifier) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(shape)
-                    .background(palette.cardSurface(PageStyle.Grouped))
-                    .border(1.dp, palette.cardSurfaceStroke, shape)
+                    .guideCard(palette, shape)
                     .padding(horizontal = RosarySpace.lg),
             ) {
                 RosaryPromises.items.forEachIndexed { index, text ->

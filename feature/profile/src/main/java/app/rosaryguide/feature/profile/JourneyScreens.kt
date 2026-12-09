@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.profile
 
+import app.rosaryguide.core.designsystem.component.CardStrokeWidth
+import app.rosaryguide.core.designsystem.component.guideCard
 import app.rosaryguide.core.designsystem.theme.guideScreenMargins
 
 import androidx.compose.foundation.BorderStroke
@@ -235,7 +237,7 @@ private fun MilestonesTab(milestones: JourneyMilestones, hasPrayer: Boolean) {
                 .clip(RoundedCornerShape(RosarySpace.containerRadius))
                 // iOS guideCard on the grouped page: white card with the 1 pt rim.
                 .background(palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Grouped))
-                .border(Hairline.thickness, palette.cardSurfaceStroke, RoundedCornerShape(RosarySpace.containerRadius))
+                .border(CardStrokeWidth, palette.cardSurfaceStroke, RoundedCornerShape(RosarySpace.containerRadius))
                 .padding(RosarySpace.xl),
             verticalArrangement = Arrangement.spacedBy(RosarySpace.lg),
         ) {
@@ -316,9 +318,7 @@ fun MilestoneRow(item: JourneyMilestones.Item, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(RosarySpace.containerRadius))
-            .background(palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Grouped))
-            .border(Hairline.thickness, palette.cardSurfaceStroke, RoundedCornerShape(RosarySpace.containerRadius))
+            .guideCard(palette, RoundedCornerShape(RosarySpace.containerRadius))
             .padding(RosarySpace.lg),
         verticalAlignment = if (item.completed) Alignment.CenterVertically else Alignment.Top,
     ) {
@@ -527,9 +527,7 @@ private fun HistoryTab(
                 color = palette.dim,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(RosarySpace.containerRadius))
-                    .background(palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Grouped))
-                    .border(Hairline.thickness, palette.cardSurfaceStroke, RoundedCornerShape(RosarySpace.containerRadius))
+                    .guideCard(palette, RoundedCornerShape(RosarySpace.containerRadius))
                     .padding(RosarySpace.lg),
             )
         } else {
@@ -540,15 +538,13 @@ private fun HistoryTab(
                     color = palette.dim,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(RosarySpace.containerRadius))
-                        .background(palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Grouped))
-                        .border(Hairline.thickness, palette.cardSurfaceStroke, RoundedCornerShape(RosarySpace.containerRadius))
+                        .guideCard(palette, RoundedCornerShape(RosarySpace.containerRadius))
                         .padding(RosarySpace.lg),
                 )
             }
             grouped.forEach { (period, items) ->
                 Column(verticalArrangement = Arrangement.spacedBy(RosarySpace.md)) {
-                    GuideSectionLabel(text = period.title, strong = true, bottomPadding = 0.dp)
+                    GuideSectionLabel(text = period.title, strong = true)
                     Column(verticalArrangement = Arrangement.spacedBy(RosarySpace.sm)) {
                         items.forEach { row ->
                             JourneyHistoryRowCard(
@@ -626,9 +622,7 @@ private fun JourneyMonthCalendar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(RosarySpace.containerRadius))
-            .background(palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Grouped))
-            .border(Hairline.thickness, palette.cardSurfaceStroke, RoundedCornerShape(RosarySpace.containerRadius))
+            .guideCard(palette, RoundedCornerShape(RosarySpace.containerRadius))
             .padding(RosarySpace.lg),
         verticalArrangement = Arrangement.spacedBy(RosarySpace.md),
     ) {
@@ -1055,9 +1049,7 @@ private fun JourneyHistoryRowCard(row: JourneyHistoryRow, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Grouped))
-            .border(Hairline.thickness, palette.cardSurfaceStroke, shape)
+            .guideCard(palette, shape)
             .clickable(onClick = onClick)
             .semantics { contentDescription = "Journey history row" }
             .padding(RosarySpace.lg),

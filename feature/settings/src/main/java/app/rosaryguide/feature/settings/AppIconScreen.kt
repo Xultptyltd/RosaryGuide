@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.settings
 
+import app.rosaryguide.core.designsystem.component.CardStrokeWidth
+import app.rosaryguide.core.designsystem.component.guideCard
 import app.rosaryguide.core.designsystem.theme.guideScreenMargins
 
 import androidx.compose.foundation.Canvas
@@ -76,8 +78,8 @@ fun AppIconScreen(
                 style = RosaryType.bodyPray,
                 modifier = Modifier.fillMaxWidth(),
             )
-            // VStack(spacing: lg); the label already pads xs below itself.
-            Spacer(Modifier.height(RosarySpace.lg - RosarySpace.xs))
+            // VStack(spacing: lg).
+            Spacer(Modifier.height(RosarySpace.lg))
             AppIconOption.entries.forEachIndexed { index, option ->
                 val isOn = option == selected
                 if (index > 0) Spacer(Modifier.height(RosarySpace.sm))
@@ -87,7 +89,7 @@ fun AppIconScreen(
                         .fillMaxWidth()
                         .clip(shape)
                         .background(cardFill)
-                        .border(1.dp, palette.cardSurfaceStroke, shape)
+                        .border(CardStrokeWidth, palette.cardSurfaceStroke, shape)
                         .clickable { onSelect(option) }
                         .padding(RosarySpace.md),
                     verticalAlignment = Alignment.CenterVertically,
@@ -153,9 +155,7 @@ private fun AppIconHomePreview(selected: AppIconOption) {
         modifier = Modifier
             .fillMaxWidth()
             .height(236.dp)
-            .clip(card)
-            .background(palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Plain))
-            .border(1.dp, palette.cardSurfaceStroke, card)
+            .guideCard(palette, card, on = app.rosaryguide.core.designsystem.theme.PageStyle.Plain)
             .padding(start = RosarySpace.xl, end = RosarySpace.xl, top = RosarySpace.lg),
     ) {
         Column(

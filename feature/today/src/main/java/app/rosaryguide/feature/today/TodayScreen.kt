@@ -1,5 +1,6 @@
 package app.rosaryguide.feature.today
 
+import app.rosaryguide.core.designsystem.component.guideCard
 import app.rosaryguide.core.designsystem.theme.LocalGuideLayout
 import app.rosaryguide.core.designsystem.theme.guideScreenMargins
 
@@ -39,8 +40,8 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import app.rosaryguide.core.designsystem.component.GuideDropdownMenu
+import app.rosaryguide.core.designsystem.component.GuideMenuItem
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -370,13 +371,14 @@ fun TodayScreen(
                             Text(chipLabel, style = RosaryType.caption.copy(fontWeight = FontWeight.Medium), color = palette.ink)
                         }
                     }
-                    DropdownMenu(
+                    GuideDropdownMenu(
                         expanded = showAppearanceMenu,
                         onDismissRequest = { showAppearanceMenu = false },
                     ) {
                         AppearancePreference.entries.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option.title, style = RosaryType.body) },
+                            GuideMenuItem(
+                                text = option.title,
+                                selected = option == appearance,
                                 onClick = {
                                     onAppearance(option)
                                     showAppearanceMenu = false
@@ -735,8 +737,7 @@ private fun MysteryRailCard(
     Column(
         modifier = modifier
             .width(width)
-            .clip(RoundedCornerShape(RosarySpace.featureRadius))
-            .background(palette.cardSurface(PageStyle.Grouped))
+            .guideCard(palette, RoundedCornerShape(RosarySpace.featureRadius), outlineInDark = true)
             .clickable(onClick = onClick),
     ) {
         if (resId != 0) {
@@ -794,8 +795,7 @@ private fun MysteryCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(RosarySpace.featureRadius))
-            .background(palette.cardSurface(PageStyle.Grouped))
+            .guideCard(palette, RoundedCornerShape(RosarySpace.featureRadius), outlineInDark = true)
             .clickable(onClick = onClick)
             .semantics { contentDescription = "$setName Mysteries" },
     ) {
@@ -835,8 +835,7 @@ private fun FeaturedFeastCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(RosarySpace.featureRadius))
-            .background(palette.cardSurface(PageStyle.Grouped))
+            .guideCard(palette, RoundedCornerShape(RosarySpace.featureRadius), outlineInDark = true)
             .clickable(onClick = onClick),
     ) {
         if (resId != 0) {

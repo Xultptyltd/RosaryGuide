@@ -99,10 +99,10 @@ fun GuideSectionLabel(
     icon: ImageVector? = null,
     style: TextStyle? = null,
     /**
-     * Android-only space under the label. iOS `GuideSectionLabel` has none; screens checked
-     * against iOS pass 0 (the Prayer streaks sheet, History groups).
+     * Space under the label. iOS `GuideSectionLabel` has none: the gap to the content comes
+     * from the parent stack's spacing, so the default is 0.
      */
-    bottomPadding: Dp = RosarySpace.xs,
+    bottomPadding: Dp = 0.dp,
 ) {
     val palette = LocalThemePalette.current
     val color = if (strong) palette.ink else palette.textSecondary
@@ -170,8 +170,7 @@ fun GuideRow(
         modifier = modifier
             .fillMaxWidth()
             .sizeIn(minHeight = RosarySpace.profileRowHeight)
-            .clip(RoundedCornerShape(RosarySpace.nestedRadius))
-            .background(palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Grouped))
+            .guideCard(palette, RoundedCornerShape(RosarySpace.nestedRadius))
             .then(click)
             .padding(horizontal = RosarySpace.lg, vertical = RosarySpace.sm),
         verticalAlignment = Alignment.CenterVertically,

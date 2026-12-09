@@ -190,7 +190,7 @@ fun FeastDetailScreen(
                     strong = true,
                     style = RosaryType.bodyPray,
                 )
-                Spacer(Modifier.height(RosarySpace.sectionTitleGap - RosarySpace.xs))
+                Spacer(Modifier.height(RosarySpace.sectionTitleGap))
                 FeastCard {
                     val practices = FeastDayPractices.forFeast(feast.id, feast.isMarian, feast.rank)
                     practices.forEachIndexed { index, practice ->
@@ -212,7 +212,7 @@ fun FeastDetailScreen(
                         strong = true,
                         style = RosaryType.bodyPray,
                     )
-                    Spacer(Modifier.height(RosarySpace.sectionTitleGap - 12.dp - RosarySpace.xs))
+                    Spacer(Modifier.height(RosarySpace.sectionTitleGap - 12.dp))
                     prayers.forEach { prayer ->
                         FeastPrayerCard(
                             prayer = prayer,
@@ -232,7 +232,7 @@ fun FeastDetailScreen(
                     strong = true,
                     style = RosaryType.bodyPray,
                 )
-                Spacer(Modifier.height(RosarySpace.sectionTitleGap - 12.dp - RosarySpace.xs))
+                Spacer(Modifier.height(RosarySpace.sectionTitleGap - 12.dp))
                 FeastCard {
                     Row(
                         modifier = Modifier

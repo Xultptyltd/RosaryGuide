@@ -1,5 +1,6 @@
 package app.rosaryguide.feature.profile
 
+import app.rosaryguide.core.designsystem.component.guideCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -48,8 +49,7 @@ fun PrayerRhythmCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(palette.cardSurface(PageStyle.Grouped))
+            .guideCard(palette, shape)
             .padding(RosarySpace.lg + RosarySpace.xs)
             .semantics { contentDescription = rhythm.accessibilityLabel },
     ) {

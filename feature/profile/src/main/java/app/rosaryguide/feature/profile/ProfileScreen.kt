@@ -1,5 +1,6 @@
 package app.rosaryguide.feature.profile
 
+import app.rosaryguide.core.designsystem.component.guideCard
 import app.rosaryguide.core.designsystem.theme.LocalGuideLayout
 
 import app.rosaryguide.core.designsystem.theme.guideScreenMargins
@@ -448,7 +449,7 @@ private fun ProfileHome(
             // and between the label and the card.
             SectionBand()
             GuideSectionLabel(text = "Holy Father’s intention", strong = true)
-            Spacer(Modifier.height(RosarySpace.lg - RosarySpace.xs))
+            Spacer(Modifier.height(RosarySpace.lg))
             Box(Modifier.clickable(onClick = onOpenPapal)) { HolyFatherCard(pope) }
             }
         }
@@ -483,8 +484,8 @@ private fun IntentionsHeader(onToggleHide: () -> Unit, hidden: Boolean, showTogg
     Row(
         modifier = modifier
             .fillMaxWidth()
-            // iOS: header padding sm + stack spacing sm; GuideSectionLabel adds xs.
-            .padding(bottom = RosarySpace.sm + RosarySpace.sm - RosarySpace.xs),
+            // iOS: header padding sm + stack spacing sm.
+            .padding(bottom = RosarySpace.sm + RosarySpace.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // iOS TypeRole.sectionHeading = body in textPrimary.
@@ -507,8 +508,7 @@ fun IntentionsEmptyCard(onAdd: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(palette.cardSurface(PageStyle.Grouped))
+            .guideCard(palette, shape)
             .padding(RosarySpace.lg + RosarySpace.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -555,8 +555,7 @@ fun HolyFatherCard(pope: PopeMonthIntention, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(palette.cardSurface(PageStyle.Grouped)),
+            .guideCard(palette, shape),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(

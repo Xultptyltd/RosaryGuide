@@ -48,10 +48,7 @@ fun GuestBackupCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(palette.cardSurface(pageStyle))
-            // iOS guideSurface: fill plus a 1 pt cardSurfaceStroke rim.
-            .border(1.dp, palette.cardSurfaceStroke, shape)
+            .guideCard(palette, shape, on = pageStyle)
             .padding(horizontal = RosarySpace.lg, vertical = RosarySpace.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

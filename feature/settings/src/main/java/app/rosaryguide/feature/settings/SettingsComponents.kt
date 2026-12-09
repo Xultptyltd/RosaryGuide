@@ -1,5 +1,6 @@
 package app.rosaryguide.feature.settings
 import app.rosaryguide.core.designsystem.component.SectionBand
+import app.rosaryguide.core.designsystem.component.guideCard
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,14 +65,8 @@ fun SettingsSection(
             icon = icon,
             style = RosaryType.bodyPray,
         )
-        // GuideSectionLabel already pads bottom xs (4). Add the rest so the
-        // heading-to-rows gap is iOS sectionTitleGap (20) on plain Settings.
-        Spacer(
-            Modifier.height(
-                if (carded) RosarySpace.sectionTitleGap
-                else RosarySpace.sectionTitleGap - RosarySpace.xs,
-            ),
-        )
+        // iOS SettingsSection: heading-to-rows gap is sectionTitleGap (20).
+        Spacer(Modifier.height(RosarySpace.sectionTitleGap))
         if (carded) {
             Column(Modifier.settingsGroupCard()) { content() }
         } else {
@@ -108,9 +103,7 @@ private fun Modifier.settingsGroupCard(): Modifier {
     val palette = LocalThemePalette.current
     val shape = RoundedCornerShape(RosarySpace.containerRadius)
     return this
-        .clip(shape)
-        .background(palette.cardSurface(on = PageStyle.Grouped), shape)
-        .border(Hairline.thickness, palette.cardSurfaceStroke, shape)
+        .guideCard(palette, shape)
         .padding(horizontal = RosarySpace.md, vertical = 4.dp)
 }
 

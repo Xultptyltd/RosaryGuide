@@ -1,5 +1,6 @@
 package app.rosaryguide.feature.learn
 
+import app.rosaryguide.core.designsystem.component.guideCard
 import app.rosaryguide.core.designsystem.theme.guideScreenMargins
 
 import androidx.compose.foundation.Image
@@ -253,8 +254,7 @@ private fun IntroCard(onWalkthrough: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(palette.cardSurface(PageStyle.Grouped))
+            .guideCard(palette, shape)
             .padding(RosarySpace.xl),
     ) {
         Row(verticalAlignment = Alignment.Top) {
@@ -298,9 +298,7 @@ private fun MysteryTile(set: MysterySetKind, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = RosarySpace.md)
-            .clip(shape)
-            .background(palette.cardSurface(PageStyle.Grouped))
-            .border(1.dp, palette.cardSurfaceStroke, shape)
+            .guideCard(palette, shape, outlineInDark = true)
             .clickable(onClick = onClick)
             .padding(RosarySpace.lg),
         verticalAlignment = Alignment.CenterVertically,
@@ -346,8 +344,7 @@ private fun PrayerTile(title: String, subtitle: String, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(palette.cardSurface(PageStyle.Grouped))
+            .guideCard(palette, shape)
             .clickable(onClick = onClick)
             .padding(RosarySpace.lg),
     ) {
@@ -389,8 +386,7 @@ private fun QuestionsAccordion(articles: List<LearnArticle>, initialExpandedArti
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(palette.cardSurface(PageStyle.Grouped))
+            .guideCard(palette, shape)
             .padding(horizontal = RosarySpace.lg),
     ) {
         articles.forEachIndexed { index, article ->
@@ -440,8 +436,7 @@ private fun PrayTodayCard(title: String, resumeCta: String?, onPray: () -> Unit)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(palette.cardSurface(PageStyle.Grouped))
+            .guideCard(palette, shape)
             .padding(RosarySpace.xl),
     ) {
         Text(heading, style = RosaryType.headingPrimaryPray, color = palette.ink)
@@ -586,9 +581,7 @@ private fun BoxSearch(
         cursorBrush = SolidColor(palette.accent),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(palette.cardSurface(PageStyle.Grouped))
-            .border(Hairline.thickness, palette.cardSurfaceStroke, shape)
+            .guideCard(palette, shape)
             // iOS InlinePrayerSearch: Space.lg sides, Component.pillHeight (52) minimum.
             .heightIn(min = SearchPillHeight)
             .padding(horizontal = RosarySpace.lg),
@@ -647,7 +640,7 @@ private fun BoxSearch(
 private val SearchPillHeight = 52.dp
 
 /** iOS `sectionTitleGap` (20) minus the 4 dp GuideSectionLabel already reserves below itself. */
-private val SectionTitleGapAfterLabel = 16.dp
+private val SectionTitleGapAfterLabel = RosarySpace.sectionTitleGap
 
 /** iOS `prayerNavRow`: Space.xl above and below, 72 pt minimum, 12 pt chevron. */
 @Composable
@@ -712,8 +705,7 @@ private fun PromisesLearnRow(onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(palette.cardSurface(PageStyle.Grouped))
+            .guideCard(palette, shape)
             .clickable(onClick = onClick)
             .padding(RosarySpace.lg),
         verticalAlignment = Alignment.CenterVertically,
