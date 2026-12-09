@@ -439,6 +439,7 @@ struct PrayView: View {
                             announceBody(step)
                         }
                         .guideScreenMargins()
+                        .guideReadableColumn()
                         .padding(.top, textTopPadding)
                         .padding(.bottom, AppTheme.Space.lg + readingBottomPad)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -658,6 +659,7 @@ struct PrayView: View {
             onAdvance: { advance() }
         )
         .guideScreenMargins()
+        .guideReadableColumn()
         .padding(.top, AppTheme.Space.sm)
         .padding(.bottom, AppTheme.Space.lg)
         .guideFooterBackdrop(prayerBackground: true)
@@ -685,6 +687,7 @@ struct PrayView: View {
                         }
                         .guideAnimation(.easeInOut(duration: 0.22), value: language)
                         .guideScreenMargins()
+                        .guideReadableColumn()
                         // At least 48pt from the close button to this title.
                         // The in-flow stage track already covers most of that;
                         // this pad is the rest (and never less than the old 4pt).
@@ -804,6 +807,7 @@ struct PrayView: View {
             .padding(.horizontal, AppTheme.Space.md)
             .padding(.top, AppTheme.Space.xl)
             .padding(.bottom, AppTheme.Space.sm)
+            .guideReadableColumn(alignment: .center)
             .frame(maxWidth: .infinity)
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.height
@@ -989,6 +993,7 @@ struct PrayView: View {
                             )
                         }
                         .guideScreenMargins()
+                        .guideReadableColumn()
                         .padding(.top, prayerTitleTopPadding)
                         .padding(.bottom, AppTheme.Space.lg)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1051,6 +1056,7 @@ struct PrayView: View {
                         PillButton(title: "Next", filled: true) { advance() }
                     }
                     .guideScreenMargins()
+                    .guideReadableColumn()
                     .padding(.top, AppTheme.Space.md)
                     .padding(.bottom, AppTheme.Space.lg)
                     .guideFooterBackdrop(prayerBackground: true)
@@ -1207,6 +1213,7 @@ struct PrayView: View {
             }
         }
         .guideScreenMargins()
+        .guideReadableColumn()
         .padding(.bottom, AppTheme.Space.lg)
         .padding(.top, AppTheme.Space.md)
         // Solid foot in document flow (web phone). No upward fade — that covered the rosary.
@@ -1534,6 +1541,7 @@ struct PrayView: View {
                             }
                         }
                         .guideScreenMargins()
+                        .guideReadableColumn()
                         .padding(.bottom, AppTheme.Space.lg)
                         .padding(.top, AppTheme.Space.md)
                         .guideFooterBackdrop()
@@ -1754,6 +1762,7 @@ struct PrayView: View {
             languageChipsSlot
         }
         .guideScreenMargins()
+        .guideReadableColumn()
         .padding(.bottom, AppTheme.Space.lg)
         .padding(.top, AppTheme.Space.md)
         .guideFooterBackdrop(prayerBackground: true)
