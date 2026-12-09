@@ -41,6 +41,8 @@ fun CustomiseRosaryScreen(
     title: String = "Customise rosary",
     showChrome: Boolean = true,
     initialConfirmReset: Boolean = false,
+    /** Screenshot hook: open the Bible translation menu. */
+    initialTranslationMenu: Boolean = false,
 ) {
     val palette = LocalThemePalette.current
     var confirmReset by remember { mutableStateOf(initialConfirmReset) }
@@ -61,7 +63,7 @@ fun CustomiseRosaryScreen(
                 .guideScreenMargins()
                 .padding(top = RosarySpace.lg),
         ) {
-            RosarySettingsRows(config = config, onConfigChange = onConfigChange)
+            RosarySettingsRows(config = config, onConfigChange = onConfigChange, initialTranslationMenu = initialTranslationMenu)
         }
         // iOS pins Reset below the rows with Space.md; the leftover in this
         // column is the large (~6% of frame) gap above the pill.
@@ -100,8 +102,9 @@ fun RosarySettingsRows(
     config: RosaryConfig,
     onConfigChange: (RosaryConfig) -> Unit,
     modifier: Modifier = Modifier,
+    initialTranslationMenu: Boolean = false,
 ) {
-    var translationMenu by remember { mutableStateOf(false) }
+    var translationMenu by remember { mutableStateOf(initialTranslationMenu) }
     Column(modifier = modifier.fillMaxWidth()) {
         // iOS DividedRows on the page, GuideSectionBoundary bands between groups.
         Column(Modifier.fillMaxWidth()) {

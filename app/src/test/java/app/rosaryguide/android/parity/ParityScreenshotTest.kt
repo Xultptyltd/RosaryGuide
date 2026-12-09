@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTouchInput
@@ -112,6 +113,9 @@ import app.rosaryguide.core.designsystem.theme.RosarySpace
     qualifiers = RobolectricDeviceQualifiers.Pixel7,
 )
 class ParityScreenshotTest {
+    private val samplePrayer = app.rosaryguide.core.data.journey.StreakStats.DEBUG_SAMPLE_PRAYER
+    private val sampleAppOpen = app.rosaryguide.core.data.journey.StreakStats.DEBUG_SAMPLE_APP_OPEN
+
 
     @get:Rule
     val composeRule = createComposeRule()
@@ -376,6 +380,35 @@ class ParityScreenshotTest {
         SignInScreen(onGoogle = {}, onGuest = {})
     }
 
+    /** iOS Home header streak (b769eac…ea4bdfe): sample 4 / 12 prayer, 7 / 21 app opens. */
+    @Test fun homeStreakLight() = shot("home-streak", dark = false) { Today(prayerStreak = samplePrayer, appOpenStreak = sampleAppOpen) }
+    @Test fun homeStreakDark() = shot("home-streak", dark = true) { Today(prayerStreak = samplePrayer, appOpenStreak = sampleAppOpen) }
+
+    @Test fun streakSheetExpandedLight() = shot("streak-sheet-expanded", dark = false) {
+        Today(prayerStreak = samplePrayer, appOpenStreak = sampleAppOpen, openStreaks = true)
+    }
+    @Test fun streakSheetExpandedDark() = shot("streak-sheet-expanded", dark = true) {
+        Today(prayerStreak = samplePrayer, appOpenStreak = sampleAppOpen, openStreaks = true)
+    }
+    @Test fun streakSheetHalfLight() = shot("streak-sheet-half", dark = false) {
+        Today(prayerStreak = samplePrayer, appOpenStreak = sampleAppOpen, openStreaks = true, streaksHalf = true)
+    }
+    @Test fun streakSheetHalfDark() = shot("streak-sheet-half", dark = true) {
+        Today(prayerStreak = samplePrayer, appOpenStreak = sampleAppOpen, openStreaks = true, streaksHalf = true)
+    }
+    @Test fun streakSheetLargeFontLight() = shot("streak-sheet-large-font", dark = false, fontScale = 2f) {
+        Today(prayerStreak = samplePrayer, appOpenStreak = sampleAppOpen, openStreaks = true)
+    }
+    @Test fun streakSheetLargeFontDark() = shot("streak-sheet-large-font", dark = true, fontScale = 2f) {
+        Today(prayerStreak = samplePrayer, appOpenStreak = sampleAppOpen, openStreaks = true)
+    }
+
+    @Test fun historyMarkersLight() = shot("history-markers", dark = false) { Journey(history = true, partialOffsets = listOf(2, 5)) }
+    @Test fun historyMarkersDark() = shot("history-markers", dark = true) { Journey(history = true, partialOffsets = listOf(2, 5)) }
+
+    @Test fun translationPickerLight() = shot("translation-picker", dark = false) { TranslationPicker() }
+    @Test fun translationPickerDark() = shot("translation-picker", dark = true) { TranslationPicker() }
+
     @Test fun splashLight() = shot("splash", dark = false) {
         LaunchSplashScreen(onFinished = {}, previewProgress = 1f)
     }
@@ -460,6 +493,7 @@ class ParityScreenshotTest {
         dark: Boolean,
         showTabBar: Boolean = stem in TAB_ROOTS,
         showStatusBar: Boolean = !((stem.startsWith("onboarding") || "walkthrough" in stem) && !dark),
+        fontScale: Float = 1f,
         content: @Composable () -> Unit,
     ) {
         // Night drawables (`drawable-night-nodpi`) only resolve when the
@@ -472,10 +506,16 @@ class ParityScreenshotTest {
         val config = Configuration(app.resources.configuration)
         val nightBit = if (useNightResources) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
         config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or nightBit
+        // Dialog windows (ModalBottomSheet) read the font scale from the configuration.
+        config.fontScale = fontScale
         @Suppress("DEPRECATION")
         app.resources.updateConfiguration(config, app.resources.displayMetrics)
         configurePixel7Display()
         composeRule.setContent {
+            val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(baseDensity.density, fontScale),
+            ) {
             Themed(dark = dark) {
                 Pixel7DeviceFrame(
                     dark = dark,
@@ -494,6 +534,7 @@ class ParityScreenshotTest {
                     },
                     content = content,
                 )
+            }
             }
         }
         composeRule.waitForIdle()
@@ -688,9 +729,19 @@ class ParityScreenshotTest {
     }
 
     @Composable
-    private fun Today(openMysteryDetailSheet: Boolean = false) {
+    private fun Today(
+        openMysteryDetailSheet: Boolean = false,
+        prayerStreak: app.rosaryguide.core.data.journey.StreakStats = app.rosaryguide.core.data.journey.StreakStats.empty,
+        appOpenStreak: app.rosaryguide.core.data.journey.StreakStats = app.rosaryguide.core.data.journey.StreakStats.empty,
+        openStreaks: Boolean = false,
+        streaksHalf: Boolean = false,
+    ) {
         TodayScreen(
             openMysteryDetailSheet = openMysteryDetailSheet,
+            prayerStreak = prayerStreak,
+            appOpenStreak = appOpenStreak,
+            openStreaks = openStreaks,
+            streaksHalf = streaksHalf,
             onViewAllFeasts = {},
             onFeastClick = {},
             onPray = {},
@@ -802,10 +853,15 @@ class ParityScreenshotTest {
     }
 
     @Composable
-    private fun Journey(history: Boolean, day: LocalDate? = null, openPrayerSheet: Boolean = false) {
+    private fun Journey(
+        history: Boolean,
+        day: LocalDate? = null,
+        openPrayerSheet: Boolean = false,
+        partialOffsets: List<Int> = emptyList(),
+    ) {
         val captureToday = java.time.LocalDate.of(2026, 11, 17)
         JourneyScreen(
-            sessionStore = filledStore(captureToday = captureToday),
+            sessionStore = filledStore(captureToday = captureToday, partialOffsets = partialOffsets),
             today = captureToday,
             zone = zone,
             locale = locale,
@@ -815,6 +871,19 @@ class ParityScreenshotTest {
             openPrayerSheet = openPrayerSheet,
             onBack = {},
         )
+    }
+
+    @Composable
+    private fun TranslationPicker() {
+        Pushed("Customise rosary") {
+            app.rosaryguide.feature.settings.CustomiseRosaryScreen(
+                config = app.rosaryguide.core.model.RosaryConfig.default,
+                onConfigChange = {},
+                onBack = {},
+                showChrome = false,
+                initialTranslationMenu = true,
+            )
+        }
     }
 
     @Composable
@@ -923,7 +992,11 @@ class ParityScreenshotTest {
         return prefs
     }
 
-    private fun filledStore(captureToday: java.time.LocalDate = today): SessionStore {
+    private fun filledStore(
+        captureToday: java.time.LocalDate = today,
+        /** Days (offsets back from today) with only a finished decade: the grey "Partial" marker. */
+        partialOffsets: List<Int> = emptyList(),
+    ): SessionStore {
         val start = captureToday.atTime(12, 44).atZone(zone).toInstant().toEpochMilli()
         val sessions = listOf(0, 1, 3, 8).map { offset ->
             val day = captureToday.minusDays(offset.toLong())
@@ -946,11 +1019,20 @@ class ParityScreenshotTest {
             OfferIntention(id = "int-grandma", title = "For Grandma's recovery", category = IntentionCategory.Someone, accent = IntentionAccent.SkyBlue, emoji = "👥", createdAtEpochMs = now - dayMs * 30, lastCarriedAtEpochMs = now - dayMs * 7),
             OfferIntention(id = "int-patience", title = "Patience with my family", category = IntentionCategory.Personal, accent = IntentionAccent.MintGreen, emoji = "❤️", createdAtEpochMs = now - dayMs * 30, lastCarriedAtEpochMs = now - 3_600_000L),
         )
+        val decades = partialOffsets.mapIndexed { i, offset ->
+            val day = captureToday.minusDays(offset.toLong())
+            app.rosaryguide.core.data.journey.CompletedDecadeSession(
+                id = "decade-$i",
+                decade = 2,
+                completedAtEpochMs = day.atTime(8, 0).atZone(zone).toInstant().toEpochMilli(),
+            )
+        }
         return SessionStore(
             prefs = InMemorySessionPreferences(
                 completed = sessions,
                 dayKeys = keys,
                 intentions = intentions,
+                journey = app.rosaryguide.core.data.journey.JourneyState(completedDecades = decades),
             ),
             zone = zone,
         )

@@ -520,7 +520,8 @@ private fun HistoryTab(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(RosarySpace.containerRadius))
-                    .background(palette.surface)
+                    .background(palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Grouped))
+                    .border(Hairline.thickness, palette.cardSurfaceStroke, RoundedCornerShape(RosarySpace.containerRadius))
                     .padding(RosarySpace.lg),
             )
         } else {
@@ -532,7 +533,8 @@ private fun HistoryTab(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(RosarySpace.containerRadius))
-                        .background(palette.surface)
+                        .background(palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Grouped))
+                        .border(Hairline.thickness, palette.cardSurfaceStroke, RoundedCornerShape(RosarySpace.containerRadius))
                         .padding(RosarySpace.lg),
                 )
             }
@@ -543,7 +545,8 @@ private fun HistoryTab(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(RosarySpace.containerRadius))
-                            .background(palette.surface)
+                            .background(palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Grouped))
+                            .border(Hairline.thickness, palette.cardSurfaceStroke, RoundedCornerShape(RosarySpace.containerRadius))
                             .clickable {
                                 when (NavigationIa.journeySheetForHistoryRow()) {
                                     NavigationIa.JourneySheet.PrayerDetail -> onOpenRow(row)
@@ -624,7 +627,8 @@ private fun JourneyMonthCalendar(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(RosarySpace.containerRadius))
-            .background(palette.surface)
+            .background(palette.cardSurface(app.rosaryguide.core.designsystem.theme.PageStyle.Grouped))
+            .border(Hairline.thickness, palette.cardSurfaceStroke, RoundedCornerShape(RosarySpace.containerRadius))
             .padding(RosarySpace.lg),
         verticalArrangement = Arrangement.spacedBy(RosarySpace.md),
     ) {
