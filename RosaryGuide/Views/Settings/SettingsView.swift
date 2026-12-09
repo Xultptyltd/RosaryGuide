@@ -292,6 +292,7 @@ struct SettingsView: View {
                 .padding(.bottom, AppTheme.Space.xxl)
             }
             .guideScreenMargins()
+            .guideReadableColumn()
             .padding(.top, GuideDetailChrome.contentTop)
         }
     }
@@ -1011,6 +1012,7 @@ private struct SettingsDetailScaffold<Content: View>: View {
                 content()
             }
             .guideScreenMargins()
+            .guideReadableColumn()
             .padding(.top, GuideDetailChrome.contentTop)
             .padding(.bottom, AppTheme.Space.xxl)
         }

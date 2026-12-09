@@ -53,6 +53,7 @@ struct PrayHubView: View {
                     }
                 }
                 .padding(.horizontal, pageGutter)
+                .guideReadableColumn()
                 .padding(.top, GuideRootChrome.contentTop)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
                 .background {
@@ -141,6 +142,7 @@ struct PrayHubView: View {
                 ])
             }
             .guideScreenMargins()
+            .guideReadableColumn()
             .padding(.top, GuideDetailChrome.contentTop)
         }
         .guideTabBarPadding()
@@ -885,6 +887,7 @@ private struct LearnArticleView: View {
                 }
             }
             .guideScreenMargins()
+            .guideReadableColumn()
             .padding(.top, AppTheme.Space.xxl)
         }
         .guideTabBarPadding()
@@ -942,6 +945,7 @@ private struct AllPrayersView: View {
                 }
             }
             .guideScreenMargins()
+            .guideReadableColumn()
             .padding(.top, GuideDetailChrome.contentTop)
         }
         .guideTabBarPadding()
@@ -1541,6 +1545,7 @@ struct LearnMysteryDetailView: View {
                 }
             }
             .guideScreenMargins()
+            .guideReadableColumn()
             .padding(.top, AppTheme.Space.xl)
         }
         .modifier(OptionalTabBarPadding(enabled: showsPrayAction))

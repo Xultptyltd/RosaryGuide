@@ -292,6 +292,7 @@ struct OfferView: View {
                 }
             }
             .guideScreenMargins()
+            .guideReadableColumn()
             .padding(.top, GuideRootChrome.contentTop)
             // Reuses the onboarding sign-in step. Held here, not on the backup card: the card
             // goes the moment the account exists, which used to close this before its tick.
@@ -3631,6 +3632,7 @@ private struct PrayerJourneyView: View {
                 }
             }
             .guideScreenMargins()
+            .guideReadableColumn()
             .padding(.top, GuideDetailChrome.contentTop)
         }
         .guideTabBarPadding(extra: AppTheme.Space.xs)
