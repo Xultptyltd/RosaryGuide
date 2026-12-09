@@ -92,6 +92,8 @@ data class PrayLaunch(
     val startingDecade: Int? = null,
     /** Scroll the mystery plate to the end so Fruit sits above the scroll circle. */
     val scrollPlateToEnd: Boolean = false,
+    /** Screenshot hook: with [showCustomise], open the Bible translation menu. */
+    val showTranslationMenu: Boolean = false,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -925,6 +927,7 @@ fun PrayScreen(
                         onConfigChange = { next -> onRosaryConfigChange(next) },
                         onBack = { showCustomise = false },
                         showChrome = false,
+                        initialTranslationMenu = launch.showTranslationMenu,
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),

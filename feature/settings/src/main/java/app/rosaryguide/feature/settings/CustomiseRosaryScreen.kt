@@ -14,10 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -132,10 +131,18 @@ fun RosarySettingsRows(
                     onClick = { translationMenu = true },
                     showChevron = false,
                 )
-                DropdownMenu(expanded = translationMenu, onDismissRequest = { translationMenu = false }) {
+                // iOS Picker(.menu): a checkmark on the current translation, wrapped titles,
+                // the panel set in from the row's leading edge.
+                app.rosaryguide.core.designsystem.component.GuideDropdownMenu(
+                    expanded = translationMenu,
+                    onDismissRequest = { translationMenu = false },
+                    // iOS opens the panel over the row (top ~28 pt above it), not below.
+                    offset = androidx.compose.ui.unit.DpOffset(68.dp, (-58).dp),
+                ) {
                     BibleTranslation.selectableCases.forEach { option ->
-                        DropdownMenuItem(
-                            text = { Text(option.title) },
+                        app.rosaryguide.core.designsystem.component.GuideMenuItem(
+                            text = option.title,
+                            selected = option == config.translation.resolved,
                             onClick = {
                                 onConfigChange(config.copy(translation = option))
                                 translationMenu = false
