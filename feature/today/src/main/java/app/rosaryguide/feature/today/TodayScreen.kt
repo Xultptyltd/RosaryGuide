@@ -1160,12 +1160,17 @@ private fun MysteryDetailPagerSheet(
     val pagerState = rememberPagerState(initialPage = start, pageCount = { mysteries.size })
     LaunchedEffect(pagerState.currentPage) { onIndexChanged(pagerState.currentPage) }
     val current = mysteries.getOrNull(pagerState.currentPage)
+    // The art is now a fixed iOS-sized height; on a frame narrower than iOS's 440 pt that is
+    // taller than width / 1.3, so grow the detent by the difference to keep Fruit above the footer.
+    val frameWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+    val extraArtHeight = (MysterySheetArtHeight - (frameWidth - 32.dp) / RosarySpace.mysteryCardArtAspect)
+        .coerceAtLeast(0.dp)
     // iOS: horizontal paging ScrollView with a safeAreaInset footer (dots, md, pill; padded
     // md top / lg bottom over guideFooterBackdrop). Content scrolls under the footer.
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(RosarySpace.mysteryDetailSheetHeight() + 5.dp + 8.dp - SheetGrabberHeight),
+            .height(RosarySpace.mysteryDetailSheetHeight() + 5.dp + 8.dp - SheetGrabberHeight + extraArtHeight),
     ) {
         HorizontalPager(
             state = pagerState,
