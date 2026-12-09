@@ -32,12 +32,12 @@ class DouayRheimsScriptureTest {
     private fun allScripture(): List<String> {
         val texts = MysteryCatalog.all.map { it.scriptureExcerpt.english }.toMutableList()
         for (id in FeastScriptures.coveredIds) {
-            texts += FeastScriptures.passages(id).map { it.text }
+            texts += FeastScriptures.passages(id, BibleTranslation.DouayRheims).map { it.text }
         }
         val start = LocalDate.of(2026, 1, 1)
         for (offset in 0 until 366 * 2) {
             val day = start.plusDays(offset.toLong())
-            val verse = LiturgicalVerseCatalog.verse(day)
+            val verse = LiturgicalVerseCatalog.verse(day, translation = BibleTranslation.DouayRheims)
             texts += listOf(verse.homeExcerpt, verse.fullText)
         }
         return texts
@@ -56,8 +56,12 @@ class DouayRheimsScriptureTest {
     fun testScriptureIsDouayRheims() {
         val joyful = MysteryCatalog.all.first { it.id == "joyful-1" }
         assertTrue(joyful.scriptureExcerpt.english.startsWith("And in the sixth month, the angel Gabriel was sent from God"))
-        assertEquals(BibleTranslation.DouayRheims, RosaryConfig().translation)
-        assertEquals(listOf(BibleTranslation.DouayRheims, BibleTranslation.Vulgate), BibleTranslation.selectableCases)
+        // The default is now the Catholic Public Domain Version (see CPDVScriptureTest).
+        assertEquals(BibleTranslation.Cpdv, RosaryConfig().translation)
+        assertEquals(
+            listOf(BibleTranslation.Cpdv, BibleTranslation.DouayRheims, BibleTranslation.Vulgate),
+            BibleTranslation.selectableCases,
+        )
         val resurrection = MysteryCatalog.all.first { it.id == "glorious-1" }
         assertEquals("Luke 24:5-6", resurrection.scriptureReference)
         assertEquals("Why seek you the living with the dead? He is not here, but is risen.", resurrection.scriptureExcerpt.english)
@@ -150,6 +154,44 @@ class DouayRheimsScriptureTest {
         }
     }
 
+    @Test
+    fun testEveryCpdvExcerptMatchesIosSource() {
+        val cpdvSrc = swift("CPDVScripture.swift")
+        val diffs = mutableListOf<String>()
+        val tables = listOf(
+            "mysteries" to CPDVScripture.mysteries,
+            "feastPassages" to CPDVScripture.feastPassages,
+            "featured" to CPDVScripture.featured,
+            "daily" to CPDVScripture.daily,
+        )
+        for ((marker, android) in tables) {
+            val ios = IosSwiftCatalogs.cpdvTable(cpdvSrc, "static let ${marker}:")
+            if (ios.keys != android.keys) {
+                diffs += "$marker ids android-only ${android.keys - ios.keys} ios-only ${ios.keys - android.keys}"
+            }
+            for ((id, entry) in ios) {
+                val ours = android[id] ?: continue
+                if (ours.text != entry.first) diffs += "$marker $id text"
+                if (ours.home != entry.second) diffs += "$marker $id home"
+            }
+        }
+        // Displayed CPDV text through the translation-aware catalogs.
+        for (mystery in MysteryCatalog.all) {
+            val ios = IosSwiftCatalogs.cpdvTable(cpdvSrc, "static let mysteries:")[mystery.id]?.first
+            if (MysteryScripture.excerpt(mystery, BibleTranslation.Cpdv) != ios) diffs += "displayed mystery ${mystery.id}"
+        }
+        for (id in FeastScriptures.coveredIds) {
+            val cpdv = FeastScriptures.passages(id, BibleTranslation.Cpdv)
+            for (passage in cpdv) {
+                val ios = IosSwiftCatalogs.cpdvTable(cpdvSrc, "static let feastPassages:")[passage.id] ?: continue
+                if (passage.text != ios.first) diffs += "displayed feast ${passage.id}"
+            }
+        }
+        if (diffs.isNotEmpty()) {
+            throw AssertionError("CPDV excerpts differ from iOS source (${diffs.size}):\n" + diffs.take(40).joinToString("\n"))
+        }
+    }
+
     private fun swift(name: String): String {
         val stream = javaClass.classLoader!!.getResourceAsStream("ios-golden/$name")
             ?: error("missing iOS source ios-golden/$name")
@@ -159,6 +201,34 @@ class DouayRheimsScriptureTest {
 
 /** Minimal Swift catalog parser for public-domain scripture string literals. */
 private object IosSwiftCatalogs {
+    /** iOS `CPDVScripture` table: `"id": e("text", "home" | nil)`. */
+    fun cpdvTable(source: String, marker: String): Map<String, Pair<String, String?>> {
+        val start = source.indexOf(marker)
+        check(start >= 0) { "missing $marker" }
+        val open = source.indexOf('[', source.indexOf('=', start))
+        val end = matchDelimited(source, open)
+        val block = source.substring(open, end + 1)
+        val out = mutableMapOf<String, Pair<String, String?>>()
+        var j = 0
+        while (true) {
+            val keyAt = Regex("\"([^\"]+)\":\\s*e\\(").find(block, j) ?: break
+            val id = keyAt.groupValues[1]
+            var p = skip(block, keyAt.range.last + 1)
+            val (text, n1) = readString(block, p)
+            p = skip(block, n1)
+            if (p < block.length && block[p] == ',') p = skip(block, p + 1)
+            var home: String? = null
+            if (p < block.length && block[p] == '"') {
+                val (h, n2) = readString(block, p)
+                home = h
+                p = n2
+            }
+            out[id] = text to home
+            j = p
+        }
+        return out
+    }
+
     fun mysteryExcerpts(source: String): Map<String, String> {
         val out = mutableMapOf<String, String>()
         var i = 0

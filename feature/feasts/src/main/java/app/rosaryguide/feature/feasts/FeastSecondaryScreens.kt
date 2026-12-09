@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.feasts
 
+import app.rosaryguide.core.model.BibleTranslation
+
 import app.rosaryguide.core.designsystem.theme.guideScreenMargins
 
 import androidx.compose.foundation.background
@@ -119,9 +121,11 @@ fun FeastScriptureScreen(
     item: DatedFeast,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Bible translation for the feast Scripture (iOS `settings.rosaryConfig.translation`). */
+    translation: BibleTranslation = BibleTranslation.DEFAULT,
 ) {
     val palette = LocalThemePalette.current
-    val passages = FeastScriptures.passages(item.feast.id)
+    val passages = FeastScriptures.passages(item.feast.id, translation)
     FeastSecondaryPage(
         title = "In Scripture",
         feast = item.feast,

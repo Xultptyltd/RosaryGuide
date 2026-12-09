@@ -1,5 +1,7 @@
 package app.rosaryguide.core.data.catalog
 
+import app.rosaryguide.core.model.BibleTranslation
+
 import app.rosaryguide.core.model.DatedFeast
 import java.time.LocalDate
 
@@ -31,7 +33,10 @@ data class LiturgicalVerse(
             val excerpt = homeExcerpt.trim()
             val full = fullText.trim()
             val isShortened = full.isNotEmpty() && excerpt != full
-            val body = if (isShortened) excerpt.trim('.', '!', '?', '…', ' ') else excerpt
+            val trimmed = if (isShortened) excerpt.trim('.', '!', '?', '…', ' ') else excerpt
+            // The excerpt is wrapped in a pair of quote marks here, so any speech quoted
+            // inside it (the Catholic Public Domain Version marks speech) uses single marks.
+            val body = trimmed.replace('“', '‘').replace('”', '’')
             return "“$body${if (isShortened) "…" else ""}”"
         }
 
@@ -79,18 +84,44 @@ private data class DailyVerse(
 
 object LiturgicalVerseCatalog {
     /** Today's Home verse for the user's local calendar date. */
-    fun verse(date: LocalDate, feasts: List<DatedFeast> = FeastCatalog.feasts(date)): LiturgicalVerse {
-        feastVerse(feasts)?.let { return it }
-        return verseOfTheDay(date)
+    /**
+     * `translation` is the user's Bible translation setting. The Catholic Public Domain
+     * Version (the default) has its own text for every verse; the Douay-Rheims and the
+     * Latin Vulgate settings show the Douay-Rheims English, as the Home verses always have.
+     */
+    fun verse(
+        date: LocalDate,
+        feasts: List<DatedFeast> = FeastCatalog.feasts(date),
+        translation: BibleTranslation = BibleTranslation.DEFAULT,
+    ): LiturgicalVerse {
+        feastVerse(feasts, translation)?.let { return it }
+        return verseOfTheDay(date, translation)
     }
 
-    private fun feastVerse(feasts: List<DatedFeast>): LiturgicalVerse? {
+    private fun feastVerse(feasts: List<DatedFeast>, translation: BibleTranslation): LiturgicalVerse? {
         for (item in feasts) {
-            byFeastId[item.feast.id]?.let { return it }
-            highlight(FeastScriptures.passages(item.feast.id), item.feast.id)?.let { return it }
+            featured(item.feast.id, translation)?.let { return it }
+            highlight(FeastScriptures.passages(item.feast.id, translation), item.feast.id)?.let { return it }
         }
         return null
     }
+
+    /** Curated feast verse in the chosen translation (`null` when the feast has none). */
+    fun featured(feastId: String, translation: BibleTranslation): LiturgicalVerse? {
+        val verse = byFeastId[feastId] ?: return null
+        if (translation.resolved != BibleTranslation.Cpdv) return verse
+        val entry = CPDVScripture.featured[feastId] ?: return verse
+        return verse.copy(
+            fullText = entry.text,
+            homeExcerpt = entry.home ?: LiturgicalVerse.firstSentence(entry.text),
+        )
+    }
+
+    /** Feast ids that have a curated Home verse. */
+    val featuredFeastIds: Set<String> get() = byFeastId.keys
+
+    /** Ids of the rotating verses of the day (`v01` …). */
+    val dailyVerseIds: List<String> get() = dailyVerses.map { it.id }
 
     /** Prefer Gospel, then First Reading; keep a Home-length window of the excerpt. */
     private fun highlight(passages: List<FeastScripturePassage>, feastId: String): LiturgicalVerse? {
@@ -105,7 +136,7 @@ object LiturgicalVerseCatalog {
             readingLabel = preferred.heading,
             sourceLabel = "Scripture for this feast",
             fullText = preferred.text,
-            homeExcerpt = homeLength(preferred.text),
+            homeExcerpt = preferred.homeExcerpt ?: homeLength(preferred.text),
         )
     }
 
@@ -116,17 +147,31 @@ object LiturgicalVerseCatalog {
 
     private const val verseOfDaySourceLabel = "A verse for today"
 
-    private fun verseOfTheDay(date: LocalDate): LiturgicalVerse {
+    private fun verseOfTheDay(date: LocalDate, translation: BibleTranslation): LiturgicalVerse {
         val index = (date.dayOfYear - 1) % dailyVerses.size
         val entry = dailyVerses[index]
+        return dailyVerse(entry.id, translation) ?: dailyVerse(dailyVerses[0].id, BibleTranslation.DouayRheims)!!
+    }
+
+    /** One verse of the day by id (`v01` …) in the chosen translation. */
+    fun dailyVerse(id: String, translation: BibleTranslation): LiturgicalVerse? {
+        val entry = dailyVerses.firstOrNull { it.id == id } ?: return null
+        var full = entry.full
+        var home = entry.excerpt ?: LiturgicalVerse.firstSentence(entry.full)
+        if (translation.resolved == BibleTranslation.Cpdv) {
+            CPDVScripture.daily[id]?.let { cpdv ->
+                full = cpdv.text
+                home = cpdv.home ?: LiturgicalVerse.firstSentence(cpdv.text)
+            }
+        }
         return LiturgicalVerse.of(
             id = "daily-${entry.id}",
-            text = entry.full,
+            text = full,
             reference = entry.reference,
             readingLabel = null,
             sourceLabel = verseOfDaySourceLabel,
-            fullText = entry.full,
-            homeExcerpt = entry.excerpt ?: LiturgicalVerse.firstSentence(entry.full),
+            fullText = full,
+            homeExcerpt = home,
         )
     }
 

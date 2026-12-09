@@ -293,12 +293,12 @@ object MysteryScripture {
      * setting live. The hidden `.webCatholic` case uses the English (Douay-Rheims) excerpt and follows the prayer-language choice. iOS `MysteryScripture.display`.
      */
     fun display(mystery: Mystery, translation: BibleTranslation, language: app.rosaryguide.core.model.PrayerLanguage): String =
-        if (translation == BibleTranslation.WebCatholic) mystery.scriptureExcerpt.primary(language)
-        else excerpt(mystery, translation)
+        excerpt(mystery, translation)
 
     fun excerpt(mystery: Mystery, translation: BibleTranslation): String {
-        return when (translation) {
-            BibleTranslation.WebCatholic -> mystery.scriptureExcerpt.english
+        return when (translation.resolved) {
+            BibleTranslation.Cpdv, BibleTranslation.WebCatholic ->
+                CPDVScripture.mystery(mystery.id) ?: mystery.scriptureExcerpt.english
             BibleTranslation.DouayRheims -> douayRheims.getValue(mystery.id)
             BibleTranslation.Vulgate -> vulgate.getValue(mystery.id)
         }

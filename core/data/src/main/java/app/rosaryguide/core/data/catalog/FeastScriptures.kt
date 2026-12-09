@@ -1,5 +1,7 @@
 package app.rosaryguide.core.data.catalog
 
+import app.rosaryguide.core.model.BibleTranslation
+
 /**
  * Feast-linked Scripture excerpts, ported from iOS `FeastScriptures`.
  * Mass proper when general, or traditional association. Douay-Rheims (Challoner, 1899 American edition) wording.
@@ -9,10 +11,27 @@ data class FeastScripturePassage(
     val citation: String,
     val heading: String,
     val text: String,
+    /** Home-sized sentence for the Catholic Public Domain Version; `null` for the Douay-Rheims text (Home derives its first sentence). */
+    val homeExcerpt: String? = null,
 )
 
 object FeastScriptures {
+    /** Douay-Rheims passages (the app's original text). */
     fun passages(id: String): List<FeastScripturePassage> = table[id].orEmpty()
+
+    /**
+     * Passages in the chosen translation. The Catholic Public Domain Version (and the
+     * hidden legacy value that reads as it) comes from `CPDVScripture`; the
+     * Douay-Rheims and the Vulgate show the Douay-Rheims English, as before.
+     */
+    fun passages(id: String, translation: BibleTranslation): List<FeastScripturePassage> {
+        val base = passages(id)
+        if (translation.resolved != BibleTranslation.Cpdv) return base
+        return base.map { passage ->
+            val entry = CPDVScripture.feastPassages[passage.id] ?: return@map passage
+            passage.copy(text = entry.text, homeExcerpt = entry.home)
+        }
+    }
 
     val coveredIds: Set<String> get() = table.keys
 

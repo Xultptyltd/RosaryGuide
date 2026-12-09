@@ -525,7 +525,7 @@ private fun AppTabs(
     appearance: AppearancePreference = AppearancePreference.System,
     onAppearance: (AppearancePreference) -> Unit = {},
     language: app.rosaryguide.core.model.PrayerLanguage = app.rosaryguide.core.model.PrayerLanguage.English,
-    translation: app.rosaryguide.core.model.BibleTranslation = app.rosaryguide.core.model.BibleTranslation.DouayRheims,
+    translation: app.rosaryguide.core.model.BibleTranslation = app.rosaryguide.core.model.BibleTranslation.DEFAULT,
 ) {
     val navController = rememberNavController()
     val palette = LocalThemePalette.current
@@ -786,6 +786,7 @@ private fun AppTabs(
                         navController.navigate(FeastScriptureRoute(feast.id, date.toString()))
                     },
                     language = language,
+                    translation = translation,
                 )
             }
             composable<FeastRelatedPrayersRoute> { entry ->
@@ -814,6 +815,7 @@ private fun AppTabs(
                 FeastScriptureScreen(
                     item = DatedFeast(feast, date),
                     onBack = { navController.popBackStack() },
+                    translation = translation,
                 )
             }
             composable<HowToPrayRoute> {

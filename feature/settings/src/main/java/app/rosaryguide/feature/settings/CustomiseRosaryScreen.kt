@@ -125,7 +125,7 @@ fun RosarySettingsRows(
                     // A leftover `.webCatholic` value still decodes, but the picker offers
                     // only Douay-Rheims and the Vulgate. Show it as Douay-Rheims without
                     // rewriting storage until the user picks a translation.
-                    value = (if (config.translation == BibleTranslation.WebCatholic) BibleTranslation.DouayRheims else config.translation).title,
+                    value = config.translation.resolved.title,
                     onClick = { translationMenu = true },
                     showChevron = false,
                 )

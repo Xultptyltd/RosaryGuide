@@ -21,6 +21,7 @@ import kotlinx.serialization.encoding.Encoder
  */
 @Serializable(with = BibleTranslationSerializer::class)
 enum class BibleTranslation(val rawValue: String) {
+    Cpdv("cpdv"),
     WebCatholic("webc"),
     DouayRheims("douayRheims"),
     Vulgate("vulgate"),
@@ -28,8 +29,9 @@ enum class BibleTranslation(val rawValue: String) {
 
     val title: String
         get() = when (this) {
+            Cpdv -> "Catholic Public Domain Version"
             WebCatholic -> "World English Bible (Catholic)"
-            DouayRheims -> "Douay-Rheims"
+            DouayRheims -> "Douay-Rheims (Challoner)"
             Vulgate -> "Latin Vulgate"
         }
 
@@ -40,6 +42,14 @@ enum class BibleTranslation(val rawValue: String) {
     val firestoreValue: String
         get() = if (this == WebCatholic) LEGACY_MODERN_RAW_VALUE else rawValue
 
+    /**
+     * What is actually shown. The hidden legacy `.webCatholic` value (stored `webc` or
+     * Firestore `rsv2ce`) was never a choice offered in Settings, so it reads as the
+     * default. The stored or synced value itself is left alone.
+     */
+    val resolved: BibleTranslation
+        get() = if (this == WebCatholic) DEFAULT else this
+
     companion object {
         /** Value saved by earlier builds for the app's original modern translation. */
         const val LEGACY_MODERN_RAW_VALUE = "rsv2ce"
@@ -49,7 +59,11 @@ enum class BibleTranslation(val rawValue: String) {
          * case so stored `webc` / Firestore `rsv2ce` values still decode, without
          * changing the deployed rules.
          */
-        val selectableCases: List<BibleTranslation> = listOf(DouayRheims, Vulgate)
+        /** The translation a user who never picked one gets: the Catholic Public Domain Version. */
+        val DEFAULT: BibleTranslation = Cpdv
+
+        /** Translations offered in Settings, in order: the default first. */
+        val selectableCases: List<BibleTranslation> = listOf(Cpdv, DouayRheims, Vulgate)
 
         fun fromStoredValue(raw: String): BibleTranslation? =
             if (raw == LEGACY_MODERN_RAW_VALUE) WebCatholic
@@ -68,6 +82,6 @@ object BibleTranslationSerializer : KSerializer<BibleTranslation> {
     override fun deserialize(decoder: Decoder): BibleTranslation {
         val raw = decoder.decodeString()
         return BibleTranslation.fromStoredValue(raw)
-            ?: BibleTranslation.DouayRheims
+            ?: BibleTranslation.DEFAULT
     }
 }

@@ -191,9 +191,16 @@ class RosarySequenceBuilderTest {
     fun testScriptureIsDouayRheims() {
         val joyful = MysteryCatalog.all.first { it.id == "joyful-1" }
         assertTrue(joyful.scriptureExcerpt.english.startsWith("And in the sixth month, the angel Gabriel was sent from God"))
-        assertEquals(BibleTranslation.DouayRheims, RosaryConfig().translation)
-        assertEquals(listOf(BibleTranslation.DouayRheims, BibleTranslation.Vulgate), BibleTranslation.selectableCases)
-        val plate = RosarySequenceBuilder.build(MysterySetKind.Joyful).first { it.isPlate }
+        // The default is now the Catholic Public Domain Version (see CPDVScriptureTest).
+        assertEquals(BibleTranslation.Cpdv, RosaryConfig().translation)
+        assertEquals(
+            listOf(BibleTranslation.Cpdv, BibleTranslation.DouayRheims, BibleTranslation.Vulgate),
+            BibleTranslation.selectableCases,
+        )
+        val plate = RosarySequenceBuilder.build(
+            MysterySetKind.Joyful,
+            RosaryConfig(translation = BibleTranslation.DouayRheims),
+        ).first { it.isPlate }
         assertTrue(plate.body.english.startsWith("And in the sixth month"))
         val resurrection = MysteryCatalog.all.first { it.id == "glorious-1" }
         assertEquals("Luke 24:5-6", resurrection.scriptureReference)
@@ -211,7 +218,7 @@ class RosarySequenceBuilderTest {
         assertEquals("webc", encoded["translation"]!!.jsonPrimitive.content)
         assertEquals(stored, decodeRosaryConfig(stored.toJsonString()))
         val unknown = decodeRosaryConfig("""{"translation":"kjv"}""")
-        assertEquals(BibleTranslation.DouayRheims, unknown.translation)
+        assertEquals(BibleTranslation.Cpdv, unknown.translation)
     }
 
     @Test
@@ -219,7 +226,8 @@ class RosarySequenceBuilderTest {
         assertEquals(BibleTranslation.WebCatholic, RosaryConfig.fromFirestore(mapOf("translation" to "rsv2ce")).translation)
         assertEquals(BibleTranslation.WebCatholic, RosaryConfig.fromFirestore(mapOf("translation" to "webc")).translation)
         assertEquals(BibleTranslation.Vulgate, RosaryConfig.fromFirestore(mapOf("translation" to "vulgate")).translation)
-        val allowed = setOf("rsv2ce", "douayRheims", "vulgate")
+        // iOS 23c5353 lets the rules accept `cpdv`; the rules themselves are not changed here.
+        val allowed = setOf("cpdv", "rsv2ce", "douayRheims", "vulgate")
         for (translation in BibleTranslation.entries) {
             val config = RosaryConfig(translation = translation)
             val token = config.firestoreData()["translation"] as String

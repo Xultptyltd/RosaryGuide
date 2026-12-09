@@ -1,5 +1,7 @@
 package app.rosaryguide.feature.feasts
 
+import app.rosaryguide.core.model.BibleTranslation
+
 import app.rosaryguide.core.designsystem.theme.guideScreenMargins
 
 import app.rosaryguide.core.model.PrayerLanguage
@@ -83,6 +85,8 @@ fun FeastDetailScreen(
     locale: Locale = Locale.getDefault(),
     /** Prayer language (iOS `settings.language`) for the related prayers. */
     language: PrayerLanguage = PrayerLanguage.English,
+    /** Bible translation for the feast Scripture (iOS `settings.rosaryConfig.translation`). */
+    translation: BibleTranslation = BibleTranslation.DEFAULT,
 ) {
     val palette = LocalThemePalette.current
     val feast = item.feast
@@ -90,7 +94,7 @@ fun FeastDetailScreen(
     val about = narrative?.about ?: feast.summary
     val history = narrative?.history
     val indulgence = narrative?.indulgence
-    val passages = FeastScriptures.passages(feast.id)
+    val passages = FeastScriptures.passages(feast.id, translation)
     val prayers = prayersForDay(item, narrative?.relatedPrayers.orEmpty())
     val assignment = MysteryCalendar.assignment(item.date)
     val rosarySet = feast.suggestedMysterySet ?: assignment.set

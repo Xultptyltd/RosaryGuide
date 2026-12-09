@@ -125,6 +125,7 @@ fun AcknowledgementsScreen(
                 SettingsDivider()
             }
             SettingsSection(title = "Scripture") {
+                ScriptureRow("Catholic Public Domain Version (Ronald L. Conte Jr., 2009)")
                 ScriptureRow("Douay-Rheims (Challoner, 1899 American edition)")
                 ScriptureRow("Clementine Vulgate")
             }

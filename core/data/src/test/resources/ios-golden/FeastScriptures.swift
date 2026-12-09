@@ -12,11 +12,30 @@ struct FeastScripturePassage: Identifiable, Hashable, Sendable {
     /// Soft label (e.g. "From the Gospel", "From the First Reading", or an associated/Common note).
     var title: String
     var excerpt: String
+    /// Home-sized sentence for the Catholic Public Domain Version; `nil` for the
+    /// Douay-Rheims text (Home derives its first sentence).
+    var homeExcerpt: String? = nil
 }
 
 enum FeastScriptures {
+    /// Douay-Rheims passages (the app's original text).
     static func passages(for id: String) -> [FeastScripturePassage] {
         table[id] ?? []
+    }
+
+    /// Passages in the chosen translation. The Catholic Public Domain Version (and the
+    /// hidden legacy value that reads as it) comes from `CPDVScripture`; the
+    /// Douay-Rheims and the Vulgate show the Douay-Rheims English, as before.
+    static func passages(for id: String, translation: BibleTranslation) -> [FeastScripturePassage] {
+        let base = passages(for: id)
+        guard translation.resolved == .cpdv else { return base }
+        return base.map { passage in
+            guard let entry = CPDVScripture.feastPassages[passage.id] else { return passage }
+            var copy = passage
+            copy.excerpt = entry.text
+            copy.homeExcerpt = entry.home
+            return copy
+        }
     }
 
     static var coveredIds: Set<String> { Set(table.keys) }
@@ -294,5 +313,10 @@ extension Feast {
     /// Feast-linked Scripture excerpts (Mass proper when general, or traditional association).
     var scripturePassages: [FeastScripturePassage] {
         FeastScriptures.passages(for: id)
+    }
+
+    /// Feast-linked Scripture in the chosen Bible translation.
+    func scripturePassages(translation: BibleTranslation) -> [FeastScripturePassage] {
+        FeastScriptures.passages(for: id, translation: translation)
     }
 }
