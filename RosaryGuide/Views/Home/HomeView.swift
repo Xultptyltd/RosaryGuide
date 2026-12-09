@@ -301,6 +301,7 @@ struct HomeView: View {
             }
             .padding(.top, topInset)
             .guideScreenMargins()
+            .guideReadableColumn()
         }
         .frame(height: AppTheme.homeHeroHeight(viewport: viewport, capped: guideLayout.readableWidth.isFinite) + topInset + artworkTop)
     }
