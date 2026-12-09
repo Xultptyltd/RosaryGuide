@@ -18,6 +18,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -155,7 +164,22 @@ fun LearnScreen(
     }
     Box(modifier.fillMaxSize()) {
         AppPageBackground()
-        Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                // iOS scroll-edge effect under the inline title: the scrolled content fades out
+                // towards the top (the "The mysteries" label is almost invisible in the iOS ref),
+                // while the page background and its wash stay. Mask only the content layer.
+                // Dark only. Stacking it on the light scrim washed out the first tile, and replacing
+                // the light scrim with it still faded the tile more than the iOS light ref.
+                .then(
+                    if (showInlineTitle && LocalThemePalette.current.isDark) {
+                        Modifier.learnTopContentFade()
+                    } else {
+                        Modifier
+                    },
+                ),
+        ) {
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -509,13 +533,12 @@ private fun LearnLargeTitle() {
 @Composable
 private fun CompactLearnTitle() {
     val palette = LocalThemePalette.current
-    // iOS inline navigation title over the scrolled page; the scroll-edge effect fades the
-    // content under the status bar and title.
+    // iOS inline navigation title. Light: a page-coloured scrim fades the content under the
+    // status bar and title. Dark: the content itself is faded by [learnTopContentFade], so no
+    // scrim is painted over the ambient blue wash.
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            // Dark: the scrim is left out so the ambient blue wash shows through the top of the
-            // page, as in the iOS ref (0,8,24 at the top, fading to black by ~40% of the frame).
             .then(
                 if (palette.isDark) Modifier else Modifier.background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
@@ -532,6 +555,38 @@ private fun CompactLearnTitle() {
         Text("Learn", style = RosaryType.navigationTitle, color = palette.ink)
     }
 }
+
+/**
+ * Vertical alpha mask for the Learn scroll content under the inline title (iOS scroll-edge
+ * fade). Content is fully transparent at the top of the screen and fully visible from
+ * [LearnTopFadeEnd] down. Drawn with DstIn on an offscreen layer so only this content fades.
+ */
+@Composable
+private fun Modifier.learnTopContentFade(): Modifier {
+    val statusTop = WindowInsets.statusBars
+        .asPaddingValues().calculateTopPadding()
+    val density = LocalDensity.current
+    return this
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val start = with(density) { statusTop.toPx() }
+            val end = with(density) { (statusTop + LearnTopFadeEnd).toPx() }
+            drawRect(
+                brush = Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    0.45f to Color.Black.copy(alpha = 0.25f),
+                    1f to Color.Black,
+                    startY = start,
+                    endY = end,
+                ),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+}
+
+/** Distance below the status bar where the Learn top fade ends (iOS ref: just above the first tile). */
+private val LearnTopFadeEnd = 96.dp
 
 @Composable
 private fun MysterySetAvatar(set: MysterySetKind, size: androidx.compose.ui.unit.Dp = 56.dp) {

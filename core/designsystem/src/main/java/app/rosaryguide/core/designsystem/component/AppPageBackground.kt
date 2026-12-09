@@ -6,15 +6,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import kotlin.math.sqrt
 import app.rosaryguide.core.designsystem.theme.LocalThemePalette
 
 /**
  * iOS `AppPageBackground`: Marian-blue orbs over the grouped page colour.
+ *
+ * iOS fills the orb frame with a RadialGradient that starts at diameter / 2 and ends at
+ * diameter / sqrt(2), so the gradient radius here is diameter / sqrt(2) rather than the
+ * circle radius. Modifier.blur is not rendered by Robolectric and is unreliable across
+ * API levels, so the orbs are drawn as plain radial gradients (blur-free approximation).
  * Used on Learn (and iOS Home/Feasts). Static resting pose so Roborazzi is stable.
  */
 @Composable
@@ -28,8 +32,7 @@ fun AppPageBackground(modifier: Modifier = Modifier) {
     ) {
         Canvas(
             modifier = Modifier
-                .fillMaxSize()
-                .blur(70.dp),
+                .fillMaxSize(),
         ) {
             val w = size.width
             val h = size.height
@@ -72,7 +75,7 @@ fun AppPageBackground(modifier: Modifier = Modifier) {
                             0.65f to glow.copy(alpha = 0f),
                         ),
                         center = center,
-                        radius = radius,
+                        radius = diameter / sqrt(2f),
                     ),
                     radius = radius,
                     center = center,
