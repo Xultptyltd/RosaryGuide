@@ -1069,6 +1069,8 @@ private fun WeekFeastSheet(
 }
 
 /** Mystery sheet footer: md + dots 6 + md + pill 52 + bottom. */
+/** iOS mystery-detail art: (440 pt frame - 2 x 16 pt gutter) / mysteryCardArtAspect (1.3). */
+private val MysterySheetArtHeight = ((440f - 32f) / 1.3f).dp
 private val MysteryFooterHeight = 12.dp + 6.dp + 12.dp + 50.dp + 56.dp
 
 /** The footer pill in iOS's custom-detent sheets measures 50 pt (52 elsewhere). */
@@ -1230,7 +1232,9 @@ private fun MysteryDetailPage(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(RosarySpace.mysteryCardArtAspect)
+                    // iOS sizes the sheet art for its 440 pt frame (408 pt column / 1.3); the
+                    // sheet detent is fixed, so keep that height on narrower frames too.
+                    .height(MysterySheetArtHeight)
                     .clip(RoundedCornerShape(RosarySpace.containerRadius)),
             )
             Spacer(Modifier.height(RosarySpace.xl - 1.dp))
