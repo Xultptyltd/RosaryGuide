@@ -18,10 +18,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -174,7 +173,9 @@ fun LearnScreen(
                 // the light scrim with it still faded the tile more than the iOS light ref.
                 .then(
                     if (showInlineTitle && LocalThemePalette.current.isDark) {
-                        Modifier.learnTopContentFade()
+                        Modifier.learnTopContentFade(
+                            labelTopInWindowPx = { (mysteriesY - scroll.value).toFloat() },
+                        )
                     } else {
                         Modifier
                     },
@@ -557,36 +558,48 @@ private fun CompactLearnTitle() {
 }
 
 /**
- * Vertical alpha mask for the Learn scroll content under the inline title (iOS scroll-edge
- * fade). Content is fully transparent at the top of the screen and fully visible from
- * [LearnTopFadeEnd] down. Drawn with DstIn on an offscreen layer so only this content fades.
+ * Vertical alpha mask for the Learn scroll content (iOS scroll-edge fade), anchored to the
+ * scrolled content and measured from the "The mysteries" label. The content is fully opaque from
+ * [LearnLabelOpaqueGap] below the label top down, and fades to transparent over
+ * [LearnTopFadeLength] above that point.
+ *
+ * At scroll 0 the label is far below the top, so the whole ramp is off-screen and nothing is
+ * faded. In the scrolled iOS-parity render the label top is at ~44 dp: opaque from ~78 dp,
+ * above the first tile's top edge (~80 dp), while the label itself (~44-59 dp) is inside the
+ * ramp and fades out like the iOS ref.
+ * Drawn with DstIn on an offscreen layer so only this content fades.
  */
 @Composable
-private fun Modifier.learnTopContentFade(): Modifier {
-    val statusTop = WindowInsets.statusBars
-        .asPaddingValues().calculateTopPadding()
-    val density = LocalDensity.current
+private fun Modifier.learnTopContentFade(labelTopInWindowPx: () -> Float): Modifier {
     return this
         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
-            val start = with(density) { statusTop.toPx() }
-            val end = with(density) { (statusTop + LearnTopFadeEnd).toPx() }
+            val opaqueFrom = labelTopInWindowPx() + LearnLabelOpaqueGap.toPx()
+            val transparentTo = opaqueFrom - LearnTopFadeLength.toPx()
+            if (opaqueFrom <= 0f) return@drawWithContent
             drawRect(
                 brush = Brush.verticalGradient(
                     0f to Color.Transparent,
-                    0.45f to Color.Black.copy(alpha = 0.25f),
                     1f to Color.Black,
-                    startY = start,
-                    endY = end,
+                    startY = transparentTo,
+                    endY = opaqueFrom,
                 ),
+                topLeft = Offset.Zero,
+                size = Size(size.width, opaqueFrom.coerceAtMost(size.height)),
                 blendMode = BlendMode.DstIn,
             )
         }
 }
 
-/** Distance below the status bar where the Learn top fade ends (iOS ref: just above the first tile). */
-private val LearnTopFadeEnd = 96.dp
+/** Length of the Learn top fade ramp (fully transparent to fully opaque). */
+private val LearnTopFadeLength = 24.dp
+
+/**
+ * Distance below the "The mysteries" label top where the Learn content is fully opaque:
+ * label ~15 dp + 20 dp gap to the first tile = 35 dp, kept at 34 dp so it ends above the tile.
+ */
+private val LearnLabelOpaqueGap = 34.dp
 
 @Composable
 private fun MysterySetAvatar(set: MysterySetKind, size: androidx.compose.ui.unit.Dp = 56.dp) {
