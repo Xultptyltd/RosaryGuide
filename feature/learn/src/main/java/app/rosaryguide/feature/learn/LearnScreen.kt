@@ -514,11 +514,15 @@ private fun CompactLearnTitle() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    0f to palette.groupedBackground,
-                    0.55f to palette.groupedBackground.copy(alpha = 0.85f),
-                    1f to palette.groupedBackground.copy(alpha = 0f),
+            // Dark: the scrim is left out so the ambient blue wash shows through the top of the
+            // page, as in the iOS ref (0,8,24 at the top, fading to black by ~40% of the frame).
+            .then(
+                if (palette.isDark) Modifier else Modifier.background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        0f to palette.groupedBackground,
+                        0.55f to palette.groupedBackground.copy(alpha = 0.85f),
+                        1f to palette.groupedBackground.copy(alpha = 0f),
+                    ),
                 ),
             )
             .statusBarsPadding()
