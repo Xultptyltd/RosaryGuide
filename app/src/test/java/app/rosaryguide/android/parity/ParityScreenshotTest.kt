@@ -403,6 +403,94 @@ class ParityScreenshotTest {
         Today(prayerStreak = samplePrayer, appOpenStreak = sampleAppOpen, openStreaks = true)
     }
 
+
+    // ---- iOS audit-sprint-native 1b97d1c comparison set (Wed 9 Dec 2026, sample streaks) ----
+    // Output names match /workspace/parity-refs/ios/. Sample data read off the iOS refs:
+    // prayer 4 / best 12, app opened 7 / best 21; Tue 8 and Wed 9 prayed this week;
+    // 1 week in a row; 1 day prayed this year. History: 9 Dec Joyful Rosary (21 mins; on iOS
+    // a -RGDebugSampleHistory row, so iOS stats leave it out), decades on 8 and 7 Dec (partial).
+    private val iosDay: LocalDate = LocalDate.of(2026, 12, 9)
+
+    private fun iosRhythm() = app.rosaryguide.core.data.journey.PrayerRhythm.from(
+        prayedDayStarts = setOf(iosDay, iosDay.minusDays(1)).map { it.atStartOfDay(zone).toEpochSecond() }.toSet(),
+        now = iosDay.atTime(9, 41).atZone(zone).toInstant(),
+        zone = zone,
+        firstWeekday = firstWeekday,
+        locale = locale,
+    )
+
+    private fun iosHistoryStore(): SessionStore {
+        val at = iosDay.atTime(8, 0).atZone(zone).toInstant().toEpochMilli()
+        val rosary = CompletedPrayerSession(
+            mysterySet = MysterySetKind.Joyful,
+            startedAtEpochMs = at,
+            completedAtEpochMs = at + 21 * 60 * 1000,
+            duration = 21 * 60.0,
+        )
+        // iOS stats read 3 decades, 12 mins: 8 Dec Decade III (1 min) and II (5 mins), 7 Dec Decade I (6 mins).
+        val decades = listOf(Triple(1L, 3, 1), Triple(1L, 2, 5), Triple(2L, 1, 6)).mapIndexed { i, (back, decade, mins) ->
+            val d = iosDay.minusDays(back).atTime(20 - i, 0).atZone(zone).toInstant().toEpochMilli()
+            app.rosaryguide.core.data.journey.CompletedDecadeSession(
+                id = "ios-decade-$i",
+                decade = decade,
+                mysterySet = "joyful",
+                startedAtEpochMs = d - mins * 60_000L,
+                completedAtEpochMs = d,
+                duration = mins * 60.0,
+            )
+        }
+        return SessionStore(
+            prefs = InMemorySessionPreferences(
+                completed = listOf(rosary),
+                dayKeys = setOf(iosDay.toString()),
+                journey = app.rosaryguide.core.data.journey.JourneyState(completedDecades = decades),
+            ),
+            zone = zone,
+        )
+    }
+
+    @Composable
+    private fun IosHome(open: Boolean = false, half: Boolean = false) = Today(
+        prayerStreak = samplePrayer, appOpenStreak = sampleAppOpen, openStreaks = open, streaksHalf = half,
+        day = iosDay, rhythm = iosRhythm(), daysThisYear = 1,
+    )
+
+    @Test fun iosHomeLight() = shot("home", dark = false, showTabBar = true, tab = AppTab.Today) { IosHome() }
+    @Test fun iosHomeDark() = shot("home", dark = true, showTabBar = true, tab = AppTab.Today) { IosHome() }
+    @Test fun iosStreaksExpandedLight() = shot("streaks-sheet-expanded", dark = false, showTabBar = true, tab = AppTab.Today) { IosHome(open = true) }
+    @Test fun iosStreaksExpandedDark() = shot("streaks-sheet-expanded", dark = true, showTabBar = true, tab = AppTab.Today) { IosHome(open = true) }
+    @Test fun iosStreaksHalfLight() = shot("streaks-sheet-half", dark = false, showTabBar = true, tab = AppTab.Today) { IosHome(open = true, half = true) }
+    @Test fun iosStreaksHalfDark() = shot("streaks-sheet-half", dark = true, showTabBar = true, tab = AppTab.Today) { IosHome(open = true, half = true) }
+    @Test fun iosStreaksAxLight() = shot("streaks-sheet-ax", dark = false, showTabBar = true, tab = AppTab.Today, fontScale = IOS_AX_SCALE) { IosHome(open = true) }
+    @Test fun iosStreaksAxDark() = shot("streaks-sheet-ax", dark = true, showTabBar = true, tab = AppTab.Today, fontScale = IOS_AX_SCALE) { IosHome(open = true) }
+    @Test fun iosHistoryLight() = shot("history", dark = false, showTabBar = true, tab = AppTab.Profile) {
+        Journey(history = true, captureToday = iosDay, store = remember { iosHistoryStore() })
+    }
+    @Test fun iosHistoryDark() = shot("history", dark = true, showTabBar = true, tab = AppTab.Profile) {
+        Journey(history = true, captureToday = iosDay, store = remember { iosHistoryStore() })
+    }
+    @Test fun iosCompleteLight() = shot("complete", dark = false) {
+        Pray(completionLaunch().copy(completionQuoteId = "jp2-peacemakers"), emptyKeepList = true)
+    }
+    @Test fun iosCompleteDark() = shot("complete", dark = true) {
+        Pray(completionLaunch().copy(completionQuoteId = "jp2-peacemakers"), emptyKeepList = true)
+    }
+    // iOS ref: the Customise rosary sheet from the Rosary flow with the translation menu open.
+    // iOS ref is scrolled to the mysteries, under the inline title.
+    @Test fun iosLearnLight() = shot("learn", dark = false) { Learn(scrollToMysteries = true) }
+    @Test fun iosLearnDark() = shot("learn", dark = true) { Learn(scrollToMysteries = true) }
+    @Test fun iosTranslationPickerLight() = shot("translation-picker", dark = false) {
+        Pray(customiseLaunch().copy(showTranslationMenu = true))
+    }
+    @Test fun iosTranslationPickerDark() = shot("translation-picker", dark = true) {
+        Pray(customiseLaunch().copy(showTranslationMenu = true))
+    }
+    @Test fun iosFreshInstallLaunchLight() = shot("fresh-install-launch", dark = false, showStatusBar = false) { OnboardingScreen(onBegin = {}, initialPage = 0) }
+    @Test fun iosFreshInstallLaunchDark() = shot("fresh-install-launch", dark = true) { OnboardingScreen(onBegin = {}, initialPage = 0) }
+    @Test fun iosFreshInstallSplashDark() = shot("fresh-install-splash", dark = true) {
+        LaunchSplashScreen(onFinished = {}, previewProgress = IOS_SPLASH_PROGRESS)
+    }
+
     @Test fun historyMarkersLight() = shot("history-markers", dark = false) { Journey(history = true, partialOffsets = listOf(2, 5)) }
     @Test fun historyMarkersDark() = shot("history-markers", dark = true) { Journey(history = true, partialOffsets = listOf(2, 5)) }
 
@@ -494,6 +582,7 @@ class ParityScreenshotTest {
         showTabBar: Boolean = stem in TAB_ROOTS,
         showStatusBar: Boolean = !((stem.startsWith("onboarding") || "walkthrough" in stem) && !dark),
         fontScale: Float = 1f,
+        tab: AppTab? = null,
         content: @Composable () -> Unit,
     ) {
         // Night drawables (`drawable-night-nodpi`) only resolve when the
@@ -521,7 +610,7 @@ class ParityScreenshotTest {
                     dark = dark,
                     showStatusBar = showStatusBar,
                     showTabBar = showTabBar,
-                    selectedTab = when {
+                    selectedTab = tab ?: when {
                         stem == "learn" || stem.startsWith("learn-") ||
                             stem in setOf("rosary-prayers", "all-prayers", "prayer-reader", "fifteen-promises") -> AppTab.Learn
                         stem == "feasts" || stem == "feasts-empty" || stem.startsWith("feast-") -> AppTab.Feasts
@@ -735,8 +824,13 @@ class ParityScreenshotTest {
         appOpenStreak: app.rosaryguide.core.data.journey.StreakStats = app.rosaryguide.core.data.journey.StreakStats.empty,
         openStreaks: Boolean = false,
         streaksHalf: Boolean = false,
+        day: LocalDate = LocalDate.of(2026, 11, 17),
+        rhythm: app.rosaryguide.core.data.journey.PrayerRhythm? = null,
+        daysThisYear: Int = 0,
     ) {
         TodayScreen(
+            rhythm = rhythm,
+            daysThisYear = daysThisYear,
             openMysteryDetailSheet = openMysteryDetailSheet,
             prayerStreak = prayerStreak,
             appOpenStreak = appOpenStreak,
@@ -746,18 +840,19 @@ class ParityScreenshotTest {
             onFeastClick = {},
             onPray = {},
             // Approved Mac captures were taken with clock_date=2026-11-17 (Sorrowful).
-            today = LocalDate.of(2026, 11, 17),
+            today = day,
         )
     }
 
     @Composable
-    private fun Learn() {
+    private fun Learn(scrollToMysteries: Boolean = false) {
         LearnScreen(
             onHowToPray = {},
             onArticle = {},
             onPrayer = {},
             onMysterySet = {},
             todaySetTitle = "Joyful Mysteries",
+            initialScrollToMysteries = scrollToMysteries,
         )
     }
 
@@ -858,10 +953,11 @@ class ParityScreenshotTest {
         day: LocalDate? = null,
         openPrayerSheet: Boolean = false,
         partialOffsets: List<Int> = emptyList(),
+        captureToday: LocalDate = java.time.LocalDate.of(2026, 11, 17),
+        store: SessionStore? = null,
     ) {
-        val captureToday = java.time.LocalDate.of(2026, 11, 17)
         JourneyScreen(
-            sessionStore = filledStore(captureToday = captureToday, partialOffsets = partialOffsets),
+            sessionStore = store ?: filledStore(captureToday = captureToday, partialOffsets = partialOffsets),
             today = captureToday,
             zone = zone,
             locale = locale,
@@ -1040,6 +1136,10 @@ class ParityScreenshotTest {
 
     companion object {
         private val OUT = System.getenv("PARITY_OUT") ?: "/workspace/android/shots/parity"
+        /** Font scale for the iOS accessibility-size streak sheet ref (Android largest, 2.0). */
+        private const val IOS_AX_SCALE = 2.0f
+        /** Mid-animation splash frame, like the iOS fresh-install-splash ref. */
+        private const val IOS_SPLASH_PROGRESS = 0.5f
         private val TAB_ROOTS = setOf(
             "today", "learn", "learn-faq", "learn-search", "learn-search-empty",
             "learn-mystery-detail", "rosary-prayers", "all-prayers", "prayer-reader",
