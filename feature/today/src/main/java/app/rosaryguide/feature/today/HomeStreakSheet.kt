@@ -12,6 +12,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.asPaddingValues
@@ -78,19 +84,23 @@ fun HomeStreakControl(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalThemePalette.current
+    // iOS `guideHitTarget()` centres the flame and number in the 44 pt hit target.
     Row(
         modifier = modifier
             .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
             .clickable(onClick = onClick)
             .semantics { contentDescription = prayer.headerAccessibilityLabel() },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        // iOS HStack(spacing: 3); the drawable and the digit's side bearings add the rest
+        // of the 5 pt glyph gap measured on iOS.
+        horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
     ) {
+        // SF `flame.fill` at 15 pt semibold draws a 12.7 x 16 pt glyph (iOS 1b97d1c, 3x).
         Image(
             painter = painterResource(R.drawable.ic_streak_flame_fill),
             contentDescription = null,
             colorFilter = ColorFilter.tint(palette.accentText),
-            modifier = Modifier.size(15.dp),
+            modifier = Modifier.size(width = 14.1.dp, height = 17.1.dp),
         )
         Text(
             text = prayer.current.toString(),
@@ -157,6 +167,9 @@ private fun rememberStatusBarResourceHeight(): Dp {
     return with(density) { px.toDp() }
 }
 
+/** Height of the SF symbol frame above the card title (iOS 1b97d1c, measured). */
+private val StreakCardSymbolFrame = 28.dp
+
 /** GuideSheetDragHandle height (5 dp top padding + 4 dp grabber). */
 private val SheetGrabberHeight = 9.dp
 
@@ -192,10 +205,16 @@ fun PrayerStreaksSheetContent(
     } else {
         Dp.Unspecified
     }
+    // iOS pins Done to the bottom of the visible sheet at both detents. At the half stop
+    // the Material sheet pushes the bottom of this box below the window, so lift the Done
+    // bar by however much of the box is off screen.
+    val rootView = LocalView.current.rootView
+    var boxBottomPx by remember { mutableFloatStateOf(0f) }
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (sheetHeight != Dp.Unspecified) Modifier.height(sheetHeight) else Modifier),
+            .then(if (sheetHeight != Dp.Unspecified) Modifier.height(sheetHeight) else Modifier)
+            .onGloballyPositioned { boxBottomPx = it.positionInWindow().y + it.size.height },
     ) {
         Column(
             modifier = Modifier
@@ -221,9 +240,10 @@ fun PrayerStreaksSheetContent(
             )
 
             if (stackCards) {
+                // iOS VStackLayout: each card is `.frame(maxWidth: .infinity)`, full width.
                 Column(verticalArrangement = Arrangement.spacedBy(RosarySpace.lg)) {
-                    StreakCard(title = "Rosary prayed", stats = prayer, flame = true, tinted = true)
-                    StreakCard(title = "App opened", stats = appOpen, flame = false, tinted = false)
+                    StreakCard(title = "Rosary prayed", stats = prayer, flame = true, tinted = true, modifier = Modifier.fillMaxWidth())
+                    StreakCard(title = "App opened", stats = appOpen, flame = false, tinted = false, modifier = Modifier.fillMaxWidth())
                 }
             } else {
                 Row(
@@ -248,7 +268,8 @@ fun PrayerStreaksSheetContent(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(RosarySpace.md)) {
-                GuideSectionLabel(text = "This week", strong = true)
+                // iOS GuideSectionLabel has no bottom padding: label to strip is exactly 12.
+                GuideSectionLabel(text = "This week", strong = true, bottomPadding = 0.dp)
                 val weekDays = rhythm.currentWeek.mapIndexed { index, day ->
                     WeekStripDay(
                         label = rhythm.weekdayLabels.getOrElse(index) { "" },
@@ -295,6 +316,10 @@ fun PrayerStreaksSheetContent(
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .graphicsLayer {
+                    val offScreen = boxBottomPx - rootView.height
+                    translationY = if (rootView.height > 0 && offScreen > 0f) -offScreen else 0f
+                }
                 .fillMaxWidth()
                 .background(palette.bg)
                 .navigationBarsPadding()
@@ -332,12 +357,32 @@ private fun StreakCard(
             },
         verticalArrangement = Arrangement.spacedBy(RosarySpace.sm),
     ) {
-        Image(
-            painter = painterResource(if (flame) R.drawable.ic_streak_flame_fill else R.drawable.ic_streak_bolt),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(palette.accentText),
-            modifier = Modifier.size(22.dp),
-        )
+        // iOS `guideSymbol(size: 22, weight: .semibold, relativeTo: .title2)`: the SF symbol's
+        // frame is ~28 pt tall, with the glyph 2 pt (flame) / 2.7 pt (bolt) below its top.
+        // Glyph boxes measured on iOS 1b97d1c at 3x: flame 18.3 x 23.7, bolt 16 x 24.7.
+        val k = app.rosaryguide.core.designsystem.theme.symbolScale()
+        Box(Modifier.height(StreakCardSymbolFrame * k)) {
+            if (flame) {
+                Image(
+                    painter = painterResource(R.drawable.ic_streak_flame_fill),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(palette.accentText),
+                    // The flame vector has 3/61 side and 2/76 top insets around the glyph.
+                    modifier = Modifier
+                        .padding(start = 1.dp * k, top = 1.dp * k)
+                        .size(width = 20.3.dp * k, height = 25.4.dp * k),
+                )
+            } else {
+                Image(
+                    painter = painterResource(R.drawable.ic_streak_bolt),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(palette.accentText),
+                    modifier = Modifier
+                        .padding(start = 3.dp * k, top = 2.7.dp * k)
+                        .size(width = 16.dp * k, height = 25.dp * k),
+                )
+            }
+        }
         Text(title, style = RosaryType.supportingLabelPray, color = palette.dim)
         Text(
             text = StreakStats.days(stats.current),
