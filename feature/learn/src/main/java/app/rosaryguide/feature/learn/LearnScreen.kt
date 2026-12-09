@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
@@ -100,6 +101,8 @@ fun LearnScreen(
     initialExpandedArticleId: String? = null,
     initialScrollToQuestions: Boolean = false,
     initialScrollToPrayers: Boolean = false,
+    /** Screenshot hook: scroll so the mystery rows sit under the inline title (iOS learn ref). */
+    initialScrollToMysteries: Boolean = false,
 ) {
     val palette = LocalThemePalette.current
     var query by remember { mutableStateOf(initialQuery) }
@@ -136,20 +139,34 @@ fun LearnScreen(
             scroll.scrollTo(prayersY)
         }
     }
+    var mysteriesY by remember { mutableStateOf(0) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    LaunchedEffect(initialScrollToMysteries, mysteriesY) {
+        if (initialScrollToMysteries && mysteriesY > 0) {
+            // iOS ref: "The mysteries" label 40 pt from the top, under the inline title.
+            scroll.scrollTo(mysteriesY - with(density) { 40.dp.roundToPx() })
+        }
+    }
+    // iOS large title scrolls with the page; once it is gone the inline "Learn" title shows.
+    var largeTitleHeight by remember { mutableStateOf(0) }
+    val showInlineTitle by remember {
+        androidx.compose.runtime.derivedStateOf { largeTitleHeight > 0 && scroll.value >= largeTitleHeight * 3 / 4 }
+    }
     Box(modifier.fillMaxSize()) {
         AppPageBackground()
         Column(Modifier.fillMaxSize()) {
-            if (initialScrollToQuestions) {
-                CompactLearnTitle()
-            } else {
-                LearnLargeTitle()
-            }
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(scroll)
-                    .guideScreenMargins()
                     .padding(bottom = RosarySpace.tabBarContentClearance),
+            ) {
+            Box(Modifier.onGloballyPositioned { largeTitleHeight = it.size.height }) {
+                LearnLargeTitle()
+            }
+            Column(
+                modifier = Modifier
+                    .guideScreenMargins(),
             ) {
                 BoxSearch(value = query, onValueChange = { query = it }, placeholder = LearnCopy.SEARCH_PROMPT)
                 Spacer(Modifier.height(RosarySpace.xl))
@@ -183,7 +200,12 @@ fun LearnScreen(
                 } else {
                     IntroCard(onWalkthrough = { if (onOpenWalkthrough != null) onOpenWalkthrough() else showWalkthrough = true })
                     SectionBand()
-                    GuideSectionLabel(text = LearnCopy.THE_MYSTERIES, strong = true, style = RosaryType.bodyPray)
+                    GuideSectionLabel(
+                        text = LearnCopy.THE_MYSTERIES,
+                        strong = true,
+                        style = RosaryType.bodyPray,
+                        modifier = Modifier.onGloballyPositioned { mysteriesY = it.positionInWindow().y.toInt() + scroll.value },
+                    )
                     Spacer(Modifier.height(SectionTitleGapAfterLabel))
                     sets.forEach { MysteryTile(it, onClick = { onMysterySet(it) }) }
                     SectionBand()
@@ -205,6 +227,10 @@ fun LearnScreen(
                     }
                 }
             }
+            }
+        }
+        if (showInlineTitle) {
+            CompactLearnTitle()
         }
         if (showWalkthrough && onOpenWalkthrough == null) {
             RosaryWalkthroughScreen(
@@ -342,9 +368,16 @@ private fun PrayerTile(title: String, subtitle: String, onClick: () -> Unit) {
                 modifier = Modifier.size(30.dp),
             )
         }
-        Spacer(Modifier.height(RosarySpace.md))
+        // iOS prayerTile: VStack(spacing: md) with a Spacer(minLength: sm) between the disc and
+        // the title (12 + 8 + 12), then the caption with a 12 pt chevron at its bottom right.
+        Spacer(Modifier.height(RosarySpace.md + RosarySpace.sm + RosarySpace.md))
         Text(title, style = RosaryType.bodyPray, color = palette.ink)
-        Text(subtitle, style = RosaryType.captionPray, color = palette.dim)
+        Spacer(Modifier.height(RosarySpace.md))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(subtitle, style = RosaryType.captionPray, color = palette.dim, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(RosarySpace.sm))
+            GuideRowChevron(palette.dim)
+        }
     }
 }
 
@@ -481,11 +514,20 @@ private fun LearnLargeTitle() {
 @Composable
 private fun CompactLearnTitle() {
     val palette = LocalThemePalette.current
+    // iOS inline navigation title over the scrolled page; the scroll-edge effect fades the
+    // content under the status bar and title.
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to palette.groupedBackground,
+                    0.55f to palette.groupedBackground.copy(alpha = 0.85f),
+                    1f to palette.groupedBackground.copy(alpha = 0f),
+                ),
+            )
             .statusBarsPadding()
-            .padding(vertical = 10.dp),
+            .padding(top = 10.dp, bottom = 22.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text("Learn", style = RosaryType.navigationTitle, color = palette.ink)
