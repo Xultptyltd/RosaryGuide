@@ -762,9 +762,13 @@ fun PrayScreen(
                                     if (!pendingReplace) sessionStore.updateIntentions(emptyList(), emptyList())
                                 },
                                 onAdd = { _ -> showComposer = true },
-                                // Measured iOS track-to-title gap is 0.0565 of the frame;
-                                // Android was 0.0792 (21 dp too low). Nudge the block up.
-                                modifier = Modifier.weight(1f).offset(y = (-21).dp),
+                                // iOS intentionStepLayer: the stage track's own bottom room (its
+                                // 44 pt hit row plus 14 pt) plus prayerTitleTopPadding (4) put
+                                // "Offer this Rosary for" 49.6 pt below the bars (iOS 1b97d1c
+                                // capture, 7 Dec). Android's track box ends 14 dp below the bars,
+                                // so add 36 dp here. (The -21 dp offset from c0545a4 pulled the
+                                // title up onto the track.)
+                                modifier = Modifier.weight(1f).padding(top = 36.dp),
                             )
                         } else {
                             val pinTop = current?.kind == RosaryStepKind.Creed
