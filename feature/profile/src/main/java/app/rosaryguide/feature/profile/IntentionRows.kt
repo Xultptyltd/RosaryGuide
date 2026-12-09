@@ -24,8 +24,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import app.rosaryguide.core.designsystem.component.GuideDropdownMenu
+import app.rosaryguide.core.designsystem.component.GuideMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -111,10 +111,10 @@ fun IntentionRow(
                     modifier = Modifier.size(20.dp),
                 )
             }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text(if (intention.isPinned) "Unpin" else "Pin") }, onClick = { menu = false; onPin() })
-                DropdownMenuItem(text = { Text("Edit") }, onClick = { menu = false; onEdit() })
-                DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; confirmDelete = true })
+            GuideDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                GuideMenuItem(text = if (intention.isPinned) "Unpin" else "Pin", onClick = { menu = false; onPin() })
+                GuideMenuItem(text = "Edit", onClick = { menu = false; onEdit() })
+                GuideMenuItem(text = "Delete", onClick = { menu = false; confirmDelete = true }, destructive = true)
             }
         }
     }
@@ -221,10 +221,10 @@ fun IntentionHero(
                     modifier = Modifier.size(20.dp),
                 )
                 }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text(if (intention.isPinned) "Unpin" else "Pin") }, onClick = { menu = false; onPin() })
-                    DropdownMenuItem(text = { Text("Edit") }, onClick = { menu = false; onEdit() })
-                    DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; confirmDelete = true })
+                GuideDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    GuideMenuItem(text = if (intention.isPinned) "Unpin" else "Pin", onClick = { menu = false; onPin() })
+                    GuideMenuItem(text = "Edit", onClick = { menu = false; onEdit() })
+                    GuideMenuItem(text = "Delete", onClick = { menu = false; confirmDelete = true }, destructive = true)
                 }
             }
         }

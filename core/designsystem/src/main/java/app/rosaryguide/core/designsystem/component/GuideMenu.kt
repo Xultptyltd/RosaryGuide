@@ -70,6 +70,8 @@ fun GuideMenuItem(
     text: String,
     onClick: () -> Unit,
     selected: Boolean? = null,
+    /** iOS destructive menu role: red label. */
+    destructive: Boolean = false,
 ) {
     val palette = LocalThemePalette.current
     Row(
@@ -92,7 +94,7 @@ fun GuideMenuItem(
                 }
             }
         }
-        Text(text = text, style = RosaryType.body, color = palette.ink)
+        Text(text = text, style = RosaryType.body, color = if (destructive) Color(0xFFFF3B30) else palette.ink)
     }
 }
 

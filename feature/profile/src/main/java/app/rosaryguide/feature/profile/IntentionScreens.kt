@@ -1,5 +1,6 @@
 package app.rosaryguide.feature.profile
 
+import app.rosaryguide.core.designsystem.component.CardStrokeWidth
 import app.rosaryguide.core.designsystem.theme.guideScreenMargins
 
 import androidx.compose.foundation.background
@@ -11,8 +12,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import app.rosaryguide.core.designsystem.component.GuideDropdownMenu
+import app.rosaryguide.core.designsystem.component.GuideMenuItem
 import androidx.compose.material3.Icon
 import app.rosaryguide.core.designsystem.component.GuideDialogButton
 import app.rosaryguide.core.designsystem.component.SectionBand
@@ -125,13 +126,13 @@ fun AllIntentionsScreen(
                                 )
                             }
                         }
-                        DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
-                            DropdownMenuItem(
-                                text = { Text(if (hidden) "Show intentions" else "Hide intentions") },
+                        GuideDropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
+                            GuideMenuItem(
+                                text = if (hidden) "Show intentions" else "Hide intentions",
                                 onClick = { moreOpen = false; onToggleHide() },
                             )
-                            DropdownMenuItem(
-                                text = { Text("View archived") },
+                            GuideMenuItem(
+                                text = "View archived",
                                 onClick = { moreOpen = false; onOpenArchived() },
                             )
                         }
@@ -290,8 +291,7 @@ fun IntentionEditorScreen(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(RosarySpace.containerRadius))
                     .background(palette.surface)
-                    .border(
-                        Hairline.thickness,
+                    .border(CardStrokeWidth,
                         palette.cardSurfaceStroke,
                         RoundedCornerShape(RosarySpace.containerRadius),
                     )
@@ -362,7 +362,7 @@ private fun EditorChromeChip(
             .then(
                 if (!palette.isDark) {
                     Modifier.border(
-                        Hairline.thickness,
+                        1.dp,
                         palette.cardSurfaceStroke,
                         RoundedCornerShape(50),
                     )
@@ -394,7 +394,7 @@ private fun EditorFieldCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = minHeight)
-                .border(Hairline.thickness, palette.cardSurfaceStroke, shape)
+                .border(CardStrokeWidth, palette.cardSurfaceStroke, shape)
                 .clip(shape)
                 .background(palette.surface, shape)
                 .padding(RosarySpace.lg),
@@ -496,7 +496,7 @@ fun IntentionDetailScreen(
                     .fillMaxWidth()
                     .clip(shape)
                     .background(cardFill)
-                    .border(1.dp, palette.cardSurfaceStroke, shape)
+                    .border(CardStrokeWidth, palette.cardSurfaceStroke, shape)
                     .heightIn(min = 80.dp)
                     .height(androidx.compose.foundation.layout.IntrinsicSize.Min),
                 verticalAlignment = Alignment.CenterVertically,
@@ -521,7 +521,7 @@ fun IntentionDetailScreen(
                             .fillMaxWidth()
                             .clip(shape)
                             .background(cardFill)
-                            .border(1.dp, palette.cardSurfaceStroke, shape)
+                            .border(CardStrokeWidth, palette.cardSurfaceStroke, shape)
                             .padding(20.dp),
                     )
                 } else {
@@ -530,7 +530,7 @@ fun IntentionDetailScreen(
                             .fillMaxWidth()
                             .clip(shape)
                             .background(cardFill)
-                            .border(1.dp, palette.cardSurfaceStroke, shape)
+                            .border(CardStrokeWidth, palette.cardSurfaceStroke, shape)
                             .clickable(onClick = onEdit)
                             // iOS notesField: 20 pt padding; the single line measures 60 pt overall.
                             .height(60.dp)
@@ -561,7 +561,7 @@ fun IntentionDetailScreen(
                     .fillMaxWidth()
                     .clip(shape)
                     .background(cardFill)
-                    .border(1.dp, palette.cardSurfaceStroke, shape),
+                    .border(CardStrokeWidth, palette.cardSurfaceStroke, shape),
             ) {
                 // iOS detailSection: rows padded 16 × 15, hairlines inset 18 pt on the leading side.
                 DetailFactRow("Category", intention.category.title)
@@ -698,9 +698,9 @@ fun ArchivedIntentionsScreen(
                                     modifier = Modifier.size(20.dp),
                                 )
                             }
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                DropdownMenuItem(text = { Text("Unarchive") }, onClick = { menu = false; onRestore(item) })
-                                DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; pendingDelete = item })
+                            GuideDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                GuideMenuItem(text = "Unarchive", onClick = { menu = false; onRestore(item) })
+                                GuideMenuItem(text = "Delete", onClick = { menu = false; pendingDelete = item }, destructive = true)
                             }
                         }
                     }

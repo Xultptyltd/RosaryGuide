@@ -21,8 +21,8 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import app.rosaryguide.core.designsystem.component.GuideDropdownMenu
+import app.rosaryguide.core.designsystem.component.GuideMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -267,10 +267,11 @@ private fun SettingsRoot(
                         showChevron = false,
                         onClick = { themeMenu = true },
                     )
-                    DropdownMenu(expanded = themeMenu, onDismissRequest = { themeMenu = false }) {
+                    GuideDropdownMenu(expanded = themeMenu, onDismissRequest = { themeMenu = false }) {
                         AppearancePreference.entries.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option.title) },
+                            GuideMenuItem(
+                                text = option.title,
+                                selected = option == settings.appearance,
                                 onClick = {
                                     onAppearance(option)
                                     themeMenu = false
