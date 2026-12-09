@@ -93,9 +93,13 @@ fun CompletionScreen(
     val offered = intentionTitles.map { it.trim() }.filter { it.isNotEmpty() }
     val showQuote = offered.isEmpty()
     val context = LocalContext.current
-    // Match the iOS finish screen: the first mystery of the set just prayed
-    // (Annunciation for a Joyful Rosary).
-    val plateMystery = MysteryCatalog.mysteries(mysterySet).firstOrNull()
+    // iOS CompletionView `ArtCatalog.completionPlate(set:)`: one of the set's five scene
+    // plates, rotating by day of year and fixed when the screen opens.
+    val plateMystery = remember(mysterySet) {
+        val (number, _) = ArtCatalog.completionPlate(mysterySet, java.time.LocalDate.now())
+        val mysteries = MysteryCatalog.mysteries(mysterySet)
+        mysteries.firstOrNull { it.number == number } ?: mysteries.firstOrNull()
+    }
     val resId = plateMystery?.let { mysteryPlateDrawableId(context, it.artSlug) } ?: 0
 
     Column(
