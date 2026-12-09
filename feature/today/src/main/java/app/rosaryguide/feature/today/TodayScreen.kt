@@ -255,6 +255,9 @@ fun TodayScreen(
         val titleSize = RosarySpace.homeTitleSizeSp(pageWidth.value * RosarySpace.HomeTitleReferenceWidthScale)
         val heroName = ArtCatalog.heroName(currentSet)
         val heroRes = drawableIdByName(context, heroName)
+        // iOS HomeView `.guidePageChrome(ambientBackground: true)`: the ambient Marian-blue
+        // wash sits behind the page and shows below the (opaque) hero.
+        app.rosaryguide.core.designsystem.component.AppPageBackground()
 
         Column(
             modifier = Modifier
@@ -705,7 +708,8 @@ private fun MysterySetPicker(
                     Text(
                         text = set.shortName,
                         style = RosaryType.segmentedControl,
-                        color = palette.ink,
+                        // iOS UISegmentedControl title attributes: dim when normal, ink when selected.
+                        color = if (selected) palette.ink else palette.dim,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
