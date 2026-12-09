@@ -102,6 +102,21 @@ enum AppTheme {
         /// Today's iPhones, including Pro Max landscape (~956pt), stay compact.
         static let wideRegularMinWidth: CGFloat = 1024
 
+        /// iPad only: the lower width at which regular metrics apply, so the
+        /// 11" / Air / mini in portrait (744pt and up) are not left on phone
+        /// metrics. Not used for iPhones: Pro Max landscape is regular width at
+        /// ~956pt, so width alone cannot separate it from an iPad mini (744pt).
+        static let padRegularMinWidth: CGFloat = 700
+
+        /// True on iPad. Passed in as `isPad` so the metrics stay a pure function.
+        static var isPadIdiom: Bool {
+            #if canImport(UIKit)
+            UIDevice.current.userInterfaceIdiom == .pad
+            #else
+            false
+            #endif
+        }
+
         /// Existing typographic column caps already used on article-style
         /// screens. Kept as the compact preferred width so landscape iPhones
         /// do not change. Wide regular uses `Metrics.readableWidth` instead.
@@ -150,20 +165,22 @@ enum AppTheme {
             sheetPaddingBottom: 32
         )
 
-        static func metrics(sizeClass: UserInterfaceSizeClass?, width: CGFloat) -> Metrics {
-            if sizeClass == .regular && width >= wideRegularMinWidth {
+        static func metrics(sizeClass: UserInterfaceSizeClass?, width: CGFloat, isPad: Bool = false) -> Metrics {
+            let minWidth = isPad ? min(wideRegularMinWidth, padRegularMinWidth) : wideRegularMinWidth
+            if sizeClass == .regular && width >= minWidth {
                 return regular
             }
             return compact
         }
 
-        static func metrics(width: CGFloat) -> Metrics {
-            metrics(sizeClass: width >= wideRegularMinWidth ? .regular : .compact, width: width)
+        static func metrics(width: CGFloat, isPad: Bool = false) -> Metrics {
+            let minWidth = isPad ? min(wideRegularMinWidth, padRegularMinWidth) : wideRegularMinWidth
+            return metrics(sizeClass: width >= minWidth ? .regular : .compact, width: width, isPad: isPad)
         }
     }
 
     static func gutter(for width: CGFloat) -> CGFloat {
-        Layout.metrics(width: width).screenMargin
+        Layout.metrics(width: width, isPad: Layout.isPadIdiom).screenMargin
     }
 
     static func heroHeight(viewport: CGFloat) -> CGFloat {
@@ -173,8 +190,10 @@ enum AppTheme {
     /// Home has a selector + primary CTA above the fold, so its hero reserves
     /// more vertical space for controls above the tab bar. HomeView may add a
     /// small measured adjustment per device to place the CTA precisely.
-    static func homeHeroHeight(viewport: CGFloat) -> CGFloat {
-        min(max(320, viewport * 0.46), 464)
+    /// `capped` (regular layouts, i.e. iPad) holds the hero at `heroMin` so a tall
+    /// iPad does not turn the artwork into a poster-sized crop.
+    static func homeHeroHeight(viewport: CGFloat, capped: Bool = false) -> CGFloat {
+        min(max(320, viewport * 0.46), capped ? heroMin : 464)
     }
 
     /// Mystery artwork extends beyond the screen midpoint before scripture begins.
@@ -839,7 +858,7 @@ private struct GuideLayoutScopeModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .environment(\.guideLayout, AppTheme.Layout.metrics(sizeClass: sizeClass, width: width))
+            .environment(\.guideLayout, AppTheme.Layout.metrics(sizeClass: sizeClass, width: width, isPad: AppTheme.Layout.isPadIdiom))
             .background {
                 GeometryReader { geo in
                     Color.clear

@@ -13,6 +13,7 @@ struct HomeView: View {
     @Environment(SessionStore.self) private var session
     @Environment(OfferStore.self) private var offer
     @Environment(\.palette) private var palette
+    @Environment(\.guideLayout) private var guideLayout
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var prayLaunch: PrayLaunch?
@@ -277,7 +278,7 @@ struct HomeView: View {
         return ZStack(alignment: .top) {
             palette.groupedBackground
             MysteryArtworkView(set: currentSet, kind: .heroTall)
-                .frame(height: AppTheme.homeHeroHeight(viewport: viewport) + topInset)
+                .frame(height: AppTheme.homeHeroHeight(viewport: viewport, capped: guideLayout.readableWidth.isFinite) + topInset)
                 .clipped()
                 .overlay {
                     LinearGradient(
@@ -301,7 +302,7 @@ struct HomeView: View {
             .padding(.top, topInset)
             .guideScreenMargins()
         }
-        .frame(height: AppTheme.homeHeroHeight(viewport: viewport) + topInset + artworkTop)
+        .frame(height: AppTheme.homeHeroHeight(viewport: viewport, capped: guideLayout.readableWidth.isFinite) + topInset + artworkTop)
     }
 
     private var glassTheme: some View {
