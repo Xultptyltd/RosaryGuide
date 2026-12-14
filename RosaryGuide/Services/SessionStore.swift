@@ -799,6 +799,110 @@ struct ActivePrayerClock: Equatable {
     }
 }
 
+/// The prayer flow's timing: start, bank, autosave, and the deferred "replace saved
+/// rosary" window. Time counted while `isDetached` (or before a session exists) is
+/// held in `pending` and written when the new session starts.
+struct PrayerTiming {
+    var clock = ActivePrayerClock()
+    var pending: TimeInterval = 0
+    /// True while a confirmed fresh start is still on its first step: the saved
+    /// session is not written, and time is held in `pending`.
+    var isDetached = false
+
+    /// A new Rosary that replaces immediately: drop any held time.
+    mutating func reset() {
+        pending = 0
+    }
+
+    /// A new Rosary that has not replaced the saved one yet: fresh clock, nothing written.
+    mutating func detach() {
+        isDetached = true
+        pending = 0
+        clock = ActivePrayerClock()
+    }
+
+    /// The new Rosary's session now exists: hand it the held time and the clock.
+    mutating func attach(to store: SessionStore) {
+        guard isDetached else { return }
+        isDetached = false
+        flushPending(to: store)
+        store.updateTimingClock(clock)
+    }
+
+    /// Resume: carry on the persisted clock (lock, background or a relaunch mid-Rosary).
+    mutating func adoptSavedClock(from store: SessionStore) {
+        pending = 0
+        isDetached = false
+        clock = store.savedTimingClock
+    }
+
+    /// Starts timing when a prayer step is on screen and the app is active.
+    mutating func startIfNeeded(canTime: Bool, store: SessionStore, at now: Date = Date()) {
+        guard !clock.isRunning, canTime else { return }
+        clock.resume(at: now)
+        if !isDetached { store.updateTimingClock(clock) }
+    }
+
+    /// Autosave and backgrounding keep the clock running; leaving the flow pauses it.
+    mutating func save(continueTiming: Bool, store: SessionStore, at now: Date = Date()) {
+        guard clock.isRunning else { return }
+        credit(clock.take(at: now, keepRunning: continueTiming), store: store)
+    }
+
+    /// A step change banks the time so far and keeps the clock running with a fresh idle
+    /// allowance; if it was paused, it starts (when `canTime`).
+    mutating func stepChange(canTime: Bool, store: SessionStore, at now: Date = Date()) {
+        if clock.isRunning {
+            credit(clock.step(at: now), store: store)
+        } else {
+            startIfNeeded(canTime: canTime, store: store, at: now)
+        }
+    }
+
+    /// Persists the current anchors on the session. No-op while detached, so a
+    /// still-saved Rosary is not paused or rewritten.
+    mutating func persist(to store: SessionStore) {
+        guard !isDetached else { return }
+        store.updateTimingClock(clock)
+    }
+
+    /// Writes held time once the new session exists.
+    mutating func flushPending(to store: SessionStore, at now: Date = Date()) {
+        guard !isDetached, pending > 0, store.session != nil else { return }
+        store.addActivePrayerTime(pending, at: now)
+        pending = 0
+    }
+
+    private mutating func credit(_ duration: TimeInterval, store: SessionStore) {
+        if isDetached {
+            pending += duration
+            return
+        }
+        if store.session != nil {
+            store.addActivePrayerTime(duration + pending)
+            pending = 0
+        } else {
+            pending += duration
+        }
+        store.updateTimingClock(clock)
+    }
+}
+
+
+/// When a confirmed fresh start writes the new session (local store and account sync).
+enum ReplaceSavedRosary {
+    /// Confirming a replace defers the write while the new Rosary is still on
+    /// its opening step (index 0). Starting already past that step replaces now.
+    static func shouldDeferReplacement(atIndex index: Int) -> Bool {
+        index == 0
+    }
+
+    /// Any actual sequence advance off the current step also commits.
+    static func shouldCommitOnMove(from: Int, to: Int) -> Bool {
+        to != from
+    }
+}
+
 /// Duration display rules for the Rhythm screen. Records saved before active timing could
 /// hold zero or wall-clock spans (hours or days); those show no duration instead of nonsense.
 enum JourneyDuration {

@@ -1801,3 +1801,161 @@ final class Dec7LabelTests: XCTestCase {
         XCTAssertFalse(PrayerCatalog.sacramentMostHoly.title.english.contains("most holy"))
     }
 }
+
+/// The "Start a new rosary?" prompt (PrayView). The saved Rosary is replaced only
+/// once the new one moves past its first step, and cancelling never adds time to
+/// it or changes its clock.
+final class ReplaceSavedRosaryTests: XCTestCase {
+    /// Midday today: the session store drops a Rosary that did not start today (or last night),
+    /// so the test clock must be on the real calendar day.
+    private var now = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date())!
+    private var suite = ""
+    private var defaults: UserDefaults!
+    private var store: SessionStore!
+
+    override func setUp() {
+        super.setUp()
+        suite = "ReplaceSavedRosaryTests.\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        store = SessionStore(defaults: defaults)
+        now = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date())!
+    }
+
+    override func tearDown() {
+        defaults?.removePersistentDomain(forName: suite)
+        super.tearDown()
+    }
+
+    /// A saved Rosary the user prayed for 5 minutes, then closed (clock paused, step 7).
+    private func savedRosary(running: Bool = false) {
+        var timing = PrayerTiming()
+        store.start(set: .sorrowful, language: .english, at: now)
+        timing.reset()
+        timing.startIfNeeded(canTime: true, store: store, at: now)
+        for _ in 0..<5 {
+            now = now.addingTimeInterval(60)
+            timing.stepChange(canTime: true, store: store, at: now)
+        }
+        store.updateStep(7)
+        if running {
+            timing.save(continueTiming: true, store: store, at: now)
+        } else {
+            timing.save(continueTiming: false, store: store, at: now)
+        }
+        timing.persist(to: store)
+        now = now.addingTimeInterval(3_600)
+        store = SessionStore(defaults: defaults)
+    }
+
+    func testCancellingThePromptLeavesTheSavedRosaryUntouched() throws {
+        savedRosary()
+        let before = try XCTUnwrap(store.session)
+        let clockBefore = store.savedTimingClock
+        var timing = PrayerTiming()
+        // The prompt is up for 40 s: the screen cannot time; autosave and close run anyway.
+        timing.startIfNeeded(canTime: false, store: store, at: now)
+        now = now.addingTimeInterval(10)
+        timing.save(continueTiming: true, store: store, at: now)
+        now = now.addingTimeInterval(30)
+        timing.stepChange(canTime: false, store: store, at: now)
+        timing.save(continueTiming: false, store: store, at: now)
+        XCTAssertEqual(store.session?.activeDuration, before.activeDuration)
+        XCTAssertEqual(store.savedTimingClock, clockBefore)
+        XCTAssertEqual(store.session, before)
+    }
+
+    func testCancellingKeepsARunningSavedClockRunning() throws {
+        savedRosary(running: true)
+        let before = try XCTUnwrap(store.session)
+        let clockBefore = store.savedTimingClock
+        XCTAssertTrue(clockBefore.isRunning)
+        var timing = PrayerTiming()
+        timing.startIfNeeded(canTime: false, store: store, at: now)
+        now = now.addingTimeInterval(20)
+        timing.save(continueTiming: false, store: store, at: now)
+        XCTAssertEqual(store.savedTimingClock, clockBefore)
+        XCTAssertEqual(store.session, before)
+    }
+
+    func testBackingOutOnTheFirstStepKeepsTheSavedRosaryResumable() throws {
+        savedRosary()
+        let before = try XCTUnwrap(store.session)
+        var timing = PrayerTiming()
+        // Replace confirmed: the new Rosary times on its first step without a session of its own.
+        timing.detach()
+        timing.startIfNeeded(canTime: true, store: store, at: now)
+        for _ in 0..<3 {
+            now = now.addingTimeInterval(10)
+            timing.save(continueTiming: true, store: store, at: now)
+        }
+        timing.stepChange(canTime: true, store: store, at: now)
+        timing.save(continueTiming: false, store: store, at: now)
+        timing.persist(to: store)
+        XCTAssertEqual(store.session, before)
+        XCTAssertNotNil(store.resumableSession)
+        XCTAssertEqual(store.resumableSession?.mysterySet, .sorrowful)
+    }
+
+    func testMovingPastTheFirstStepReplacesItAndKeepsTheNewTime() throws {
+        savedRosary()
+        let oldId = try XCTUnwrap(store.session).id
+        var timing = PrayerTiming()
+        timing.detach()
+        timing.startIfNeeded(canTime: true, store: store, at: now)
+        now = now.addingTimeInterval(30)
+        // Next: the step change banks 30 s, then the new session replaces the saved one.
+        timing.stepChange(canTime: true, store: store, at: now)
+        store.start(set: .joyful, language: .english, at: now)
+        timing.attach(to: store)
+        store.updateStep(1)
+        now = now.addingTimeInterval(20)
+        timing.stepChange(canTime: true, store: store, at: now)
+        let replaced = try XCTUnwrap(store.session)
+        XCTAssertEqual(replaced.mysterySet, .joyful)
+        XCTAssertNotEqual(replaced.id, oldId)
+        XCTAssertEqual(replaced.activeDuration, 50, accuracy: 0.05)
+        XCTAssertTrue(store.savedTimingClock.isRunning)
+        XCTAssertFalse(timing.isDetached)
+    }
+
+    func testConfirmingDoesNotReplaceUntilPastTheFirstStep() throws {
+        savedRosary()
+        let before = try XCTUnwrap(store.session)
+        var syncFlags: [Bool] = []
+        store.onUserChange = { syncFlags.append($0) }
+        var timing = PrayerTiming()
+        timing.detach()
+        timing.startIfNeeded(canTime: true, store: store, at: now)
+        now = now.addingTimeInterval(15)
+        timing.save(continueTiming: true, store: store, at: now)
+        XCTAssertEqual(store.session, before)
+        XCTAssertTrue(syncFlags.isEmpty, "holding the saved session must not persist or sync a replacement")
+    }
+
+    func testCommitReplacesLocallyAndFlagsASignificantSync() throws {
+        savedRosary()
+        let oldId = try XCTUnwrap(store.session).id
+        var syncFlags: [Bool] = []
+        store.onUserChange = { syncFlags.append($0) }
+        var timing = PrayerTiming()
+        timing.detach()
+        store.start(set: .joyful, language: .english, at: now)
+        timing.attach(to: store)
+        store.updateStep(1)
+        XCTAssertEqual(store.session?.mysterySet, .joyful)
+        XCTAssertNotEqual(store.session?.id, oldId)
+        XCTAssertTrue(syncFlags.contains(true), "starting the new session should trigger a significant sync")
+    }
+
+    func testReplacementIsDeferredOnlyOnTheOpeningStep() {
+        // Confirming at index 0 holds the saved session. The first Next from
+        // the opening Sign of the Cross commits (PrayView.advance), including
+        // when that Next only opens the intention layer and the index stays 0.
+        // Starting already past step 0 replaces immediately.
+        XCTAssertTrue(ReplaceSavedRosary.shouldDeferReplacement(atIndex: 0))
+        XCTAssertFalse(ReplaceSavedRosary.shouldDeferReplacement(atIndex: 12))
+        XCTAssertTrue(ReplaceSavedRosary.shouldCommitOnMove(from: 0, to: 1))
+        XCTAssertFalse(ReplaceSavedRosary.shouldCommitOnMove(from: 0, to: 0))
+    }
+}

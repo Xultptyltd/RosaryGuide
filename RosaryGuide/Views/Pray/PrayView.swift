@@ -155,8 +155,7 @@ struct PrayView: View {
     @State private var beadTimelinePaused = false
     /// Black veil over the closing prayer. Beads keep running underneath until this covers them.
     @State private var finishBlack: Double = 0
-    @State private var prayerClock = ActivePrayerClock()
-    @State private var pendingActivePrayerTime: TimeInterval = 0
+    @State private var prayerTiming = PrayerTiming()
     @State private var prayerAutosaveTask: Task<Void, Never>?
     @State private var isClosingPrayerFlow = false
     @State private var plateCanvasFrame: CGRect?
@@ -269,6 +268,7 @@ struct PrayView: View {
         }
         .alert("Start a new rosary?", isPresented: $confirmReplace) {
             Button("Replace saved place", role: .destructive) {
+                confirmReplace = false
                 configure()
             }
             Button("Cancel", role: .cancel) {
@@ -1116,6 +1116,8 @@ struct PrayView: View {
     }
 
     private func persistChosenIntentions() {
+        // Holding a saved session: chosen intentions go on the new session when it starts.
+        guard freshSetPending == nil else { return }
         let first = chosenIntentionId.flatMap { offer.intention(id: $0) }
         sessionStore.updateIntentions(
             ids: chosenIntentionIds,
@@ -1297,7 +1299,7 @@ struct PrayView: View {
                 guard newValue != settings.language else { return }
                 HapticService.selection(enabled: settings.hapticsEnabled)
                 settings.language = newValue
-                if var current = sessionStore.session {
+                if freshSetPending == nil, var current = sessionStore.session {
                     current.language = newValue
                     sessionStore.session = current
                 }
@@ -1778,7 +1780,7 @@ struct PrayView: View {
             chosenIntentionIds.forEach { offer.recordCarry(id: $0) }
             didRecordCarry = true
         }
-        if sessionStore.session != nil {
+        if freshSetPending == nil, sessionStore.session != nil {
             sessionStore.complete()
         }
     }
@@ -1804,13 +1806,15 @@ struct PrayView: View {
 
     /// Timing runs only while a prayer step is on screen and the app is active; it stops on
     /// the Complete screen (see `ActivePrayerClock` for the idle allowance).
+    /// Timing runs only with a prayer step on screen (not under the replace
+    /// prompt, when `current` is still nil) and the app is active.
+    private var canTimePrayer: Bool {
+        didConfigure && !confirmReplace && !showingCompletion
+            && current != nil && current?.isFinis != true && scenePhase == .active
+    }
+
     private func startActivePrayerTimerIfNeeded() {
-        guard !prayerClock.isRunning else { return }
-        guard didConfigure else { return }
-        guard !showingCompletion, current?.isFinis != true else { return }
-        guard scenePhase == .active else { return }
-        prayerClock.resume(at: Date())
-        sessionStore.updateTimingClock(prayerClock)
+        prayerTiming.startIfNeeded(canTime: canTimePrayer, store: sessionStore)
     }
 
     private func checkpointActivePrayerTime() {
@@ -1818,28 +1822,13 @@ struct PrayView: View {
     }
 
     private func saveActivePrayerTime(continueTiming: Bool) {
-        guard prayerClock.isRunning else { return }
-        creditActivePrayerTime(prayerClock.take(at: Date(), keepRunning: continueTiming))
+        prayerTiming.save(continueTiming: continueTiming, store: sessionStore)
     }
 
     /// A step change banks the time so far and keeps the clock running with a fresh idle
     /// allowance; only Complete, closing the Rosary or leaving the flow stop it.
     private func saveActivePrayerTimeForStepChange() {
-        if prayerClock.isRunning {
-            creditActivePrayerTime(prayerClock.step(at: Date()))
-        } else {
-            startActivePrayerTimerIfNeeded()
-        }
-    }
-
-    private func creditActivePrayerTime(_ duration: TimeInterval) {
-        if sessionStore.session != nil {
-            sessionStore.addActivePrayerTime(duration + pendingActivePrayerTime)
-            pendingActivePrayerTime = 0
-        } else {
-            pendingActivePrayerTime += duration
-        }
-        sessionStore.updateTimingClock(prayerClock)
+        prayerTiming.stepChange(canTime: canTimePrayer, store: sessionStore)
     }
 
     private func startPrayerAutosave() {
@@ -1861,15 +1850,12 @@ struct PrayView: View {
     }
 
     private func flushPendingActivePrayerTimeIfNeeded() {
-        guard pendingActivePrayerTime > 0, sessionStore.session != nil else { return }
-        sessionStore.addActivePrayerTime(pendingActivePrayerTime)
-        pendingActivePrayerTime = 0
+        prayerTiming.flushPending(to: sessionStore)
     }
 
     private func configure() {
         switch launch {
         case .fresh(let set, let intentionId, _):
-            freshSetPending = nil
             activeConfig = settings.currentRosaryConfig
             steps = RosarySequenceBuilder.build(set: set, config: activeConfig)
             index = launch.startIndex(in: steps)
@@ -1883,15 +1869,22 @@ struct PrayView: View {
             chosenIntentionIds = resolvedId.map { [$0] } ?? []
             chosenIntentionTitles = chosenIntentionIds.map { offer.intention(id: $0)?.title ?? "" }
             showingIntentionStep = false
-            startSession(set: set)
-            sessionStore.updateStep(index)
             didRecordCarry = false
             completionQuote = nil
             completionIntentions = nil
             beadTimelinePaused = false
             finishBlack = 0
             showingCompletion = false
-            pendingActivePrayerTime = 0
+            // Confirming a replace keeps the saved session until the new Rosary
+            // moves past its first step (or starts already past it).
+            if freshSetPending != nil, ReplaceSavedRosary.shouldDeferReplacement(atIndex: index) {
+                prayerTiming.detach()
+            } else {
+                freshSetPending = nil
+                startSession(set: set)
+                sessionStore.updateStep(index)
+                prayerTiming.reset()
+            }
         case .resume(let session):
             freshSetPending = nil
             // Rebuild with the saved config, then carry the position into current Settings.
@@ -1928,9 +1921,8 @@ struct PrayView: View {
             beadTimelinePaused = false
             finishBlack = 0
             showingCompletion = false
-            pendingActivePrayerTime = 0
             // Carry on the persisted clock (lock, background or a relaunch mid-Rosary).
-            prayerClock = sessionStore.savedTimingClock
+            prayerTiming.adoptSavedClock(from: sessionStore)
         }
         playHaptic()
         saveActivePrayerTimeForStepChange()
@@ -1948,6 +1940,10 @@ struct PrayView: View {
             return
         }
         if current?.kind == .signOfTheCross, current?.stage == .opening, activeConfig.intentionsStep, index < steps.count - 1 {
+            // The first Next from the opening step is past that step, even when
+            // it only opens the intention layer and the sequence index stays 0.
+            saveActivePrayerTimeForStepChange()
+            commitPendingReplace()
             withAnimation(Motion.animation(.easeInOut(duration: 0.22), reduceMotion: reduceMotion)) {
                 showingIntentionStep = true
             }
@@ -2057,6 +2053,15 @@ struct PrayView: View {
         }
     }
 
+    /// The new Rosary has moved past its first step: it now replaces the saved one.
+    /// Local storage and account sync follow `SessionStore.start()`.
+    private func commitPendingReplace() {
+        guard let set = freshSetPending else { return }
+        startSession(set: set)
+        prayerTiming.attach(to: sessionStore)
+        freshSetPending = nil
+    }
+
     private func startSession(set: MysterySetKind) {
         let first = chosenIntentionId.flatMap { offer.intention(id: $0) }
         sessionStore.start(
@@ -2073,14 +2078,10 @@ struct PrayView: View {
     private func move(to next: Int, viaCompleteDecade: Bool = false) {
         let previous = current
         saveActivePrayerTimeForStepChange()
-        if let set = freshSetPending, next > 0 {
-            startSession(set: set)
-            flushPendingActivePrayerTimeIfNeeded()
+        if ReplaceSavedRosary.shouldCommitOnMove(from: index, to: next) {
+            commitPendingReplace()
         }
-        sessionStore.updateTimingClock(prayerClock)
-        if freshSetPending != nil, next > 0 {
-            freshSetPending = nil
-        }
+        prayerTiming.persist(to: sessionStore)
         withAnimation(Motion.animation(.easeInOut(duration: 0.22), reduceMotion: reduceMotion)) {
             showingIntentionStep = false
             index = next
