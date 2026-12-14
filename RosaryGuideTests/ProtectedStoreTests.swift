@@ -149,7 +149,8 @@ final class ProtectedStoreTests: XCTestCase {
     func testKeysWithUnusualCharactersStayInsideTheFolder() {
         let protected = store(directory: tempDirectory(), legacy: freshDefaults())
         let url = protected.fileURL(for: "offer.intentions.../../evil uid")
-        XCTAssertEqual(url.deletingLastPathComponent().standardizedFileURL, protected.directory.standardizedFileURL)
+        XCTAssertEqual(url.deletingLastPathComponent().deletingLastPathComponent().standardizedFileURL,
+                       protected.directory.standardizedFileURL)
         XCTAssertFalse(url.lastPathComponent.contains("/"))
     }
 
@@ -215,3 +216,103 @@ final class ProtectedStoreTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: protected.directory.path))
     }
 }
+
+/// Backups: account files in Private/accounts (excluded), guest files in Private/guest.
+@MainActor
+final class ProtectedStoreBackupTests: XCTestCase {
+    private func tempDirectory() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("ProtectedStoreBackupTests-\(UUID().uuidString)", isDirectory: true)
+    }
+
+    private func freshDefaults() -> UserDefaults {
+        UserDefaults(suiteName: "ProtectedStoreBackupTests.\(UUID().uuidString)")!
+    }
+
+    private func isExcluded(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup) ?? false
+    }
+
+    func testScopes() {
+        XCTAssertEqual(ProtectedStore.scope(of: "offer.intentions"), .guest)
+        XCTAssertEqual(ProtectedStore.scope(of: "offer.archivedIDs.guest"), .guest)
+        XCTAssertEqual(ProtectedStore.scope(of: "offer.intentions.uidA"), .account)
+        XCTAssertEqual(ProtectedStore.scope(of: "offer.deletedIDs.uidA"), .account)
+        XCTAssertEqual(ProtectedStore.scope(of: "sync.progress.uidA"), .account)
+        XCTAssertEqual(ProtectedStore.scope(of: "session.localJourney.uidA"), .account)
+        XCTAssertEqual(ProtectedStore.scope(of: "sync.activeOwner"), .account)
+        XCTAssertEqual(ProtectedStore.scope(of: "offer.activeOwner"), .account)
+        XCTAssertEqual(ProtectedStore.scope(of: "session.completedDayKeys"), .live)
+        XCTAssertEqual(ProtectedStore.scope(of: "session.prayer"), .live)
+    }
+
+    func testAccountFilesAreExcludedAndGuestFilesAreBackedUp() {
+        let directory = tempDirectory()
+        let store = ProtectedStore(directory: directory, legacy: freshDefaults())
+        store.set(Data([1]), forKey: "offer.intentions")
+        store.set(Data([2]), forKey: "offer.intentions.uidA")
+        XCTAssertEqual(store.fileURL(for: "offer.intentions").deletingLastPathComponent().lastPathComponent, "guest")
+        XCTAssertEqual(store.fileURL(for: "offer.intentions.uidA").deletingLastPathComponent().lastPathComponent, "accounts")
+        XCTAssertTrue(isExcluded(store.accountsDirectory))
+        XCTAssertFalse(isExcluded(store.guestDirectory))
+        XCTAssertFalse(isExcluded(store.directory))
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    func testLiveDataFollowsTheActiveAccount() {
+        let directory = tempDirectory()
+        let store = ProtectedStore(directory: directory, legacy: freshDefaults())
+        store.set(["2026-12-10"], forKey: "session.completedDayKeys")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.guestDirectory.appendingPathComponent("session.completedDayKeys.plist").path))
+
+        store.set("uidA", forKey: "sync.activeOwner")
+        XCTAssertTrue(store.liveDataBelongsToAccount)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.accountsDirectory.appendingPathComponent("session.completedDayKeys.plist").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.guestDirectory.appendingPathComponent("session.completedDayKeys.plist").path))
+        XCTAssertEqual(ProtectedStore(directory: directory, legacy: freshDefaults()).stringArray(forKey: "session.completedDayKeys"), ["2026-12-10"])
+
+        store.removeObject(forKey: "sync.activeOwner")
+        XCTAssertFalse(store.liveDataBelongsToAccount)
+        XCTAssertEqual(store.stringArray(forKey: "session.completedDayKeys"), ["2026-12-10"])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.guestDirectory.appendingPathComponent("session.completedDayKeys.plist").path))
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    func testSingleFolderLayoutMigratesWithVerification() throws {
+        let defaults = freshDefaults()
+        let directory = tempDirectory()
+        // Lay files out as the first protected build did, all directly in Private.
+        let old = ProtectedStore(directory: directory, legacy: defaults)
+        old.set(Data([7]), forKey: "offer.intentions")
+        old.set(Data([8]), forKey: "offer.intentions.uidA")
+        old.set("uidA", forKey: "sync.activeOwner")
+        old.set(["2026-12-11"], forKey: "session.completedDayKeys")
+        let fm = FileManager.default
+        for folder in [old.guestDirectory, old.accountsDirectory] {
+            for name in try fm.contentsOfDirectory(atPath: folder.path) {
+                try fm.moveItem(at: folder.appendingPathComponent(name), to: directory.appendingPathComponent(name))
+            }
+            try fm.removeItem(at: folder)
+        }
+        // An interrupted earlier run already copied one file.
+        try fm.createDirectory(at: old.guestDirectory, withIntermediateDirectories: true)
+        try fm.copyItem(at: directory.appendingPathComponent("offer.intentions.plist"),
+                        to: old.guestDirectory.appendingPathComponent("offer.intentions.plist"))
+
+        let migrated = ProtectedStore(directory: directory, legacy: defaults)
+        let leftovers = try fm.contentsOfDirectory(atPath: directory.path).filter { $0.hasSuffix(".plist") }
+        XCTAssertEqual(leftovers, [], "Originals removed once copies verified")
+        XCTAssertEqual(migrated.data(forKey: "offer.intentions"), Data([7]))
+        XCTAssertEqual(migrated.data(forKey: "offer.intentions.uidA"), Data([8]))
+        XCTAssertEqual(migrated.stringArray(forKey: "session.completedDayKeys"), ["2026-12-11"])
+        XCTAssertTrue(fm.fileExists(atPath: migrated.accountsDirectory.appendingPathComponent("session.completedDayKeys.plist").path),
+                      "Live data of an active account goes to accounts")
+        XCTAssertTrue(isExcluded(migrated.accountsDirectory))
+        // Running again changes nothing.
+        let again = ProtectedStore(directory: directory, legacy: defaults)
+        XCTAssertEqual(again.data(forKey: "offer.intentions.uidA"), Data([8]))
+        try? fm.removeItem(at: directory)
+    }
+}
+
+/// Sign-out removes that account's local copy and leaves guest data alone.
+@MainActor

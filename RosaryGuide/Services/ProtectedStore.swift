@@ -20,12 +20,23 @@ import Foundation
 /// and only then removed from UserDefaults. Interrupted at any point, the old copy is still
 /// there and the next launch finishes the job. When both copies exist, the file wins: it is
 /// the one this build reads and writes.
+///
+/// Backups: files live in two folders. `Private/accounts` holds everything that belongs to a
+/// signed-in account (each account's copies, and the live prayer data while an account is
+/// active). It is excluded from iCloud and computer backups: the account's cloud copy is the
+/// backup, and it downloads again after a restore. `Private/guest` holds guest data, which
+/// exists only on this device, so it stays in backups. Files from the older single-folder
+/// layout move into these folders on launch, each copied and checked before the old file goes.
 final class ProtectedStore: @unchecked Sendable {
     static let protection: FileProtectionType = .completeUntilFirstUserAuthentication
     /// Folder name under Application Support.
     static let directoryName = "Private"
+    static let guestFolderName = "guest"
+    static let accountsFolderName = "accounts"
     /// UserDefaults key (only in non-standard suites, i.e. tests) naming that suite's folder.
     static let suiteDirectoryKey = "protectedStore.directoryID"
+    /// Set while an account owns the live prayer data on this device (AccountSyncStore).
+    static let liveOwnerKey = "sync.activeOwner"
 
     /// Keys stored here rather than in UserDefaults. `offer.hideIntentionText` is a setting
     /// that SwiftUI views read through `@AppStorage`, so it stays in UserDefaults.
@@ -34,11 +45,42 @@ final class ProtectedStore: @unchecked Sendable {
         return key.hasPrefix("offer.") || key.hasPrefix("session.") || key.hasPrefix("sync.")
     }
 
+    /// Where a key's file lives.
+    enum Scope: Equatable {
+        /// One account's data: always in `accounts` (excluded from backups).
+        case account
+        /// Guest data: always in `guest` (backed up).
+        case guest
+        /// The live prayer data (history, Rosary in progress, milestones): in `accounts` while
+        /// an account is active on this device, otherwise in `guest`.
+        case live
+    }
+
+    private static let accountPrefixes = [
+        "offer.intentions.", "offer.syncedIDs.", "offer.deletedIDs.", "offer.archivedIDs.",
+        "offer.firestoreMigrated.", "sync.preferences.", "sync.progress.",
+        "session.earnedMilestones.", "session.localJourney."
+    ]
+    /// Which account owns what. Account data, so it leaves with the account's files.
+    private static let ownerMarkers: Set<String> = ["sync.activeOwner", "offer.activeOwner", "session.milestoneOwner"]
+    private static let guestKeys: Set<String> = ["offer.intentions", "offer.archivedIDs.guest"]
+
+    static func scope(of key: String) -> Scope {
+        if guestKeys.contains(key) { return .guest }
+        if ownerMarkers.contains(key) { return .account }
+        if accountPrefixes.contains(where: { key.hasPrefix($0) }) { return .account }
+        return .live
+    }
+
     let directory: URL
+    var guestDirectory: URL { directory.appendingPathComponent(Self.guestFolderName, isDirectory: true) }
+    var accountsDirectory: URL { directory.appendingPathComponent(Self.accountsFolderName, isDirectory: true) }
     private let legacy: UserDefaults
     private let lock = NSLock()
     /// Values read or written this run. `NSNull` marks a key known to be absent.
     private var cache: [String: Any] = [:]
+    /// True while an account owns the live data (its marker file exists).
+    private(set) var liveDataBelongsToAccount = false
 
     private static let registryLock = NSLock()
     private static var registry: [String: ProtectedStore] = [:]
@@ -67,6 +109,11 @@ final class ProtectedStore: @unchecked Sendable {
     init(directory: URL, legacy: UserDefaults) {
         self.directory = directory
         self.legacy = legacy
+        lock.lock()
+        migrateSingleFolderLayout()
+        liveDataBelongsToAccount = FileManager.default.fileExists(atPath: path(for: Self.liveOwnerKey, in: accountsDirectory).path)
+        excludeAccountsFromBackup()
+        lock.unlock()
     }
 
     private static func directory(for defaults: UserDefaults) -> URL {
@@ -115,8 +162,10 @@ final class ProtectedStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         if cache.values.contains(where: { !($0 is NSNull) }) { return true }
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
-        return names.contains { $0.hasSuffix(Self.fileExtension) }
+        return [guestDirectory, accountsDirectory, directory].contains { folder in
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+            return names.contains { $0.hasSuffix(Self.fileExtension) }
+        }
     }
 
     // MARK: Writing
@@ -138,6 +187,7 @@ final class ProtectedStore: @unchecked Sendable {
         if write(value, to: url) {
             cache[key] = value
             legacy.removeObject(forKey: key)
+            if key == Self.liveOwnerKey { relocateLiveFiles(toAccount: true) }
         }
     }
 
@@ -147,6 +197,7 @@ final class ProtectedStore: @unchecked Sendable {
         try? FileManager.default.removeItem(at: fileURL(for: key))
         legacy.removeObject(forKey: key)
         cache[key] = NSNull()
+        if key == Self.liveOwnerKey { relocateLiveFiles(toAccount: false) }
     }
 
     /// Deletes every protected value (account deletion and tests).
@@ -158,6 +209,7 @@ final class ProtectedStore: @unchecked Sendable {
             legacy.removeObject(forKey: key)
         }
         cache = [:]
+        liveDataBelongsToAccount = false
     }
 
     // MARK: Migration
@@ -168,7 +220,10 @@ final class ProtectedStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         var moved = 0
-        for (key, value) in legacy.dictionaryRepresentation() where Self.isProtectedKey(key) {
+        let pending = Array(legacy.dictionaryRepresentation().filter { Self.isProtectedKey($0.key) })
+        // The owner marker first, so live data lands in the right folder.
+        let ordered = pending.filter { $0.key == Self.liveOwnerKey } + pending.filter { $0.key != Self.liveOwnerKey }
+        for (key, value) in ordered {
             if migrate(key: key, value: value) { moved += 1 }
         }
         return moved
@@ -189,7 +244,69 @@ final class ProtectedStore: @unchecked Sendable {
         guard write(value, to: url) else { return false }
         cache[key] = value
         legacy.removeObject(forKey: key)
+        if key == Self.liveOwnerKey { relocateLiveFiles(toAccount: true) }
         return true
+    }
+
+    /// Files from the first protected build sat directly in `Private`. Copies each into its
+    /// folder, checks the copy byte for byte, then removes the original. Safe to repeat.
+    private func migrateSingleFolderLayout() {
+        let fm = FileManager.default
+        let names = ((try? fm.contentsOfDirectory(atPath: directory.path)) ?? []).filter { $0.hasSuffix(Self.fileExtension) }
+        guard !names.isEmpty else { return }
+        let ownerFile = Self.fileName(for: Self.liveOwnerKey)
+        let liveToAccount = names.contains(ownerFile)
+            || fm.fileExists(atPath: accountsDirectory.appendingPathComponent(ownerFile).path)
+        for name in names {
+            guard let key = Self.key(forFileName: name) else { continue }
+            let source = directory.appendingPathComponent(name)
+            let folder: URL
+            switch Self.scope(of: key) {
+            case .account: folder = accountsDirectory
+            case .guest: folder = guestDirectory
+            case .live: folder = liveToAccount ? accountsDirectory : guestDirectory
+            }
+            let target = folder.appendingPathComponent(name)
+            guard let original = try? Data(contentsOf: source) else { continue } // locked: next launch
+            if fm.fileExists(atPath: target.path) {
+                // A copy already made by an interrupted run.
+                if (try? Data(contentsOf: target)) == original { try? fm.removeItem(at: source) }
+                continue
+            }
+            do {
+                try ensureDirectory(folder)
+                try original.write(to: target, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            } catch {
+                continue
+            }
+            if (try? Data(contentsOf: target)) == original {
+                try? fm.removeItem(at: source)
+            }
+        }
+    }
+
+    /// Moves the live prayer data between `guest` and `accounts` when an account starts or
+    /// stops owning it. A rename within one volume, so nothing is half-moved.
+    private func relocateLiveFiles(toAccount: Bool) {
+        guard toAccount != liveDataBelongsToAccount else { return }
+        let fm = FileManager.default
+        let from = toAccount ? guestDirectory : accountsDirectory
+        let to = toAccount ? accountsDirectory : guestDirectory
+        let names = (try? fm.contentsOfDirectory(atPath: from.path)) ?? []
+        do { try ensureDirectory(to) } catch { return }
+        for name in names {
+            guard let key = Self.key(forFileName: name), Self.scope(of: key) == .live else { continue }
+            let target = to.appendingPathComponent(name)
+            try? fm.removeItem(at: target)
+            try? fm.moveItem(at: from.appendingPathComponent(name), to: target)
+        }
+        liveDataBelongsToAccount = toAccount
+    }
+
+    private func excludeAccountsFromBackup() {
+        guard FileManager.default.fileExists(atPath: accountsDirectory.path) else { return }
+        var url = accountsDirectory
+        BackupExclusions.exclude(&url)
     }
 
     // MARK: Files
@@ -217,11 +334,30 @@ final class ProtectedStore: @unchecked Sendable {
         return nil
     }
 
+    /// The file for `key` in the folder its scope maps to right now.
     func fileURL(for key: String) -> URL {
+        let folder: URL
+        switch Self.scope(of: key) {
+        case .account: folder = accountsDirectory
+        case .guest: folder = guestDirectory
+        case .live: folder = liveDataBelongsToAccount ? accountsDirectory : guestDirectory
+        }
+        return path(for: key, in: folder)
+    }
+
+    private func path(for key: String, in folder: URL) -> URL {
+        folder.appendingPathComponent(Self.fileName(for: key))
+    }
+
+    static func fileName(for key: String) -> String {
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: ".-_")
-        let name = key.addingPercentEncoding(withAllowedCharacters: allowed) ?? key
-        return directory.appendingPathComponent(name + Self.fileExtension)
+        return (key.addingPercentEncoding(withAllowedCharacters: allowed) ?? key) + fileExtension
+    }
+
+    static func key(forFileName name: String) -> String? {
+        guard name.hasSuffix(fileExtension) else { return nil }
+        return String(name.dropLast(fileExtension.count)).removingPercentEncoding
     }
 
     private func readFile(_ url: URL) -> Any? {
@@ -237,7 +373,7 @@ final class ProtectedStore: @unchecked Sendable {
             fromPropertyList: ["value": value], format: .binary, options: 0
         ) else { return false }
         do {
-            try ensureDirectory()
+            try ensureDirectory(url.deletingLastPathComponent())
             try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         } catch {
             return false
@@ -248,11 +384,17 @@ final class ProtectedStore: @unchecked Sendable {
         return true
     }
 
-    private func ensureDirectory() throws {
+    /// Creates a folder with Data Protection; the accounts folder is marked excluded from backup.
+    private func ensureDirectory(_ folder: URL) throws {
         let fm = FileManager.default
-        guard !fm.fileExists(atPath: directory.path) else { return }
-        try fm.createDirectory(at: directory, withIntermediateDirectories: true,
-                               attributes: [.protectionKey: Self.protection])
+        if !fm.fileExists(atPath: folder.path) {
+            try fm.createDirectory(at: folder, withIntermediateDirectories: true,
+                                   attributes: [.protectionKey: Self.protection])
+        }
+        if folder.standardizedFileURL == accountsDirectory.standardizedFileURL {
+            var url = folder
+            BackupExclusions.exclude(&url)
+        }
     }
 }
 
