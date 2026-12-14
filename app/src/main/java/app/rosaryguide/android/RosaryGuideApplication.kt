@@ -40,6 +40,8 @@ open class RosaryGuideAppBase : Application() {
     override fun onCreate() {
         super.onCreate()
         if (isHiltTestApplication()) return
+        // Before any Firestore or Auth call so their requests carry App Check tokens.
+        AppCheckInstaller.install(this)
         startAppServices()
     }
 

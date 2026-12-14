@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.serialization)
@@ -16,18 +18,40 @@ android {
         }
     }
     defaultConfig {
-        // Provisional — confirm before any Play upload. Must stay stable once shipped.
+        // Registered in Firebase (rosary-guide-f5c02, 1:365777448061:android:0c7baf321c53b419c5d514).
+        // Permanent once the first build is uploaded to Play.
         applicationId = "app.rosaryguide.android"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "0.7.0-m7"
+        // Matches iOS MARKETING_VERSION. versionCode must rise with every Play upload.
+        versionName = "1.592"
         testInstrumentationRunner = "app.rosaryguide.android.RosaryGuideTestRunner"
         vectorDrawables.useSupportLibrary = true
     }
+    // Upload key, kept outside git. Play App Signing re-signs with Google's app signing key.
+    // Path: -Prosaryguide.keystoreProperties=/abs/path, or RG_KEYSTORE_PROPERTIES, or ./keystore.properties.
+    val keystorePropertiesFile = (
+        providers.gradleProperty("rosaryguide.keystoreProperties").orNull
+            ?: providers.environmentVariable("RG_KEYSTORE_PROPERTIES").orNull
+        )?.let(::file) ?: rootProject.file("keystore.properties")
+    val uploadSigning = if (keystorePropertiesFile.isFile) {
+        val props = Properties().apply { keystorePropertiesFile.inputStream().use(::load) }
+        signingConfigs.create("upload") {
+            storeFile = file(props.getProperty("storeFile"))
+            storePassword = props.getProperty("storePassword")
+            keyAlias = props.getProperty("keyAlias")
+            keyPassword = props.getProperty("keyPassword")
+        }
+    } else {
+        null
+    }
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            // Unsigned when no keystore.properties is present (CI, other machines).
+            signingConfig = uploadSigning
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -81,6 +105,11 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
+    // App Check, monitor only (enforcement is a console switch, left off): Play Integrity in
+    // release, the debug provider in debug builds. See docs/play-release/app-check-plan.md.
+    implementation(libs.firebase.appcheck)
+    releaseImplementation(libs.firebase.appcheck.playintegrity)
+    debugImplementation(libs.firebase.appcheck.debug)
     implementation(project(":notifications"))
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.play.review.ktx)
