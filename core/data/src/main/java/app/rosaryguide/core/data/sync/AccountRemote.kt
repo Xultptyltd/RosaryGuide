@@ -44,6 +44,12 @@ interface AccountRemote {
 
     /** Drops Firestore's on-device cache (account deletion). */
     suspend fun clearLocalCache()
+
+    /**
+     * Waits up to [timeoutMs] for Firestore to send the writes made while signed in (iOS
+     * `flushPendingWrites`). False when some did not reach the server (offline) or it failed.
+     */
+    suspend fun waitForPendingWrites(timeoutMs: Long): Boolean = true
 }
 
 /** Small string store for per-account device copies (iOS `UserDefaults` keys). */

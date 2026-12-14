@@ -126,7 +126,7 @@ class AuthStore(
         )
     }
 
-    /** Keeps data on the device; the app carries on as a guest without sync. */
+    /** Signs out of Firebase. Settings' sign-out then clears the account's local copy (AppViewModel.signOut). */
     fun signOut() {
         scope.launch {
             backend.signOut()

@@ -30,13 +30,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 @HiltViewModel
 class AppViewModel @Inject constructor(
     private val preferences: AppPreferences,
     val auth: AuthStore,
     private val accountDeletion: AccountDeletion,
+    private val accountSync: app.rosaryguide.core.data.sync.AccountSync,
     val sessionStore: SessionStore,
     val quotePreferences: QuotePreferences,
     val settingsStore: SettingsStore,
@@ -51,6 +54,10 @@ class AppViewModel @Inject constructor(
         SharingStarted.WhileSubscribed(5_000),
         SessionFlags(),
     )
+
+    private companion object {
+        const val SIGN_OUT_AUTH_TIMEOUT_MS = 5_000L
+    }
 
     /** While "Account deleted" is showing; its own Done returns to onboarding. */
     private var deletingAccount = false
@@ -150,9 +157,23 @@ class AppViewModel @Inject constructor(
         appOpenStreakStore.recordOpen(nowEpochMs, zone)
     }
 
+    /**
+     * Sign out from Settings, as iOS `signOutAndClearLocalCopy` (5b1ea84): offline edits get up to
+     * 3 s to upload, then sign out, then remove that account's intentions, prayer history and
+     * synced copies from this device (the cloud copy stays; guest data and settings stay). Back
+     * to onboarding, as before.
+     */
     fun signOut() {
-        auth.signOut()
         viewModelScope.launch {
+            val uid = auth.userId
+            val uploaded = accountSync.prepareSignOut()
+            auth.signOut()
+            // The auth-state listener stops syncing (keeping data) when the account goes; wait
+            // for the signed-out state, then clear this account's local copy.
+            if (uid != null) {
+                withTimeoutOrNull(SIGN_OUT_AUTH_TIMEOUT_MS) { auth.state.first { it.userId == null } }
+                accountSync.clearLocalCopyAfterSignOut(uid, clearFirestoreCache = uploaded)
+            }
             preferences.setOnboardingCompleted(false)
             preferences.setAuth("guest", null)
         }

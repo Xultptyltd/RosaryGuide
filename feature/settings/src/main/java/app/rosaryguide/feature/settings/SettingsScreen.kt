@@ -438,7 +438,7 @@ private fun SettingsRoot(
         AlertDialog(
             onDismissRequest = { confirmSignOut = false },
             title = { Text("Sign out?") },
-            text = { Text("You’ll stay a guest on this device. Your prayer data stays here.") },
+            text = { Text("Your intentions and prayer history stay saved in your account and are removed from this device") },
             confirmButton = {
                 GuideDialogButton(
                     text = "Sign out",

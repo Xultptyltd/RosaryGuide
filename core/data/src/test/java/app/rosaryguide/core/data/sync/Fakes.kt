@@ -86,6 +86,15 @@ class FakeAccountRemote : AccountRemote {
     override suspend fun clearLocalCache() {
         cacheCleared += 1
     }
+
+    /** Whether "pending writes reached the server" (false = offline edits still waiting). */
+    var pendingWritesUploaded = true
+    var pendingWriteWaits = 0
+
+    override suspend fun waitForPendingWrites(timeoutMs: Long): Boolean {
+        pendingWriteWaits += 1
+        return pendingWritesUploaded
+    }
 }
 
 class FakeAuthBackend : AuthBackend {

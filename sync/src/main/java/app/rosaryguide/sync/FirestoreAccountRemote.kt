@@ -15,7 +15,9 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Firestore paths shared with iOS (`AccountDataRepository`, `FirestoreIntentionRepository`):
@@ -114,6 +116,14 @@ class FirestoreAccountRemote : AccountRemote {
             instance.terminate().await()
             instance.clearPersistence().await()
         }
+    }
+
+    override suspend fun waitForPendingWrites(timeoutMs: Long): Boolean = try {
+        withTimeoutOrNull(timeoutMs) { db.waitForPendingWrites().await(); true } ?: false
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        false
     }
 
     private suspend fun <T> mapErrors(block: suspend () -> T): T = try {

@@ -733,6 +733,23 @@ class SessionStore(
         if (_journey.value.hideIntentionText != hidden) publishJourney(_journey.value.copy(hideIntentionText = hidden))
     }
 
+    /**
+     * Sign out from Settings (iOS `session.clearForAccountDeletion()`): progress, history,
+     * intentions, the in-progress Rosary and sync times leave this device. The eye toggle is a
+     * display setting and stays as it is.
+     */
+    fun clearForSignOut() {
+        clearCompletedSets()
+        _completedSessions.value = emptyList()
+        _completedDayKeys.value = emptySet()
+        prefs.saveCompletedSessions(emptyList())
+        prefs.saveCompletedDayKeys(emptySet())
+        publishJourney(JourneyState(hideIntentionText = _journey.value.hideIntentionText))
+        replaceIntentionsFromSync(emptyList())
+        publishSession(null, fromSync = true)
+        saveStamps(SessionSyncStamps())
+    }
+
     /** Delete account: wipe progress, history, intentions and sync times on this device. */
     fun clearForAccountDeletion() {
         clearCompletedSets()

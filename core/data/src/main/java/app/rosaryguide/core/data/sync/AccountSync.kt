@@ -55,6 +55,8 @@ class AccountSync(
         fun intentions(uid: String) = "offer.intentions.$uid"
         fun syncedIds(uid: String) = "offer.syncedIDs.$uid"
         fun deletedIds(uid: String) = "offer.deletedIDs.$uid"
+        /** The guest copy of intentions (iOS `offer.intentions`): shown after a sign-out. */
+        const val GUEST_INTENTIONS = "offer.intentions.guest"
     }
 
     private var userId: String? = null
@@ -133,9 +135,13 @@ class AccountSync(
         val local: List<OfferIntention> = when (owner) {
             uid -> session.intentions.value
             null -> {
+                // The account's own copy, plus guest intentions (the guest copy, and anything on
+                // screen from before accounts existed or kept by the old sign-out).
                 val mine = loadIntentions(uid)
                 val known = mine.map { it.id }.toSet()
-                mine + session.intentions.value.filter { it.id !in known }
+                val guest = loadIntentions(GUEST) + session.intentions.value
+                store.set(Keys.GUEST_INTENTIONS, null)
+                mine + guest.filter { it.id !in known }.distinctBy { it.id }
             }
             else -> {
                 saveIntentionsCopy(owner, session.intentions.value)
@@ -267,6 +273,7 @@ class AccountSync(
     }
 
     override fun intentionsChanged(previous: List<OfferIntention>, current: List<OfferIntention>) {
+        saveGuestIntentionsIfSignedOutAsGuest()
         val owner = store.get(Keys.OFFER_OWNER)
         val before = previous.associateBy { it.id }
         val now = current.associateBy { it.id }
@@ -382,6 +389,64 @@ class AccountSync(
         if (userId == null) return
         if (preferencesUpload != null) uploadPreferencesNow()
         if (progressUpload != null || progressNeedsUpload) uploadProgressNow()
+    }
+
+    // MARK: Sign out
+
+    /**
+     * Sign out from Settings, part 1 (iOS `SettingsView.signOutAndClearLocalCopy`): hands anything
+     * still waiting to Firestore, then waits up to [SIGN_OUT_FLUSH_TIMEOUT_MS] for it to reach the
+     * server. Call while still signed in. Returns false when offline edits are still waiting; the
+     * caller passes that to [clearLocalCopyAfterSignOut] so they are not thrown away.
+     */
+    suspend fun prepareSignOut(): Boolean {
+        if (userId == null) return true
+        if (preferencesUpload != null) uploadPreferencesNow()
+        if (progressUpload != null || progressNeedsUpload) uploadProgressNow()
+        return remote.waitForPendingWrites(SIGN_OUT_FLUSH_TIMEOUT_MS)
+    }
+
+    /**
+     * Sign out from Settings, part 2, after the account is signed out: removes [uid]'s intentions,
+     * prayer history, synced copies and sync bookkeeping from this device (iOS 5b1ea84). The cloud
+     * copy stays and returns at the next sign-in. Settings such as appearance, language and the
+     * app icon stay as they are; the guest intentions copy ([Keys.GUEST_INTENTIONS]) is left alone
+     * and shown. Firestore's cache is cleared only when [clearFirestoreCache] (nothing was waiting
+     * to upload), so an edit made offline survives until the same account signs back in.
+     */
+    fun clearLocalCopyAfterSignOut(uid: String, clearFirestoreCache: Boolean) {
+        stopListening()
+        cancelPendingUploads()
+        userId = null
+        listOf(
+            Keys.preferences(uid), Keys.progress(uid), Keys.journey(uid),
+            Keys.intentions(uid), Keys.syncedIds(uid), Keys.deletedIds(uid),
+        ).forEach { store.set(it, null) }
+        store.set(Keys.ACTIVE_OWNER, null)
+        store.set(Keys.OFFER_OWNER, null)
+        session.clearForSignOut()
+        val guest = store.get(Keys.GUEST_INTENTIONS)?.let {
+            runCatching { RosaryJson.decodeFromString(ListSerializer(OfferIntention.serializer()), it) }.getOrNull()
+        }.orEmpty()
+        val now = clock()
+        session.replaceIntentionsFromSync(guest.filter { !it.isExpired(now) })
+        _syncError.value = null
+        if (clearFirestoreCache) scope.launch { runCatching { remote.clearLocalCache() } }
+    }
+
+    /**
+     * Signed out, changes to the intentions on screen belong to the guest copy, so they come back
+     * as guest data and never land in a signed-out account's copy. While signed out the list is
+     * otherwise the account's (the legacy sign-out kept it), so the first change after that
+     * sign-out style starts the guest copy from what is on screen.
+     */
+    private fun saveGuestIntentionsIfSignedOutAsGuest() {
+        if (userId != null || store.get(Keys.OFFER_OWNER) != null) return
+        val values = session.intentions.value
+        store.set(
+            Keys.GUEST_INTENTIONS,
+            if (values.isEmpty()) null else RosaryJson.encodeToString(ListSerializer(OfferIntention.serializer()), values),
+        )
     }
 
     // MARK: Account deletion
@@ -556,6 +621,9 @@ class AccountSync(
     companion object {
         const val PREFERENCES_DELAY_MS = 2_000L
         const val PROGRESS_DELAY_MS = 3_000L
+        /** iOS `SignOutAlert.flushTimeout` (3 s). */
+        const val SIGN_OUT_FLUSH_TIMEOUT_MS = 3_000L
+        private const val GUEST = "guest"
         private val ACCOUNT_SCOPED_PREFIXES = listOf(
             "sync.preferences.", "sync.progress.", "sync.activeOwner", "session.localJourney.",
             "offer.intentions.", "offer.syncedIDs.", "offer.deletedIDs.", "offer.activeOwner",
