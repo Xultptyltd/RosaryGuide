@@ -1,4 +1,5 @@
 import MessageUI
+import Security
 import SwiftUI
 import UIKit
 import UserNotifications
@@ -394,6 +395,11 @@ struct SettingsView: View {
                         offer.finishAccountDeletion(uid: deletingUID)
                         sync.finishAccountDeletion(uid: deletingUID)
                         appOpenStreaks.clear()
+                        // Nothing of the deleted account stays on the device: stored settings
+                        // and copies for any account, diagnostics, caches and keychain items.
+                        DiagnosticsStore.standard.removeAll()
+                        AccountDeletion.wipeLocalData()
+                        Task { await NotificationService.reschedule(settings.notificationPlan) }
                         didDeleteAccount = true
                     } else {
                         sync.restoreCloudDataAfterFailedDeletion()
@@ -1831,6 +1837,53 @@ private struct SettingsLegalDocumentScreen: View {
 
 enum AccountDeletion {
     struct TimedOut: Error {}
+
+    /// Kept through a wipe: the Home Screen icon the system is still showing, and the
+    /// marker that makes a fresh start open in Dark.
+    static let keptDefaultsKeys: Set<String> = ["settings.appIcon", "settings.appearance.defaultResolved"]
+
+    /// Removes this app's local data after the account is deleted: every UserDefaults key in
+    /// the app's domain (copies kept for any account, guest data, sync markers) except
+    /// `keep`, this app's keychain items (Firebase Auth, Google Sign-In, App Check), cached
+    /// files and temporary files. The stores have already been reset in memory.
+    static func wipeLocalData(
+        defaults: UserDefaults = .standard,
+        domain: String? = Bundle.main.bundleIdentifier,
+        keep: Set<String> = keptDefaultsKeys,
+        clearKeychain: () -> Void = AccountDeletion.clearKeychain,
+        directories: [URL] = AccountDeletion.disposableDirectories()
+    ) {
+        if let domain {
+            let kept = keep.reduce(into: [String: Any]()) { result, key in
+                if let value = defaults.object(forKey: key) { result[key] = value }
+            }
+            defaults.removePersistentDomain(forName: domain)
+            for (key, value) in kept { defaults.set(value, forKey: key) }
+        }
+        clearKeychain()
+        URLCache.shared.removeAllCachedResponses()
+        let fm = FileManager.default
+        for directory in directories {
+            let items = (try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+            for item in items { try? fm.removeItem(at: item) }
+        }
+    }
+
+    /// Deletes every keychain item this app owns. iOS limits SecItemDelete to the app's own
+    /// access groups, so nothing belonging to other apps is touched.
+    static func clearKeychain() {
+        let classes = [kSecClassGenericPassword, kSecClassInternetPassword, kSecClassCertificate,
+                       kSecClassKey, kSecClassIdentity]
+        for itemClass in classes {
+            SecItemDelete([kSecClass as String: itemClass] as CFDictionary)
+        }
+    }
+
+    /// Caches and temporary files. Firestore's own cache is cleared by the stores.
+    static func disposableDirectories() -> [URL] {
+        let fm = FileManager.default
+        return fm.urls(for: .cachesDirectory, in: .userDomainMask) + [fm.temporaryDirectory]
+    }
 
     /// Runs `work`, throwing `TimedOut` if it has not finished in time.
     @MainActor
