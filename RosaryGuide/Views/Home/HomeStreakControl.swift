@@ -31,9 +31,12 @@ struct HomeStreakControl: View {
             HStack(spacing: 3) {
                 Image(systemName: "flame.fill")
                     .guideSymbol(size: 15, weight: .semibold, relativeTo: .subheadline)
-                Text("\(prayer.current)")
+                Text(StreakStats.headerCountText(current: prayer.current))
                     .font(AppTheme.sans(17, weight: .semibold, relativeTo: .body))
                     .monospacedDigit()
+                    // At 0 only the flame shows; the hidden "0" keeps the control's size and tap target.
+                    .opacity(StreakStats.showsHeaderCount(current: prayer.current) ? 1 : 0)
+                    .accessibilityHidden(!StreakStats.showsHeaderCount(current: prayer.current))
             }
             .foregroundStyle(palette.accentText)
             .guideHitTarget()
@@ -73,10 +76,7 @@ struct HomeStreakControl: View {
     }
 
     private var headerAccessibilityLabel: String {
-        if let label = prayer.compactCurrentLabel {
-            return "Prayer streak, \(label)"
-        }
-        return "Prayer streak, none yet"
+        StreakStats.headerAccessibilityLabel(current: prayer.current, compactLabel: prayer.compactCurrentLabel)
     }
 }
 

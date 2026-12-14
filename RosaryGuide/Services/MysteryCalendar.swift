@@ -84,7 +84,7 @@ struct MysteryAssignment: Equatable {
         guard let seasonalSunday else { return nil }
         return FeastLine(lead: "Many pray the ",
                          setName: "\(suggested.shortName) Mysteries",
-                         tail: " \(seasonalSunday.occasion)")
+                         tail: " \(seasonalSunday.occasion).")
     }
 }
 

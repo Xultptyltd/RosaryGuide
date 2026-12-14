@@ -320,3 +320,21 @@ final class StreakStatsYearCountTests: XCTestCase {
         )
     }
 }
+
+final class HomeStreakHeaderTests: XCTestCase {
+    func testZeroHidesTheNumberAndSaysNoStreakYet() {
+        XCTAssertFalse(StreakStats.showsHeaderCount(current: 0))
+        XCTAssertEqual(StreakStats.headerCountText(current: 0), "0")
+        XCTAssertEqual(StreakStats.headerAccessibilityLabel(current: 0, compactLabel: nil), "No streak yet")
+    }
+
+    func testOneAndUpShowTheNumberWithTheExistingLabel() {
+        for n in [1, 2, 12] {
+            XCTAssertTrue(StreakStats.showsHeaderCount(current: n))
+            XCTAssertEqual(StreakStats.headerCountText(current: n), "\(n)")
+            let stats = StreakStats(current: n, best: max(n, 3))
+            XCTAssertEqual(StreakStats.headerAccessibilityLabel(current: n, compactLabel: stats.compactCurrentLabel),
+                           "Prayer streak, \(stats.compactCurrentLabel ?? "")")
+        }
+    }
+}

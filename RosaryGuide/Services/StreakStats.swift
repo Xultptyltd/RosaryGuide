@@ -133,6 +133,18 @@ extension StreakStats {
         return Self.dayCount(current)
     }
 
+    /// Home's top-left control shows its number from 1 up; at 0 only the flame shows.
+    static func showsHeaderCount(current: Int) -> Bool { current > 0 }
+
+    /// The count text. At 0 it is still laid out (hidden) so the control keeps its size.
+    static func headerCountText(current: Int) -> String { "\(current)" }
+
+    /// VoiceOver label for Home's streak control.
+    static func headerAccessibilityLabel(current: Int, compactLabel: String?) -> String {
+        guard current > 0, let compactLabel else { return "No streak yet" }
+        return "Prayer streak, \(compactLabel)"
+    }
+
     var detailValueText: String {
         if current == 0 && best == 0 { return "None yet" }
         return "\(Self.dayCount(current)) now · \(Self.dayCount(best)) best"

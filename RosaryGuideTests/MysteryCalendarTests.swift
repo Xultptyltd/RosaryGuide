@@ -606,11 +606,12 @@ final class SeasonalSundaySuggestionTests: XCTestCase {
 
     func testSeasonalLineCopy() throws {
         let advent = try XCTUnwrap(on(2026, 11, 29).feastLine)
-        XCTAssertEqual(advent.text, "Many pray the Joyful Mysteries on Sundays of Advent")
+        XCTAssertEqual(advent.text, "Many pray the Joyful Mysteries on Sundays of Advent.")
         XCTAssertEqual(advent.setName, "Joyful Mysteries")
         let lent = try XCTUnwrap(on(2026, 3, 29).feastLine)
-        XCTAssertEqual(lent.text, "Many pray the Sorrowful Mysteries on Sundays of Lent")
-        XCTAssertFalse(advent.text.contains("."))
+        XCTAssertEqual(lent.text, "Many pray the Sorrowful Mysteries on Sundays of Lent.")
+        // The sentence ends with a full stop before "Back to today", like the feast lines.
+        XCTAssertTrue(advent.text.hasSuffix("."))
     }
 
     /// A major feast keeps its own set and line on a seasonal Sunday.
