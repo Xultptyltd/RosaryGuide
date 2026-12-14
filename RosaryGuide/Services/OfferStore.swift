@@ -247,6 +247,27 @@ final class OfferStore {
         }
     }
 
+    /// Sign-out from Settings: removes this account's intentions and sync bookkeeping from the
+    /// device (the cloud copy stays, and returns at the next sign-in) and shows the guest copy,
+    /// which is left as it is. Clears Firestore's offline cache only when nothing was waiting
+    /// to upload, so an edit made offline is never thrown away.
+    func clearLocalCopyAfterSignOut(uid: String, clearFirestoreCache: Bool) {
+        listener?.remove()
+        listener = nil
+        userID = nil
+        owner = nil
+        replaceWithoutSyncing(Self.loadIntentions(defaults: defaults, key: Keys.legacyIntentions).filter { !$0.isExpired })
+        for key in [Keys.intentions(uid), Keys.syncedIDs(uid), Keys.deletedIDs(uid),
+                    Keys.archivedIDs(uid), Keys.migrationPrefix + uid] {
+            defaults.removeObject(forKey: key)
+        }
+        syncErrorMessage = nil
+        guard clearFirestoreCache else { return }
+        Task { [weak self] in
+            try? await self?.repository.clearLocalCache()
+        }
+    }
+
     /// Account deletion stopped after cloud intentions were (possibly partly) deleted.
     /// Re-uploads the copy still on this device before listening again, so a failed
     /// deletion never loses intentions.

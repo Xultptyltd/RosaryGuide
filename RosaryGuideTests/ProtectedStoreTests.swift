@@ -316,3 +316,88 @@ final class ProtectedStoreBackupTests: XCTestCase {
 
 /// Sign-out removes that account's local copy and leaves guest data alone.
 @MainActor
+final class SignOutClearsLocalCopyTests: XCTestCase {
+    private final class NoListener: NSObject, ListenerRegistration {
+        func remove() {}
+    }
+
+    private final class LocalRepository: IntentionRepository {
+        var clearedCache = false
+        func listen(uid: String, onChange: @escaping (Result<IntentionSnapshot, Error>) -> Void) -> ListenerRegistration { NoListener() }
+        func upsert(_ intention: OfferIntention, uid: String) async throws {}
+        func delete(id: UUID, uid: String) async throws {}
+        func fetchAll(uid: String) async throws -> [OfferIntention] { [] }
+        func deleteAll(uid: String) async throws {}
+        func clearLocalCache() async throws { clearedCache = true }
+    }
+
+    private func freshDefaults() -> UserDefaults {
+        UserDefaults(suiteName: "SignOutClearsLocalCopyTests.\(UUID().uuidString)")!
+    }
+
+    func testIntentionsLeaveTheDeviceAndGuestCopyStays() async throws {
+        let defaults = freshDefaults()
+        let protected = ProtectedStore.shared(for: defaults)
+        let guest = OfferIntention(title: "Guest intention", createdAt: Date(timeIntervalSince1970: 1_790_000_000))
+        let mine = OfferIntention(title: "Account intention", createdAt: Date(timeIntervalSince1970: 1_790_000_000))
+        protected.set(try JSONEncoder().encode([guest]), forKey: "offer.intentions")
+        protected.set(try JSONEncoder().encode([mine]), forKey: "offer.intentions.uidA")
+        protected.set(["x"], forKey: "offer.syncedIDs.uidA")
+        protected.set("uidA", forKey: "offer.activeOwner")
+        let repository = LocalRepository()
+        let store = OfferStore(defaults: defaults, repository: repository)
+        XCTAssertEqual(store.intentions.map(\.title), ["Account intention"])
+
+        store.clearLocalCopyAfterSignOut(uid: "uidA", clearFirestoreCache: true)
+        XCTAssertEqual(store.intentions.map(\.title), ["Guest intention"])
+        XCTAssertNil(protected.object(forKey: "offer.intentions.uidA"))
+        XCTAssertNil(protected.object(forKey: "offer.syncedIDs.uidA"))
+        XCTAssertNil(protected.object(forKey: "offer.activeOwner"))
+        XCTAssertNotNil(protected.object(forKey: "offer.intentions"), "Guest data is left alone")
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertTrue(repository.clearedCache)
+
+        let relaunched = OfferStore(defaults: defaults, repository: LocalRepository())
+        XCTAssertEqual(relaunched.intentions.map(\.title), ["Guest intention"])
+        protected.removeAll()
+    }
+
+    func testOfflineEditsKeepTheFirestoreCache() async throws {
+        let defaults = freshDefaults()
+        let repository = LocalRepository()
+        let store = OfferStore(defaults: defaults, repository: repository)
+        store.clearLocalCopyAfterSignOut(uid: "uidA", clearFirestoreCache: false)
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertFalse(repository.clearedCache)
+        ProtectedStore.shared(for: defaults).removeAll()
+    }
+
+    func testPrayerHistoryAndSyncCopiesLeaveTheDevice() {
+        let defaults = freshDefaults()
+        let protected = ProtectedStore.shared(for: defaults)
+        protected.set(Data([1]), forKey: "sync.preferences.uidA")
+        protected.set(Data([2]), forKey: "sync.progress.uidA")
+        protected.set("uidA", forKey: "sync.activeOwner")
+        protected.set(["2026-12-12"], forKey: "session.completedDayKeys")
+        let settings = SettingsStore(defaults: defaults)
+        let session = SessionStore(defaults: defaults)
+        XCTAssertTrue(session.completedDayKeys.contains("2026-12-12"))
+        let sync = AccountSyncStore(settings: settings, session: session, appIcon: AppIconService(), defaults: defaults)
+
+        sync.clearLocalCopyAfterSignOut(uid: "uidA")
+        XCTAssertTrue(session.completedDayKeys.isEmpty)
+        XCTAssertNil(protected.object(forKey: "sync.preferences.uidA"))
+        XCTAssertNil(protected.object(forKey: "sync.progress.uidA"))
+        XCTAssertNil(protected.object(forKey: "sync.activeOwner"))
+        XCTAssertFalse(protected.liveDataBelongsToAccount)
+        let accountFiles = (try? FileManager.default.contentsOfDirectory(atPath: protected.accountsDirectory.path)) ?? []
+        XCTAssertEqual(accountFiles, [], "Nothing of the account is left on the device")
+        XCTAssertTrue(SessionStore(defaults: defaults).completedDayKeys.isEmpty)
+        protected.removeAll()
+    }
+
+    func testSignOutMessageSaysWhatHappens() {
+        XCTAssertTrue(SignOutAlert.message.contains("stay saved in your account"))
+        XCTAssertTrue(SignOutAlert.message.contains("removed from this device"))
+    }
+}

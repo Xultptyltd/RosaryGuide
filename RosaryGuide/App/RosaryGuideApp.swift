@@ -188,8 +188,8 @@ struct RosaryGuideApp: App {
                 Task { await NotificationService.reschedule(plan) }
             }
             .onChange(of: auth.userID) { previous, userID in
-                // Signing out keeps data: intentions, preferences and prayer progress stay in the
-                // account and on this device, and the app carries on as a guest (no sync). Another
+                // Sign out from Settings removes that account's intentions and prayer data from this
+                // device (SettingsView.signOutAndClearLocalCopy); the cloud copy stays. Another
                 // account gets its own copy, so accounts never mix. Delete account clears everything.
                 offer.configureSync(for: userID)
                 sync.configureSync(for: userID)

@@ -1,4 +1,5 @@
 import Foundation
+import FirebaseCore
 import FirebaseFirestore
 import Observation
 import OSLog
@@ -971,6 +972,45 @@ final class AccountSyncStore {
         applyPreferences(.defaultsKeepingIcon(appIcon.current))
         session.clearForAccountDeletion()
         syncErrorMessage = nil
+    }
+
+    /// Sign-out from Settings: removes this account's synced copies and prayer data from the
+    /// device. The cloud copy stays and returns at the next sign-in. Settings such as theme and
+    /// text size stay as they are.
+    func clearLocalCopyAfterSignOut(uid: String) {
+        stopListening()
+        cancelPendingUploads()
+        userID = nil
+        defaults.removeObject(forKey: Keys.preferences(uid))
+        defaults.removeObject(forKey: Keys.progress(uid))
+        session.clearForAccountDeletion()
+        activeOwner = nil
+        syncErrorMessage = nil
+    }
+
+    /// Waits up to `timeout` seconds for Firestore to send writes made while signed in.
+    /// False when they did not all reach the server (offline): the caller then keeps
+    /// Firestore's cache, which still holds them for the next sign-in.
+    static func flushPendingWrites(timeout: Double) async -> Bool {
+        guard FirebaseApp.app() != nil else { return true }
+        let database = Firestore.firestore()
+        return await withTaskGroup(of: Bool.self) { group in
+            group.addTask {
+                do {
+                    try await database.waitForPendingWrites()
+                    return true
+                } catch {
+                    return false
+                }
+            }
+            group.addTask {
+                try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
+                return false
+            }
+            let first = await group.next() ?? false
+            group.cancelAll()
+            return first
+        }
     }
 
     // MARK: Device copies

@@ -1071,10 +1071,10 @@ final class SignInLandingTests: XCTestCase {
 final class SignOutAlertTests: XCTestCase {
     func testWording() {
         XCTAssertEqual(SignOutAlert.title, "Sign Out")
-        XCTAssertEqual(SignOutAlert.message, "Are you sure you want to sign out?")
+        XCTAssertEqual(SignOutAlert.message, "Your intentions and prayer history stay saved in your account and are removed from this device")
         XCTAssertEqual(SignOutAlert.cancel, "Cancel")
         XCTAssertEqual(SignOutAlert.confirm, "Sign out")
-        XCTAssertTrue(SignOutAlert.message.hasSuffix("?"))
+        XCTAssertFalse(SignOutAlert.message.hasSuffix("."), "Sentence case, no full stop")
     }
 }
 

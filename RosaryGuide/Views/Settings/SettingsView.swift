@@ -102,7 +102,7 @@ struct SettingsView: View {
                 // Let the alert finish closing, then take the instant path: the app closes
                 // Settings without animation and returns to onboarding.
                 DispatchQueue.main.asyncAfter(deadline: .now() + SignOutAlert.settle) {
-                    auth.signOut()
+                    signOutAndClearLocalCopy()
                 }
             }
         } message: {
@@ -358,6 +358,21 @@ struct SettingsView: View {
 
     private var hasAppHistory: Bool {
         session.hasLocalHistory || !offer.intentions.isEmpty
+    }
+
+    /// Sign out, then remove that account's intentions, prayer history and synced copies from
+    /// this device. The cloud copy stays and comes back at the next sign-in; guest data and
+    /// settings stay. Edits made offline get a moment to upload first; if they cannot, the
+    /// Firestore cache that still holds them is kept.
+    private func signOutAndClearLocalCopy() {
+        let signedOutUID = auth.userID
+        Task { @MainActor in
+            let uploaded = await AccountSyncStore.flushPendingWrites(timeout: SignOutAlert.flushTimeout)
+            auth.signOut()
+            guard let signedOutUID, auth.userID == nil else { return }
+            offer.clearLocalCopyAfterSignOut(uid: signedOutUID, clearFirestoreCache: uploaded)
+            sync.clearLocalCopyAfterSignOut(uid: signedOutUID)
+        }
     }
 
     private func deleteAccount() {
@@ -1905,9 +1920,11 @@ enum AccountDeletion {
 /// The native confirmation shown before signing out.
 enum SignOutAlert {
     static let title = "Sign Out"
-    static let message = "Are you sure you want to sign out?"
+    static let message = "Your intentions and prayer history stay saved in your account and are removed from this device"
     static let cancel = "Cancel"
     static let confirm = "Sign out"
     /// Time for the alert to close before the app swaps to onboarding.
     static let settle: Double = 0.35
+    /// How long sign-out waits for offline edits to upload before it signs out anyway.
+    static let flushTimeout: Double = 3
 }
