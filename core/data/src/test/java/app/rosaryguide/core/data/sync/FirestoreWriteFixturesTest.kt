@@ -98,6 +98,19 @@ class FirestoreWriteFixturesTest {
             fixtures += Fixture("preferences ${schema.name}", "users/UID/meta/preferences", prefs.firestoreData(schema))
         }
         fixtures += Fixture("preferences defaults", "users/UID/meta/preferences", SyncedPreferences().firestoreData())
+        // Every enum value the app can hold, including the hidden legacy translation (written as rsv2ce).
+        app.rosaryguide.core.model.BibleTranslation.entries.forEachIndexed { i, t ->
+            val p = SyncedPreferences(
+                appearance = AppearancePreference.entries[i % AppearancePreference.entries.size],
+                prayerLanguage = PrayerLanguage.entries[i % PrayerLanguage.entries.size],
+                rosaryLanguage = PrayerLanguage.entries[(i + 1) % PrayerLanguage.entries.size],
+                textSize = app.rosaryguide.core.model.PrayerTextSize.entries[i % app.rosaryguide.core.model.PrayerTextSize.entries.size],
+                appIcon = AppIconOption.entries[i % AppIconOption.entries.size],
+                rosaryConfig = app.rosaryguide.core.model.RosaryConfig(translation = t, memorare = true, oSacrament = true),
+                dailyReminderMinutes = 1439, feastAlertMinutes = 0,
+            ).stamped(now)
+            fixtures += Fixture("preferences translation ${t.name}", "users/UID/meta/preferences", p.firestoreData())
+        }
 
         // 4. Progress in every schema, with a full session and rosaries.
         val ids = List(6) { SyncIds.newId().lowercase() }
