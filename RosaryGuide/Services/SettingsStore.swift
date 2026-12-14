@@ -247,10 +247,12 @@ final class SettingsStore {
     static func hasPriorUseData(defaults: UserDefaults) -> Bool {
         let exact: Set<String> = ["onboarding.completed"]
         let prefixes = ["session.", "offer.", "settings.", "rosary.", "sync.", "review."]
-        return defaults.dictionaryRepresentation().keys.contains { key in
+        let inDefaults = defaults.dictionaryRepresentation().keys.contains { key in
             guard key != Keys.appearanceDefaultResolved else { return false }
             return exact.contains(key) || prefixes.contains { key.hasPrefix($0) }
         }
+        // Intentions and prayer progress live in protected files (ProtectedStore).
+        return inDefaults || ProtectedStore.shared(for: defaults).hasStoredData
     }
 
     /// Settings from before per-field times: every field counts as changed when the set last

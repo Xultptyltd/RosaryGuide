@@ -494,7 +494,8 @@ final class PrayedDayKeyTests: XCTestCase {
         let store = SessionStore(defaults: defaults)
         XCTAssertTrue(store.prayed(on: Date()))
         XCTAssertNil(defaults.array(forKey: "session.completedDays"))
-        XCTAssertEqual(defaults.stringArray(forKey: "session.completedDayKeys"), [SyncedProgress.dayKey(for: today)])
+        XCTAssertNil(defaults.object(forKey: "session.completedDayKeys"), "Prayer history lives in protected files")
+        XCTAssertEqual(ProtectedStore.shared(for: defaults).stringArray(forKey: "session.completedDayKeys"), [SyncedProgress.dayKey(for: today)])
     }
 
     func testFinishedSetFollowsTheCreditedDayAcrossMidnight() {

@@ -1,10 +1,12 @@
 const fs = require("fs");
 const path = require("path");
-const {
-  assertFails,
-  assertSucceeds,
-  initializeTestEnvironment,
-} = require("@firebase/rules-unit-testing");
+const rulesTesting = require("@firebase/rules-unit-testing");
+const { initializeTestEnvironment } = rulesTesting;
+
+// Every expectation is counted so the run reports how many checks passed.
+let checks = 0;
+const assertSucceeds = (promise) => rulesTesting.assertSucceeds(promise).then((result) => { checks += 1; return result; });
+const assertFails = (promise) => rulesTesting.assertFails(promise).then((result) => { checks += 1; return result; });
 const {
   collection,
   deleteDoc,
@@ -232,8 +234,73 @@ async function main() {
     await assertSucceeds(deleteDoc(prefs));
     await assertSucceeds(deleteDoc(progress));
 
+    // Carried-count fields (iOS and Android write these): optional, typed and bounded.
+    await assertSucceeds(setDoc(aliceDoc, validIntention()));
+    await assertSucceeds(setDoc(aliceDoc, validIntention({ carryBase: 3, carryCounts: { deviceA: 2, deviceB: 5 } })));
+    await assertSucceeds(setDoc(aliceDoc, validIntention({ carryBase: 0, carryCounts: {} })));
+    await assertFails(setDoc(aliceDoc, validIntention({ carryBase: -1 })));
+    await assertFails(setDoc(aliceDoc, validIntention({ carryBase: 100001 })));
+    await assertFails(setDoc(aliceDoc, validIntention({ carryBase: "3" })));
+    await assertFails(setDoc(aliceDoc, validIntention({ carryCounts: [1, 2] })));
+    await assertFails(setDoc(aliceDoc, validIntention({ carryCounts: Object.fromEntries(Array.from({ length: 1025 }, (_, i) => [`d${i}`, 1])) })));
+    // Times from a clock far ahead would win every later merge, so they are refused.
+    const threeDays = new Date(Date.now() + 3 * 24 * 3600 * 1000);
+    const inAnHour = new Date(Date.now() + 3600 * 1000);
+    await assertSucceeds(setDoc(aliceDoc, validIntention({ updatedAt: inAnHour, createdAt: inAnHour, lastCarriedAt: inAnHour })));
+    await assertFails(setDoc(aliceDoc, validIntention({ updatedAt: threeDays })));
+    await assertFails(setDoc(aliceDoc, validIntention({ createdAt: threeDays })));
+    await assertFails(setDoc(aliceDoc, validIntention({ lastCarriedAt: threeDays })));
+    await assertFails(setDoc(aliceDoc, validIntention({ lastCarriedAt: "today" })));
+    await assertSucceeds(setDoc(aliceDoc, validIntention({ expiresAt: threeDays })));
+
+    // Cross-account access: another signed-in user can never read, list, write or delete
+    // anything under someone else's uid, even with a valid payload.
+    await assertSucceeds(setDoc(prefs, validPreferences()));
+    await assertSucceeds(setDoc(progress, validProgress()));
+    for (const reader of [bob, anon]) {
+      await assertFails(getDoc(doc(reader, "users/alice/intentions", VALID_ID)));
+      await assertFails(getDocs(collection(reader, "users/alice/intentions")));
+      await assertFails(getDoc(doc(reader, "users/alice/meta/preferences")));
+      await assertFails(getDoc(doc(reader, "users/alice/meta/progress")));
+      await assertFails(getDocs(collection(reader, "users/alice/meta")));
+      await assertFails(setDoc(doc(reader, "users/alice/intentions", VALID_ID), validIntention()));
+      await assertFails(updateDoc(doc(reader, "users/alice/intentions", VALID_ID), { title: "Changed" }));
+      await assertFails(deleteDoc(doc(reader, "users/alice/intentions", VALID_ID)));
+      await assertFails(setDoc(doc(reader, "users/alice/meta/progress"), validProgress()));
+      await assertFails(deleteDoc(doc(reader, "users/alice/meta/progress")));
+      await assertFails(deleteDoc(doc(reader, "users/alice/meta/preferences")));
+    }
+    // A signed-out client cannot write under any uid, including an empty one.
+    await assertFails(setDoc(doc(anon, "users/anon/intentions", VALID_ID), validIntention()));
+    // Bob's own data works, and Alice cannot reach it.
+    const bobOwn = doc(bob, "users/bob/intentions", VALID_ID);
+    await assertSucceeds(setDoc(bobOwn, validIntention({ title: "Bob's" })));
+    await assertFails(getDoc(doc(alice, "users/bob/intentions", VALID_ID)));
+    await assertFails(getDocs(collection(alice, "users/bob/intentions")));
+    // A collection-group query across all users is refused.
+    const { collectionGroup, query } = require("firebase/firestore");
+    await assertFails(getDocs(query(collectionGroup(alice, "intentions"))));
+    await assertFails(getDocs(query(collectionGroup(bob, "meta"))));
+
+    // Nothing outside the two per-user paths is readable or writable by anyone.
+    for (const client of [alice, bob, anon]) {
+      await assertFails(getDoc(doc(client, "users/alice")));
+      await assertFails(setDoc(doc(client, "users/alice"), { name: "x" }));
+      await assertFails(getDocs(collection(client, "users")));
+      await assertFails(getDoc(doc(client, "public/config")));
+      await assertFails(setDoc(doc(client, "public/config"), { open: true }));
+      await assertFails(getDoc(doc(client, "users/alice/other/doc")));
+      await assertFails(setDoc(doc(client, "users/alice/other/doc"), { a: 1 }));
+      await assertFails(getDoc(doc(client, "users/alice/intentions", VALID_ID, "sub/doc")));
+    }
+
+    // Account deletion from the app: the owner can delete every document it keeps.
+    await assertSucceeds(deleteDoc(bobOwn));
+    await assertSucceeds(deleteDoc(prefs));
+    await assertSucceeds(deleteDoc(progress));
     await assertSucceeds(deleteDoc(aliceDoc));
-    console.log("All Firestore rules tests passed.");
+    await assertSucceeds(getDoc(aliceDoc));
+    console.log(`All Firestore rules tests passed (${checks} checks).`);
   } finally {
     await testEnv.cleanup();
   }

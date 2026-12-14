@@ -1071,10 +1071,10 @@ final class SignInLandingTests: XCTestCase {
 final class SignOutAlertTests: XCTestCase {
     func testWording() {
         XCTAssertEqual(SignOutAlert.title, "Sign Out")
-        XCTAssertEqual(SignOutAlert.message, "Are you sure you want to sign out?")
+        XCTAssertEqual(SignOutAlert.message, "Your intentions and prayer history stay saved in your account and are removed from this device")
         XCTAssertEqual(SignOutAlert.cancel, "Cancel")
         XCTAssertEqual(SignOutAlert.confirm, "Sign out")
-        XCTAssertTrue(SignOutAlert.message.hasSuffix("?"))
+        XCTAssertFalse(SignOutAlert.message.hasSuffix("."), "Sentence case, no full stop")
     }
 }
 
@@ -1113,5 +1113,108 @@ final class RosaryBeadsLottieTests: XCTestCase {
         }
         XCTAssertNotNil(layers.first { $0["nm"] as? String == "bead -18" })
         XCTAssertNotNil(layers.first { $0["nm"] as? String == "bead 29" })
+    }
+}
+
+/// Account deletion: retry after re-authentication, sanitised messages, and the local wipe.
+@MainActor
+final class AccountDeletionTests: XCTestCase {
+    private let authDomain = "FIRAuthErrorDomain"
+
+    func testRequiresRecentLoginTriggersReauthenticationAndRetry() {
+        // FIRAuthErrorCodeRequiresRecentLogin = 17014, FIRAuthErrorCodeUserTokenExpired = 17021.
+        XCTAssertTrue(AuthStore.shouldReauthenticateAndRetryDeletion(after: NSError(domain: authDomain, code: 17014)))
+        XCTAssertTrue(AuthStore.shouldReauthenticateAndRetryDeletion(after: NSError(domain: authDomain, code: 17021)))
+    }
+
+    func testOtherErrorsDoNotRetry() {
+        XCTAssertFalse(AuthStore.shouldReauthenticateAndRetryDeletion(after: NSError(domain: authDomain, code: 17020)))
+        XCTAssertFalse(AuthStore.shouldReauthenticateAndRetryDeletion(after: NSError(domain: NSURLErrorDomain, code: 17014)))
+    }
+
+    func testDeletionMessagesNeverShowRawSDKText() {
+        let secret = "INTERNAL projects/rosary-guide uid=abc123 stack"
+        let info = [NSLocalizedDescriptionKey: secret]
+        for error in [
+            NSError(domain: "FIRFirestoreErrorDomain", code: 7, userInfo: info),
+            NSError(domain: authDomain, code: 17999, userInfo: info),
+            NSError(domain: NSURLErrorDomain, code: -1, userInfo: info)
+        ] {
+            let message = AuthStore.deleteAccountMessage(for: error)
+            XCTAssertFalse(message.contains("INTERNAL"), message)
+            XCTAssertFalse(message.contains("abc123"), message)
+            XCTAssertFalse(message.isEmpty)
+        }
+        XCTAssertTrue(AuthStore.deleteAccountMessage(for: NSError(domain: authDomain, code: 17014, userInfo: info))
+            .contains("confirm your sign-in"))
+    }
+
+    func testWipeLocalDataClearsDefaultsKeychainAndFiles() throws {
+        let suite = "rg.tests.wipe.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.set(Data([1, 2, 3]), forKey: "offer.intentions.someUID")
+        defaults.set(Data([4]), forKey: "sync.progress.otherUID")
+        defaults.set(true, forKey: "onboarding.completed")
+        defaults.set("blue", forKey: "settings.appIcon")
+        defaults.set(true, forKey: "settings.appearance.defaultResolved")
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("cached".utf8).write(to: folder.appendingPathComponent("cache.bin"))
+
+        var keychainCleared = false
+        AccountDeletion.wipeLocalData(
+            defaults: defaults,
+            domain: suite,
+            clearKeychain: { keychainCleared = true },
+            directories: [folder]
+        )
+
+        XCTAssertNil(defaults.object(forKey: "offer.intentions.someUID"))
+        XCTAssertNil(defaults.object(forKey: "sync.progress.otherUID"))
+        XCTAssertNil(defaults.object(forKey: "onboarding.completed"))
+        XCTAssertEqual(defaults.string(forKey: "settings.appIcon"), "blue")
+        XCTAssertTrue(defaults.bool(forKey: "settings.appearance.defaultResolved"))
+        XCTAssertTrue(keychainCleared)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [])
+
+        defaults.removePersistentDomain(forName: suite)
+        try? FileManager.default.removeItem(at: folder)
+    }
+}
+
+/// The app's own privacy manifest says what the app really does.
+final class PrivacyManifestTests: XCTestCase {
+    private func manifest() throws -> [String: Any] {
+        let url = try XCTUnwrap(Bundle(for: AccountDeletionTests.self).url(forResource: "PrivacyInfo", withExtension: "xcprivacy")
+            ?? Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+        let data = try Data(contentsOf: url)
+        return try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+    }
+
+    func testNoTracking() throws {
+        let plist = try manifest()
+        XCTAssertEqual(plist["NSPrivacyTracking"] as? Bool, false)
+        XCTAssertEqual((plist["NSPrivacyTrackingDomains"] as? [Any])?.count, 0)
+        for item in plist["NSPrivacyCollectedDataTypes"] as? [[String: Any]] ?? [] {
+            XCTAssertEqual(item["NSPrivacyCollectedDataTypeTracking"] as? Bool, false)
+            XCTAssertEqual(item["NSPrivacyCollectedDataTypePurposes"] as? [String],
+                           ["NSPrivacyCollectedDataTypePurposeAppFunctionality"])
+        }
+    }
+
+    func testDeclaresWhatTheAppCollects() throws {
+        let types = Set((try manifest()["NSPrivacyCollectedDataTypes"] as? [[String: Any]] ?? [])
+            .compactMap { $0["NSPrivacyCollectedDataType"] as? String })
+        for expected in ["UserID", "OtherUserContent", "SensitiveInfo", "EmailAddress", "Name", "DeviceID"] {
+            XCTAssertTrue(types.contains("NSPrivacyCollectedDataType" + expected), expected)
+        }
+    }
+
+    func testNoAdvertisingOrAnalyticsKeysInInfoPlist() {
+        let info = Bundle.main.infoDictionary ?? [:]
+        XCTAssertNil(info["NSAppTransportSecurity"])
+        XCTAssertNil(info["NSUserTrackingUsageDescription"])
+        XCTAssertNil(info["GADApplicationIdentifier"])
     }
 }

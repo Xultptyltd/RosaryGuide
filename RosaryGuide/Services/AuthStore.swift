@@ -21,8 +21,6 @@ final class AuthStore: NSObject {
 
     private(set) var userID: String?
     private(set) var provider: Provider = .anonymous
-    /// Name from the sign-in provider, when it shared one.
-    private(set) var displayName: String?
     private(set) var isWorking = false
     private(set) var activeSignInProvider: Provider?
     var errorMessage: String?
@@ -122,7 +120,8 @@ final class AuthStore: NSObject {
             GIDSignIn.sharedInstance.signOut()
             apply(user: nil)
         } catch {
-            errorMessage = error.localizedDescription
+            // Never surface raw SDK text: it can carry internal detail.
+            errorMessage = "Sign-out did not finish, please try again"
         }
     }
 
@@ -166,20 +165,64 @@ final class AuthStore: NSObject {
             do {
                 try await user.delete()
             } catch {
-                self.finishWith(Self.deleteAccountMessage(for: error))
-                completion(false)
+                guard Self.shouldReauthenticateAndRetryDeletion(after: error) else {
+                    self.finishWith(Self.deleteAccountMessage(for: error))
+                    completion(false)
+                    return
+                }
+                // The sign-in is too old for Firebase to delete the account (for example the
+                // first confirmation was long ago). Confirm the sign-in once more and retry once.
+                self.endWork()
+                self.reauthenticateForSensitiveOperation { reauthenticated in
+                    self.pendingAppleAuthorizationCode = nil
+                    guard reauthenticated else {
+                        completion(false)
+                        return
+                    }
+                    self.beginWork()
+                    Task { @MainActor in
+                        do {
+                            try await (Auth.auth().currentUser ?? user).delete()
+                        } catch {
+                            self.finishWith(Self.deleteAccountMessage(for: error))
+                            completion(false)
+                            return
+                        }
+                        self.finishDeletedAccount(provider: deletedProvider, completion: completion)
+                    }
+                }
                 return
             }
 
-            if deletedProvider == .google, GIDSignIn.sharedInstance.currentUser != nil {
-                // Revokes this app's Google OAuth grant and clears Google Sign-In's keychain entry.
-                Task { try? await GIDSignIn.sharedInstance.disconnect() }
-            } else {
-                GIDSignIn.sharedInstance.signOut()
-            }
-            self.apply(user: nil)
-            self.endWork()
-            completion(true)
+            self.finishDeletedAccount(provider: deletedProvider, completion: completion)
+        }
+    }
+
+    /// After the Auth user is gone: revoke the Google grant (or sign out of Google locally)
+    /// and drop the signed-in state.
+    private func finishDeletedAccount(provider deletedProvider: Provider,
+                                      completion: @escaping @MainActor @Sendable (Bool) -> Void) {
+        if deletedProvider == .google, GIDSignIn.sharedInstance.currentUser != nil {
+            // Revokes this app's Google OAuth grant and clears Google Sign-In's keychain entry.
+            Task { try? await GIDSignIn.sharedInstance.disconnect() }
+        } else {
+            GIDSignIn.sharedInstance.signOut()
+        }
+        apply(user: nil)
+        endWork()
+        completion(true)
+    }
+
+    /// `user.delete()` failed only because the sign-in is too old
+    /// (FIRAuthErrorCodeRequiresRecentLogin, or an expired token): re-authenticate, then retry.
+    nonisolated static func shouldReauthenticateAndRetryDeletion(after error: Error) -> Bool {
+        let nsError = error as NSError
+        guard nsError.domain == AuthErrorDomain else { return false }
+        switch AuthErrorCode(rawValue: nsError.code) {
+        case .requiresRecentLogin, .userTokenExpired:
+            return true
+        default:
+            return false
         }
     }
 
@@ -225,8 +268,12 @@ final class AuthStore: NSObject {
         AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())
         #else
         AppCheck.setAppCheckProviderFactory(RosaryGuideAppCheckProviderFactory())
+        // Release builds keep Firebase's own console logging to errors only.
+        FirebaseConfiguration.shared.setLoggerLevel(.error)
         #endif
         FirebaseApp.configure()
+        // Firestore's offline copy is downloaded again after a restore: keep it out of backups.
+        BackupExclusions.apply()
     }
 
     private func observeAuthState() {
@@ -356,9 +403,6 @@ final class AuthStore: NSObject {
             AppCheck.appCheck().isTokenAutoRefreshEnabled = user != nil
         }
         provider = Self.provider(for: user)
-        let name = (user?.displayName ?? user?.providerData.compactMap(\.displayName).first)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        displayName = (name?.isEmpty ?? true) ? nil : name
     }
 
     private static func provider(for user: User?) -> Provider {
@@ -417,9 +461,10 @@ final class AuthStore: NSObject {
         return hashed.map { String(format: "%02x", $0) }.joined()
     }
 
-    private static func deleteAccountMessage(for error: Error) -> String {
+    /// User-facing deletion failure text. Never the raw SDK message.
+    nonisolated static func deleteAccountMessage(for error: Error) -> String {
         let nsError = error as NSError
-        guard nsError.domain == AuthErrorDomain else { return error.localizedDescription }
+        guard nsError.domain == AuthErrorDomain else { return "Your account could not be deleted, please try again" }
         switch AuthErrorCode(rawValue: nsError.code) {
         case .requiresRecentLogin, .userTokenExpired, .invalidUserToken:
             return "For your security, confirm your sign-in again, then try Delete account once more"
@@ -428,7 +473,7 @@ final class AuthStore: NSObject {
         case .tooManyRequests:
             return "Too many attempts, wait a few minutes and try again"
         default:
-            return error.localizedDescription
+            return "Your account could not be deleted, please try again"
         }
     }
 
@@ -444,7 +489,7 @@ final class AuthStore: NSObject {
                 break
             }
         }
-        return error.localizedDescription
+        return "Your sign-in could not be confirmed, please try again"
     }
 
     /// Friendly sign-in failure text (sentence case, no full stop). Offline and rate limits get

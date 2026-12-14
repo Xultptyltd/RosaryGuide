@@ -26,7 +26,8 @@ final class OfferStore {
         static func archivedIDs(_ owner: String?) -> String { "offer.archivedIDs." + (owner ?? "guest") }
     }
 
-    private let defaults: UserDefaults
+    /// Intentions are private: kept in protected files, not UserDefaults (see ProtectedStore).
+    private let defaults: ProtectedStore
     private let repository: IntentionRepository
     private var listener: ListenerRegistration?
     /// The signed-in account being synced, or nil for a guest.
@@ -171,7 +172,8 @@ final class OfferStore {
             .sorted { IntentionListing.precedes($0, $1, suggestedOn: todaySet) }
     }
 
-    init(defaults: UserDefaults = .standard, repository: IntentionRepository = IntentionRepositoryFactory.make()) {
+    init(defaults legacyDefaults: UserDefaults = .standard, repository: IntentionRepository = IntentionRepositoryFactory.make()) {
+        let defaults = ProtectedStore.shared(for: legacyDefaults)
         self.defaults = defaults
         self.repository = repository
         let owner = defaults.string(forKey: Keys.activeOwner)
@@ -240,6 +242,27 @@ final class OfferStore {
             defaults.removeObject(forKey: Keys.migrationPrefix + deletedUID)
         }
         syncErrorMessage = nil
+        Task { [weak self] in
+            try? await self?.repository.clearLocalCache()
+        }
+    }
+
+    /// Sign-out from Settings: removes this account's intentions and sync bookkeeping from the
+    /// device (the cloud copy stays, and returns at the next sign-in) and shows the guest copy,
+    /// which is left as it is. Clears Firestore's offline cache only when nothing was waiting
+    /// to upload, so an edit made offline is never thrown away.
+    func clearLocalCopyAfterSignOut(uid: String, clearFirestoreCache: Bool) {
+        listener?.remove()
+        listener = nil
+        userID = nil
+        owner = nil
+        replaceWithoutSyncing(Self.loadIntentions(defaults: defaults, key: Keys.legacyIntentions).filter { !$0.isExpired })
+        for key in [Keys.intentions(uid), Keys.syncedIDs(uid), Keys.deletedIDs(uid),
+                    Keys.archivedIDs(uid), Keys.migrationPrefix + uid] {
+            defaults.removeObject(forKey: key)
+        }
+        syncErrorMessage = nil
+        guard clearFirestoreCache else { return }
         Task { [weak self] in
             try? await self?.repository.clearLocalCache()
         }
@@ -405,7 +428,7 @@ final class OfferStore {
         isSwitchingAccount = false
     }
 
-    private static func loadIntentions(defaults: UserDefaults, key: String) -> [OfferIntention] {
+    private static func loadIntentions(defaults: ProtectedStore, key: String) -> [OfferIntention] {
         guard let data = defaults.data(forKey: key) else { return [] }
         return (try? JSONDecoder().decode([OfferIntention].self, from: data)) ?? []
     }
