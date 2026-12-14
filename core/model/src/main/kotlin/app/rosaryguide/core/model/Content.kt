@@ -171,7 +171,7 @@ data class MysteryAssignment(
             return FeastLine(
                 lead = "Many pray the ",
                 setName = "${suggested.shortName} Mysteries",
-                tail = " ${seasonal.occasion}",
+                tail = " ${seasonal.occasion}.",
             )
         }
 }

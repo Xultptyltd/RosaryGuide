@@ -202,11 +202,12 @@ class MysteryCalendarTest {
     @Test
     fun testSeasonalLineCopy() {
         val advent = on(2026, 11, 29).feastLine!!
-        assertEquals("Many pray the Joyful Mysteries on Sundays of Advent", advent.text)
+        assertEquals("Many pray the Joyful Mysteries on Sundays of Advent.", advent.text)
         assertEquals("Joyful Mysteries", advent.setName)
         val lent = on(2026, 3, 29).feastLine!!
-        assertEquals("Many pray the Sorrowful Mysteries on Sundays of Lent", lent.text)
-        assertFalse(advent.text.contains("."))
+        assertEquals("Many pray the Sorrowful Mysteries on Sundays of Lent.", lent.text)
+        // Ends with a full stop before "Back to today", like the feast lines (iOS d49d6c6).
+        assertTrue(advent.text.endsWith("."))
     }
 
     @Test

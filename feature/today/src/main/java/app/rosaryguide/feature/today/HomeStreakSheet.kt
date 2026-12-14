@@ -39,6 +39,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import app.rosaryguide.core.designsystem.theme.PageStyle
 import androidx.compose.runtime.LaunchedEffect
@@ -87,7 +89,6 @@ fun HomeStreakControl(
     val palette = LocalThemePalette.current
     val noneLabel = stringResource(app.rosaryguide.feature.today.R.string.home_streak_none)
     // iOS `guideHitTarget()` centres the flame and number in the 44 pt hit target.
-    // At a streak of 0 only the flame shows, still centred in the same 44 dp target.
     Row(
         modifier = modifier
             .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
@@ -107,13 +108,14 @@ fun HomeStreakControl(
             colorFilter = ColorFilter.tint(palette.accentText),
             modifier = Modifier.size(width = 14.1.dp, height = 17.1.dp),
         )
-        if (prayer.current > 0) {
-            Text(
-                text = prayer.current.toString(),
-                style = RosaryType.bodyPray.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
-                color = palette.accentText,
-            )
-        }
+        // iOS d49d6c6: at 0 the "0" is still laid out but invisible, so the control keeps its
+        // size, tap target and the flame's position; it is left out of the semantics.
+        Text(
+            text = prayer.current.toString(),
+            style = RosaryType.bodyPray.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
+            color = palette.accentText,
+            modifier = if (prayer.current > 0) Modifier else Modifier.alpha(0f).clearAndSetSemantics {},
+        )
     }
 }
 
