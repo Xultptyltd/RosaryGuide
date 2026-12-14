@@ -21,8 +21,6 @@ final class AuthStore: NSObject {
 
     private(set) var userID: String?
     private(set) var provider: Provider = .anonymous
-    /// Name from the sign-in provider, when it shared one.
-    private(set) var displayName: String?
     private(set) var isWorking = false
     private(set) var activeSignInProvider: Provider?
     var errorMessage: String?
@@ -405,9 +403,6 @@ final class AuthStore: NSObject {
             AppCheck.appCheck().isTokenAutoRefreshEnabled = user != nil
         }
         provider = Self.provider(for: user)
-        let name = (user?.displayName ?? user?.providerData.compactMap(\.displayName).first)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        displayName = (name?.isEmpty ?? true) ? nil : name
     }
 
     private static func provider(for user: User?) -> Provider {

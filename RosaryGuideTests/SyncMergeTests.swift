@@ -1182,3 +1182,39 @@ final class AccountDeletionTests: XCTestCase {
         try? FileManager.default.removeItem(at: folder)
     }
 }
+
+/// The app's own privacy manifest says what the app really does.
+final class PrivacyManifestTests: XCTestCase {
+    private func manifest() throws -> [String: Any] {
+        let url = try XCTUnwrap(Bundle(for: AccountDeletionTests.self).url(forResource: "PrivacyInfo", withExtension: "xcprivacy")
+            ?? Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+        let data = try Data(contentsOf: url)
+        return try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+    }
+
+    func testNoTracking() throws {
+        let plist = try manifest()
+        XCTAssertEqual(plist["NSPrivacyTracking"] as? Bool, false)
+        XCTAssertEqual((plist["NSPrivacyTrackingDomains"] as? [Any])?.count, 0)
+        for item in plist["NSPrivacyCollectedDataTypes"] as? [[String: Any]] ?? [] {
+            XCTAssertEqual(item["NSPrivacyCollectedDataTypeTracking"] as? Bool, false)
+            XCTAssertEqual(item["NSPrivacyCollectedDataTypePurposes"] as? [String],
+                           ["NSPrivacyCollectedDataTypePurposeAppFunctionality"])
+        }
+    }
+
+    func testDeclaresWhatTheAppCollects() throws {
+        let types = Set((try manifest()["NSPrivacyCollectedDataTypes"] as? [[String: Any]] ?? [])
+            .compactMap { $0["NSPrivacyCollectedDataType"] as? String })
+        for expected in ["UserID", "OtherUserContent", "SensitiveInfo", "EmailAddress", "Name", "DeviceID"] {
+            XCTAssertTrue(types.contains("NSPrivacyCollectedDataType" + expected), expected)
+        }
+    }
+
+    func testNoAdvertisingOrAnalyticsKeysInInfoPlist() {
+        let info = Bundle.main.infoDictionary ?? [:]
+        XCTAssertNil(info["NSAppTransportSecurity"])
+        XCTAssertNil(info["NSUserTrackingUsageDescription"])
+        XCTAssertNil(info["GADApplicationIdentifier"])
+    }
+}
