@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home streak control content description when the prayer streak is 0 (only the flame shows). -->
+    <string name="home_streak_none">No streak yet</string>
+</resources>

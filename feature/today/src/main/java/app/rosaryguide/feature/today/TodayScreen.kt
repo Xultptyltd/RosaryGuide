@@ -443,6 +443,9 @@ fun TodayScreen(
                         }
                         append(feastLine.tail)
                         if (showingFeastSet) {
+                            // End the sentence with a full stop before "Back to today" (seasonal
+                            // Sunday lines have none in the tail); one space before the link.
+                            if (!feastLine.tail.trimEnd().endsWith(".")) append(".")
                             append(" ")
                             withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("weekday-set", linkStyle) { chooseFeastSet(false) }) {
                                 append(FeastLine.BACK_TO_TODAY_TITLE)

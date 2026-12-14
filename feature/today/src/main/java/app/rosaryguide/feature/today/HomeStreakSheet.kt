@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import app.rosaryguide.core.designsystem.theme.PageStyle
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.flow.first
@@ -84,12 +85,16 @@ fun HomeStreakControl(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalThemePalette.current
+    val noneLabel = stringResource(app.rosaryguide.feature.today.R.string.home_streak_none)
     // iOS `guideHitTarget()` centres the flame and number in the 44 pt hit target.
+    // At a streak of 0 only the flame shows, still centred in the same 44 dp target.
     Row(
         modifier = modifier
             .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
             .clickable(onClick = onClick)
-            .semantics { contentDescription = prayer.headerAccessibilityLabel() },
+            .semantics {
+                contentDescription = if (prayer.current <= 0) noneLabel else prayer.headerAccessibilityLabel()
+            },
         verticalAlignment = Alignment.CenterVertically,
         // iOS HStack(spacing: 3); the drawable and the digit's side bearings add the rest
         // of the 5 pt glyph gap measured on iOS.
@@ -102,11 +107,13 @@ fun HomeStreakControl(
             colorFilter = ColorFilter.tint(palette.accentText),
             modifier = Modifier.size(width = 14.1.dp, height = 17.1.dp),
         )
-        Text(
-            text = prayer.current.toString(),
-            style = RosaryType.bodyPray.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
-            color = palette.accentText,
-        )
+        if (prayer.current > 0) {
+            Text(
+                text = prayer.current.toString(),
+                style = RosaryType.bodyPray.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
+                color = palette.accentText,
+            )
+        }
     }
 }
 

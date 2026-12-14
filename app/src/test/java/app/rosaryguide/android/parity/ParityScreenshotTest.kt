@@ -70,6 +70,7 @@ import app.rosaryguide.feature.settings.SettingsScreen
 import app.rosaryguide.feature.today.TodayScreen
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import app.rosaryguide.core.data.journey.StreakStats
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
@@ -454,6 +455,25 @@ class ParityScreenshotTest {
         prayerStreak = samplePrayer, appOpenStreak = sampleAppOpen, openStreaks = open, streaksHalf = half,
         day = iosDay, rhythm = iosRhythm(), daysThisYear = 1,
     )
+
+    // 14 Dec checks: Home streak control at 0 and at 4, with the special-day line.
+    @Composable
+    private fun Dec14Home(streak: Int, day: LocalDate) = Today(
+        prayerStreak = StreakStats(current = streak, best = maxOf(streak, 12)),
+        appOpenStreak = sampleAppOpen,
+        day = day,
+    )
+
+    @Test fun dec14HomeStreak0Dark() = shot("dec14-home-streak0", dark = true, showTabBar = true, tab = AppTab.Today) { Dec14Home(0, iosDay) }
+    @Test fun dec14HomeStreak0Light() = shot("dec14-home-streak0", dark = false, showTabBar = true, tab = AppTab.Today) { Dec14Home(0, iosDay) }
+    @Test fun dec14HomeStreak4Dark() = shot("dec14-home-streak4", dark = true, showTabBar = true, tab = AppTab.Today) { Dec14Home(4, iosDay) }
+    @Test fun dec14HomeStreak4Light() = shot("dec14-home-streak4", dark = false, showTabBar = true, tab = AppTab.Today) { Dec14Home(4, iosDay) }
+    @Test fun dec14HomeAdventStreak0Dark() = shot("dec14-home-advent-streak0", dark = true, showTabBar = true, tab = AppTab.Today) { Dec14Home(0, LocalDate.of(2026, 11, 29)) }
+    @Test fun dec14HomeAdventStreak0Light() = shot("dec14-home-advent-streak0", dark = false, showTabBar = true, tab = AppTab.Today) { Dec14Home(0, LocalDate.of(2026, 11, 29)) }
+    @Test fun dec14HomeAdventStreak4Dark() = shot("dec14-home-advent-streak4", dark = true, showTabBar = true, tab = AppTab.Today) { Dec14Home(4, LocalDate.of(2026, 11, 29)) }
+    @Test fun dec14HomeAdventStreak4Light() = shot("dec14-home-advent-streak4", dark = false, showTabBar = true, tab = AppTab.Today) { Dec14Home(4, LocalDate.of(2026, 11, 29)) }
+    @Test fun dec14HomeChristmasStreak0Dark() = shot("dec14-home-christmas-streak0", dark = true, showTabBar = true, tab = AppTab.Today) { Dec14Home(0, LocalDate.of(2026, 12, 25)) }
+    @Test fun dec14HomeChristmasStreak4Light() = shot("dec14-home-christmas-streak4", dark = false, showTabBar = true, tab = AppTab.Today) { Dec14Home(4, LocalDate.of(2026, 12, 25)) }
 
     @Test fun iosHomeLight() = shot("home", dark = false, showTabBar = true, tab = AppTab.Today) { IosHome() }
     @Test fun iosHomeDark() = shot("home", dark = true, showTabBar = true, tab = AppTab.Today) { IosHome() }
