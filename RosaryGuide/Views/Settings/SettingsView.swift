@@ -1842,8 +1842,8 @@ enum AccountDeletion {
     /// marker that makes a fresh start open in Dark.
     static let keptDefaultsKeys: Set<String> = ["settings.appIcon", "settings.appearance.defaultResolved"]
 
-    /// Removes this app's local data after the account is deleted: every UserDefaults key in
-    /// the app's domain (copies kept for any account, guest data, sync markers) except
+    /// Removes this app's local data after the account is deleted: the protected files
+    /// (ProtectedStore), every UserDefaults key in the app's domain (copies kept for any account, guest data, sync markers) except
     /// `keep`, this app's keychain items (Firebase Auth, Google Sign-In, App Check), cached
     /// files and temporary files. The stores have already been reset in memory.
     static func wipeLocalData(
@@ -1853,6 +1853,8 @@ enum AccountDeletion {
         clearKeychain: () -> Void = AccountDeletion.clearKeychain,
         directories: [URL] = AccountDeletion.disposableDirectories()
     ) {
+        // Intentions, prayer history and sync copies kept in protected files.
+        ProtectedStore.shared(for: defaults).removeAll()
         if let domain {
             let kept = keep.reduce(into: [String: Any]()) { result, key in
                 if let value = defaults.object(forKey: key) { result[key] = value }

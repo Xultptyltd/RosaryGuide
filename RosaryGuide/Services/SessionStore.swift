@@ -68,7 +68,8 @@ enum OfferedIntentions {
 
 @Observable
 final class SessionStore {
-    @ObservationIgnored private let defaults: UserDefaults
+    /// Prayer history and progress are private: protected files, not UserDefaults (see ProtectedStore).
+    @ObservationIgnored private let defaults: ProtectedStore
     private let milestoneKey = "session.earnedMilestones"
     private let milestoneOwnerKey = "session.milestoneOwner"
     private(set) var earnedMilestones: [String: JourneyMilestones.Award] = [:]
@@ -156,7 +157,8 @@ final class SessionStore {
         return session
     }
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults legacyDefaults: UserDefaults = .standard) {
+        let defaults = ProtectedStore.shared(for: legacyDefaults)
         self.defaults = defaults
         milestoneOwner = defaults.string(forKey: milestoneOwnerKey)
         if let data = defaults.data(forKey: milestoneKey),
@@ -400,7 +402,7 @@ final class SessionStore {
     }
 
     /// Day keys, migrating the legacy timestamp list once.
-    private static func loadHistory(keysKey: String, legacyKey: String, defaults: UserDefaults) -> Set<String> {
+    private static func loadHistory(keysKey: String, legacyKey: String, defaults: ProtectedStore) -> Set<String> {
         if let keys = defaults.stringArray(forKey: keysKey) {
             return Set(keys)
         }
@@ -471,7 +473,7 @@ final class SessionStore {
         }
     }
 
-    private static func loadCompletedSessions(key: String, defaults: UserDefaults) -> [CompletedPrayerSession] {
+    private static func loadCompletedSessions(key: String, defaults: ProtectedStore) -> [CompletedPrayerSession] {
         guard let data = defaults.data(forKey: key),
               let sessions = try? JSONDecoder().decode([CompletedPrayerSession].self, from: data) else {
             return []
@@ -479,7 +481,7 @@ final class SessionStore {
         return sessions.sorted { $0.completedAt > $1.completedAt }
     }
 
-    private static func loadCompletedDecades(key: String, defaults: UserDefaults) -> [CompletedDecadeSession] {
+    private static func loadCompletedDecades(key: String, defaults: ProtectedStore) -> [CompletedDecadeSession] {
         guard let data = defaults.data(forKey: key),
               let decades = try? JSONDecoder().decode([CompletedDecadeSession].self, from: data) else {
             return []
@@ -487,7 +489,7 @@ final class SessionStore {
         return decades.sorted { $0.completedAt > $1.completedAt }
     }
 
-    private static func loadPrayerTime(key: String, defaults: UserDefaults) -> [String: TimeInterval] {
+    private static func loadPrayerTime(key: String, defaults: ProtectedStore) -> [String: TimeInterval] {
         defaults.dictionary(forKey: key) as? [String: TimeInterval] ?? [:]
     }
 
@@ -732,7 +734,7 @@ final class SessionStore {
         }
     }
 
-    private static func load(key: String, defaults: UserDefaults) -> PrayerSession? {
+    private static func load(key: String, defaults: ProtectedStore) -> PrayerSession? {
         guard let data = defaults.data(forKey: key) else { return nil }
         return try? JSONDecoder().decode(PrayerSession.self, from: data)
     }

@@ -630,7 +630,8 @@ final class AccountSyncStore {
     private static let preferencesDelay: Duration = .seconds(2)
     private static let progressDelay: Duration = .seconds(3)
 
-    private let defaults: UserDefaults
+    /// Each account's synced copies are private: protected files (see ProtectedStore).
+    private let defaults: ProtectedStore
     private let settings: SettingsStore
     private let session: SessionStore
     private let appIcon: AppIconService
@@ -653,11 +654,11 @@ final class AccountSyncStore {
     private var progressSchema: SyncedProgress.Schema = .full
     private(set) var syncErrorMessage: String?
 
-    init(settings: SettingsStore, session: SessionStore, appIcon: AppIconService, defaults: UserDefaults = .standard) {
+    init(settings: SettingsStore, session: SessionStore, appIcon: AppIconService, defaults legacyDefaults: UserDefaults = .standard) {
         self.settings = settings
         self.session = session
         self.appIcon = appIcon
-        self.defaults = defaults
+        self.defaults = ProtectedStore.shared(for: legacyDefaults)
 
         if !settings.hasStoredAppIconChoice {
             settings.applySyncedAppIconChoice(appIcon.current)

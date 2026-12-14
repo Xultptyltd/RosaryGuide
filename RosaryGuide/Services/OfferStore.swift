@@ -26,7 +26,8 @@ final class OfferStore {
         static func archivedIDs(_ owner: String?) -> String { "offer.archivedIDs." + (owner ?? "guest") }
     }
 
-    private let defaults: UserDefaults
+    /// Intentions are private: kept in protected files, not UserDefaults (see ProtectedStore).
+    private let defaults: ProtectedStore
     private let repository: IntentionRepository
     private var listener: ListenerRegistration?
     /// The signed-in account being synced, or nil for a guest.
@@ -171,7 +172,8 @@ final class OfferStore {
             .sorted { IntentionListing.precedes($0, $1, suggestedOn: todaySet) }
     }
 
-    init(defaults: UserDefaults = .standard, repository: IntentionRepository = IntentionRepositoryFactory.make()) {
+    init(defaults legacyDefaults: UserDefaults = .standard, repository: IntentionRepository = IntentionRepositoryFactory.make()) {
+        let defaults = ProtectedStore.shared(for: legacyDefaults)
         self.defaults = defaults
         self.repository = repository
         let owner = defaults.string(forKey: Keys.activeOwner)
@@ -405,7 +407,7 @@ final class OfferStore {
         isSwitchingAccount = false
     }
 
-    private static func loadIntentions(defaults: UserDefaults, key: String) -> [OfferIntention] {
+    private static func loadIntentions(defaults: ProtectedStore, key: String) -> [OfferIntention] {
         guard let data = defaults.data(forKey: key) else { return [] }
         return (try? JSONDecoder().decode([OfferIntention].self, from: data)) ?? []
     }

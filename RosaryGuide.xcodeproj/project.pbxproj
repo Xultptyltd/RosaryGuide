@@ -26,6 +26,7 @@
 		D7C40001A1B2C3D4E5F64002 /* StreakStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C40001A1B2C3D4E5F64001 /* StreakStats.swift */; };
 		D7C60001A1B2C3D4E5F66002 /* HomeStreakControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C60001A1B2C3D4E5F66001 /* HomeStreakControl.swift */; };
 		D7C40001A1B2C3D4E5F64004 /* StreakStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C40001A1B2C3D4E5F64003 /* StreakStatsTests.swift */; };
+		E5C70003A1B2C3D4E5F60003 /* ProtectedStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5C70004A1B2C3D4E5F60004 /* ProtectedStoreTests.swift */; };
 		D7C30001A1B2C3D4E5F63004 /* FifteenPromisesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C30001A1B2C3D4E5F63003 /* FifteenPromisesView.swift */; };
 		D7C30001A1B2C3D4E5F63006 /* RosaryPromisesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C30001A1B2C3D4E5F63005 /* RosaryPromisesTests.swift */; };
 		33C9C8A63321FD903306F010 /* RosaryGuideApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDB06CBDA53DED71FAAB4CC3 /* RosaryGuideApp.swift */; };
@@ -80,6 +81,7 @@
 		C4E6091F6E846D2945504B42 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70497BEC59AAFC851AFB4046 /* SettingsView.swift */; };
 		CEFCA3332CB99E8E2E8F552C /* Licenses.json in Resources */ = {isa = PBXBuildFile; fileRef = 23BA9EEC77C898EF9CED79E7 /* Licenses.json */; };
 		D1A60001B2C3D4E5F6A70001 /* DiagnosticsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A60002B2C3D4E5F6A70002 /* DiagnosticsStore.swift */; };
+		E5C70001A1B2C3D4E5F60001 /* ProtectedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5C70002A1B2C3D4E5F60002 /* ProtectedStore.swift */; };
 		D8E9F0A1B2C3D4E5F6A70829 /* LiturgicalVerseCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7E8F9A0B1C2D3E4F5A60718 /* LiturgicalVerseCatalog.swift */; };
 		E5AB2D35F6C141C0A12E229F /* FeastScriptures.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA8200BBF10943DA9B385CE9 /* FeastScriptures.swift */; };
 		F7B9167A9F6543408F586E88 /* CPDVScripture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 615C6834EDF345C08878426E /* CPDVScripture.swift */; };
@@ -162,6 +164,7 @@
 		D7C30001A1B2C3D4E5F63001 /* RosaryPromises.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosaryPromises.swift; sourceTree = "<group>"; };
 		D7C40001A1B2C3D4E5F64001 /* StreakStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakStats.swift; sourceTree = "<group>"; };
 		D7C40001A1B2C3D4E5F64003 /* StreakStatsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakStatsTests.swift; sourceTree = "<group>"; };
+		E5C70004A1B2C3D4E5F60004 /* ProtectedStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtectedStoreTests.swift; sourceTree = "<group>"; };
 		D7C30001A1B2C3D4E5F63003 /* FifteenPromisesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FifteenPromisesView.swift; sourceTree = "<group>"; };
 		D7C30001A1B2C3D4E5F63005 /* RosaryPromisesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosaryPromisesTests.swift; sourceTree = "<group>"; };
 		B3E6BD2027DE74F3262A8F28 /* LiturgicalCalendarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiturgicalCalendarTests.swift; sourceTree = "<group>"; };
@@ -173,6 +176,7 @@
 		C29555CF3A426924297A6D05 /* MysteryArtworkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MysteryArtworkView.swift; sourceTree = "<group>"; };
 		C7E8F9A0B1C2D3E4F5A60718 /* LiturgicalVerseCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiturgicalVerseCatalog.swift; sourceTree = "<group>"; };
 		D1A60002B2C3D4E5F6A70002 /* DiagnosticsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsStore.swift; sourceTree = "<group>"; };
+		E5C70002A1B2C3D4E5F60002 /* ProtectedStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtectedStore.swift; sourceTree = "<group>"; };
 		D7D77BDA7A9A0D515ADDDF0D /* SessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStore.swift; sourceTree = "<group>"; };
 		D9EF17A3557946A382A9BB17 /* Fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Fonts; sourceTree = "<group>"; };
 		DC7688092076D0FC5DE763D0 /* MysteryCalendarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MysteryCalendarTests.swift; sourceTree = "<group>"; };
@@ -228,6 +232,7 @@
 				A9F00101A1B2C3D4E5F6A501 /* AccountSyncStore.swift */,
 				9B6651C4EFC6E27781D4A373 /* AppStoreReview.swift */,
 				D1A60002B2C3D4E5F6A70002 /* DiagnosticsStore.swift */,
+				E5C70002A1B2C3D4E5F60002 /* ProtectedStore.swift */,
 				6A1EFCA22FB596D08D814D6C /* HapticService.swift */,
 				B278BD59725C709646CDD918 /* NotificationService.swift */,
 				D7C20001A1B2C3D4E5F62001 /* NotificationDeepLink.swift */,
@@ -313,6 +318,7 @@
 				D7C20001A1B2C3D4E5F62003 /* NotificationRouteTests.swift */,
 				D7C30001A1B2C3D4E5F63005 /* RosaryPromisesTests.swift */,
 				D7C40001A1B2C3D4E5F64003 /* StreakStatsTests.swift */,
+				E5C70004A1B2C3D4E5F60004 /* ProtectedStoreTests.swift */,
 				A7C10A11A1B2C3D4E5F60A11 /* SyncMergeTests.swift */,
 			);
 			path = RosaryGuideTests;
@@ -581,6 +587,7 @@
 				D7C20001A1B2C3D4E5F62004 /* NotificationRouteTests.swift in Sources */,
 				D7C30001A1B2C3D4E5F63006 /* RosaryPromisesTests.swift in Sources */,
 				D7C40001A1B2C3D4E5F64004 /* StreakStatsTests.swift in Sources */,
+				E5C70003A1B2C3D4E5F60003 /* ProtectedStoreTests.swift in Sources */,
 				A7C10A12A1B2C3D4E5F60A12 /* SyncMergeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -617,6 +624,7 @@
 				7522C3875650AD15B90F7C80 /* HapticService.swift in Sources */,
 				EF578B46917539FB5057AC3A /* AppStoreReview.swift in Sources */,
 				D1A60001B2C3D4E5F6A70001 /* DiagnosticsStore.swift in Sources */,
+				E5C70001A1B2C3D4E5F60001 /* ProtectedStore.swift in Sources */,
 				304469E58BDCF71695967946 /* NotificationService.swift in Sources */,
 				D7C20001A1B2C3D4E5F62002 /* NotificationDeepLink.swift in Sources */,
 				A637113F6A3490A31C8197DA /* LiturgicalCalendar.swift in Sources */,
