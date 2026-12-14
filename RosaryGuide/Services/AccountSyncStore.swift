@@ -1009,7 +1009,7 @@ final class AccountSyncStore {
             log.info("Account sync waiting for the network while \(action, privacy: .public)")
             return
         }
-        log.error("Account sync failed while \(action, privacy: .public): \(nsError.domain, privacy: .public) \(nsError.code) \(nsError.localizedDescription, privacy: .public)")
+        log.error("Account sync failed while \(action, privacy: .public): \(nsError.domain, privacy: .public) \(nsError.code)")
         #if DEBUG
         print("[AccountSync] failed while \(action): \(nsError.domain) \(nsError.code) \(nsError.localizedDescription)")
         #endif
