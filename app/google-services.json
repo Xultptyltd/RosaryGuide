@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "365777448061-tssbbci0n0ba3sbd0tp7vor6t73cf4e3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.rosaryguide.android",
+            "certificate_hash": "b2287df2c3457165fe621006c73cbd93750d67f7"
+          }
+        },
+        {
           "client_id": "365777448061-ghjcun55jp1b38ossvrgneedqcs22tr6.apps.googleusercontent.com",
           "client_type": 3
         }
