@@ -25,7 +25,7 @@ android {
         targetSdk = 36
         versionCode = 1
         // Matches iOS MARKETING_VERSION. versionCode must rise with every Play upload.
-        versionName = "1.592"
+        versionName = "1.593"
         testInstrumentationRunner = "app.rosaryguide.android.RosaryGuideTestRunner"
         vectorDrawables.useSupportLibrary = true
     }

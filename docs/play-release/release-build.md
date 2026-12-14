@@ -6,7 +6,7 @@
 |---|---|
 | applicationId | `app.rosaryguide.android` (matches Firebase app 1:365777448061:android:0c7baf321c53b419c5d514; permanent after the first Play upload) |
 | versionCode | 1 |
-| versionName | 1.592 (= iOS MARKETING_VERSION on audit-sprint-native) |
+| versionName | 1.593 (= iOS MARKETING_VERSION on audit-sprint-native, bumped in 9f8efc8) |
 | minSdk / targetSdk / compileSdk | 26 / **36** / 37.2 |
 
 **Target SDK:** Google Play requires new apps and updates to target **Android 16 (API 36)** since

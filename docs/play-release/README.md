@@ -1,4 +1,4 @@
-# Google Play first release — Rosary Guide 1.592 (versionCode 1)
+# Google Play first release — Rosary Guide 1.593 (versionCode 1)
 
 Prepared 14 Dec 2026 (AWST). Everything here stops short of anything public or needing Shasa's
 accounts: no Play Console actions, no uploads, no account or paid setup, no Firestore rules
@@ -15,7 +15,7 @@ changes, no App Check enforcement.
 | [rollout-plan.md](rollout-plan.md) | Internal → closed → production; 12 testers / 14 days rule |
 | `graphics/` | Feature graphic, 6 phone screenshots, `make_graphics.py` |
 
-Artifacts (box): `/workspace/android/shots/v3/release/` — `RosaryGuide-1.592-vc1-<sha>.aab`
+Artifacts (box): `/workspace/android/shots/v3/release/` — `RosaryGuide-1.593-vc1-<sha>.aab`
 (upload this), `…-release.apk` (minified, upload-key signed, for sideload checks),
 `mapping-<sha>.txt`, `SHA256SUMS.txt`.
 

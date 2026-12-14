@@ -31,7 +31,7 @@ test, but needs the D-U-N-S number first. **Shasa decides.**
    organisation details). Then create the app "Rosary Guide": default language English
    (Australia or United States, Shasa's choice), app (not game), free. Once free, an app cannot
    be changed to paid.
-2. **Internal testing.** Upload `RosaryGuide-1.592-vc1-<sha>.aab` to Internal
+2. **Internal testing.** Upload `RosaryGuide-1.593-vc1-<sha>.aab` to Internal
    testing; accept Play App Signing (Google-generated app signing key) on first upload. Add up to
    100 testers (Shasa, family, the team). Builds reach testers in minutes and need no review of
    the store listing. Use this to:
@@ -61,7 +61,7 @@ test, but needs the D-U-N-S number first. **Shasa decides.**
 
 ## Versioning
 
-- versionName follows iOS MARKETING_VERSION (1.592 now).
+- versionName follows iOS MARKETING_VERSION (1.593 now).
 - versionCode starts at 1 and must increase with **every** upload to any track. Suggest
   `versionCode = <iOS build number> * 100 + n` or a simple counter; decide before upload 2.
 - Keep `mapping-<sha>.txt` for every uploaded build (it is also inside the AAB's
