@@ -175,8 +175,7 @@ final class AuthStore: NSObject {
                 // The sign-in is too old for Firebase to delete the account (for example the
                 // first confirmation was long ago). Confirm the sign-in once more and retry once.
                 self.endWork()
-                self.reauthenticateForSensitiveOperation { [weak self] reauthenticated in
-                    guard let self else { completion(false); return }
+                self.reauthenticateForSensitiveOperation { reauthenticated in
                     self.pendingAppleAuthorizationCode = nil
                     guard reauthenticated else {
                         completion(false)
@@ -271,8 +270,12 @@ final class AuthStore: NSObject {
         AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())
         #else
         AppCheck.setAppCheckProviderFactory(RosaryGuideAppCheckProviderFactory())
+        // Release builds keep Firebase's own console logging to errors only.
+        FirebaseConfiguration.shared.setLoggerLevel(.error)
         #endif
         FirebaseApp.configure()
+        // Firestore's offline copy is downloaded again after a restore: keep it out of backups.
+        BackupExclusions.apply()
     }
 
     private func observeAuthState() {
