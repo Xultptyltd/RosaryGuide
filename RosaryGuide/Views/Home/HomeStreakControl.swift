@@ -28,15 +28,23 @@ struct HomeStreakControl: View {
             detent = .large
             showingDetail = true
         } label: {
-            HStack(spacing: 3) {
-                Image(systemName: "flame.fill")
-                    .guideSymbol(size: 15, weight: .semibold, relativeTo: .subheadline)
-                Text(StreakStats.headerCountText(current: prayer.current))
-                    .font(AppTheme.sans(17, weight: .semibold, relativeTo: .body))
-                    .monospacedDigit()
-                    // At 0 only the flame shows; the hidden "0" keeps the control's size and tap target.
-                    .opacity(StreakStats.showsHeaderCount(current: prayer.current) ? 1 : 0)
-                    .accessibilityHidden(!StreakStats.showsHeaderCount(current: prayer.current))
+            // Flame and number, as before. At 0 only the flame shows, centred over an
+            // invisible copy of flame + "0", which keeps the control's size and tap target.
+            let showsCount = StreakStats.showsHeaderCount(current: prayer.current)
+            ZStack {
+                HStack(spacing: 3) {
+                    Image(systemName: "flame.fill")
+                        .guideSymbol(size: 15, weight: .semibold, relativeTo: .subheadline)
+                    Text(StreakStats.headerCountText(current: showsCount ? prayer.current : 0))
+                        .font(AppTheme.sans(17, weight: .semibold, relativeTo: .body))
+                        .monospacedDigit()
+                }
+                .opacity(showsCount ? 1 : 0)
+                .accessibilityHidden(!showsCount)
+                if !showsCount {
+                    Image(systemName: "flame.fill")
+                        .guideSymbol(size: 15, weight: .semibold, relativeTo: .subheadline)
+                }
             }
             .foregroundStyle(palette.accentText)
             .guideHitTarget()
