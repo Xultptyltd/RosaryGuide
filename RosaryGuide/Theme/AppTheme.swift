@@ -124,6 +124,51 @@ enum AppTheme {
         static let learnPreferredWidth: CGFloat = 560
         static let settingsPreferredWidth: CGFloat = 640
 
+        /// Match native navigation content to the same inset as the readable page column.
+        static func navigationColumnInset(width: CGFloat, metrics: Metrics) -> CGFloat {
+            guard metrics.readableWidth.isFinite else { return metrics.screenMargin }
+            return max(0, (width - metrics.readableWidth) / 2) + metrics.screenMargin
+        }
+
+        static func showsSectionDividers(isPad: Bool) -> Bool { !isPad }
+        static func usesUtilityPopover(sizeClass: UserInterfaceSizeClass?, isPad: Bool) -> Bool {
+            isPad && sizeClass == .regular
+        }
+
+
+        /// Home density follows the available column, not the iPad model or orientation.
+        enum Home {
+            static let heroMinimumHeight: CGFloat = 200
+            static let heroMaximumHeight: CGFloat = 280
+            static let heroHeightFraction: CGFloat = 0.25
+            static let minimumCardWidth: CGFloat = 280
+            static let regularCardTextHeight: CGFloat = 184
+
+            static func cardWidth(containerWidth: CGFloat, gutter: CGFloat, metrics: Metrics, accessibility: Bool) -> CGFloat {
+                guard metrics.readableWidth.isFinite else {
+                    return (containerWidth * AppTheme.Component.mysteryCardWidthFraction).rounded()
+                }
+                let available = max(1, containerWidth - 2 * gutter)
+                guard !accessibility, available >= 2 * minimumCardWidth + metrics.stackSpacing else {
+                    return available
+                }
+                return ((available - metrics.stackSpacing) / 2).rounded(.down)
+            }
+        }
+
+        /// Bounded, content-driven utility sheets; dimensions follow the host window.
+        enum Sheet {
+            static let compactWidth: CGFloat = 560
+            static let maximumHeightFraction: CGFloat = 0.85
+            static let initialHeight: CGFloat = 640
+            static func size(contentHeight: CGFloat, container: CGSize) -> CGSize {
+                let width = container.width > 0 ? min(compactWidth, max(1, container.width - 2 * regular.screenMargin)) : compactWidth
+                let cap = container.height > 0 ? container.height * maximumHeightFraction : initialHeight
+                return CGSize(width: width, height: min(max(contentHeight, 1), cap))
+            }
+        }
+
+
         struct Metrics: Equatable, Sendable {
             var screenMargin: CGFloat
             var sectionSpacing: CGFloat
@@ -141,6 +186,8 @@ enum AppTheme {
                 if readableWidth.isFinite { return readableWidth }
                 return preferred ?? .infinity
             }
+
+
         }
 
         static let compact = Metrics(
@@ -190,10 +237,13 @@ enum AppTheme {
     /// Home has a selector + primary CTA above the fold, so its hero reserves
     /// more vertical space for controls above the tab bar. HomeView may add a
     /// small measured adjustment per device to place the CTA precisely.
-    /// `capped` (regular layouts, i.e. iPad) holds the hero at `heroMin` so a tall
-    /// iPad does not turn the artwork into a poster-sized crop.
+    /// Regular iPad windows use the denser Home template; compact layouts retain
+    /// the established phone hero.
     static func homeHeroHeight(viewport: CGFloat, capped: Bool = false) -> CGFloat {
-        min(max(320, viewport * 0.46), capped ? heroMin : 464)
+        if capped {
+            return min(max(Layout.Home.heroMinimumHeight, viewport * Layout.Home.heroHeightFraction), Layout.Home.heroMaximumHeight)
+        }
+        return min(max(320, viewport * 0.46), 464)
     }
 
     /// Mystery artwork extends beyond the screen midpoint before scripture begins.
@@ -532,6 +582,8 @@ private struct GuideLayoutKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    @Entry var guideContainerSize: CGSize = .zero
+
     /// Screen-template spacing for the current size class and container width.
     var guideLayout: AppTheme.Layout.Metrics {
         get { self[GuideLayoutKey.self] }
@@ -842,6 +894,7 @@ struct GuidePageChrome: ViewModifier {
             .toolbarColorScheme(palette.scheme, for: .navigationBar)
             // iOS 26 SwiftUI bars ignore appearance-proxy fonts; set them on the hosting bar.
             .guideH1NavigationTitleFont()
+            .modifier(GuideLegacyNavigationColumn())
     }
 }
 
@@ -856,18 +909,19 @@ extension View {
 
 private struct GuideLayoutScopeModifier: ViewModifier {
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var width: CGFloat = 0
+    @State private var size: CGSize = .zero
 
     func body(content: Content) -> some View {
         content
-            .environment(\.guideLayout, AppTheme.Layout.metrics(sizeClass: sizeClass, width: width, isPad: AppTheme.Layout.isPadIdiom))
+            .environment(\.guideContainerSize, size)
+            .environment(\.guideLayout, AppTheme.Layout.metrics(sizeClass: sizeClass, width: size.width, isPad: AppTheme.Layout.isPadIdiom))
             .background {
                 GeometryReader { geo in
                     Color.clear
                         .accessibilityHidden(true)
-                        .onAppear { width = geo.size.width }
-                        .onChange(of: geo.size.width) { _, newWidth in
-                            width = newWidth
+                        .onAppear { size = geo.size }
+                        .onChange(of: geo.size) { _, newSize in
+                            size = newSize
                         }
                 }
             }
@@ -1019,10 +1073,7 @@ extension View {
     /// a drag indicator, and the standard container corner radius. There is no Close
     /// or Done — swipe down to dismiss.
     func guideHalfSheetPresentation() -> some View {
-        self
-            .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
-            .presentationCornerRadius(AppTheme.containerRadius)
+        guideTaskSheet(.form)
     }
 }
 
@@ -1718,6 +1769,7 @@ struct GuidePressStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed && !reduceMotion ? MotionTokens.pressScale : 1)
             .opacity(configuration.isPressed ? 0.92 : 1)
             .guideAnimation(MotionTokens.press, value: configuration.isPressed)
+            .hoverEffect(.highlight, isEnabled: AppTheme.Layout.isPadIdiom)
     }
 }
 
@@ -3037,3 +3089,214 @@ extension AppTheme {
         static let duration: TimeInterval = 0.55
     }
 }
+
+/// Sum natural content and pinned-footer heights, independently of the sheet viewport.
+private struct GuideSheetContentHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value += nextValue() }
+}
+
+private struct GuideContentSizedSheetModifier: ViewModifier {
+    @Environment(\.guideContainerSize) private var container
+    @State private var contentHeight = AppTheme.Layout.Sheet.initialHeight
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if AppTheme.Layout.isPadIdiom {
+            let size = AppTheme.Layout.Sheet.size(contentHeight: contentHeight, container: container)
+            let sized = content
+                .frame(width: size.width, height: size.height)
+                .onPreferenceChange(GuideSheetContentHeightKey.self) { height in
+                    guard height > 0, abs(contentHeight - height) > 1 else { return }
+                    contentHeight = height
+                }
+            if #available(iOS 18.0, *) {
+                sized.presentationSizing(.fitted)
+            } else {
+                // A native popover on iOS 17 also honours its content's explicit size.
+                sized
+            }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    func guideSheetHeightMeasurement() -> some View {
+        background {
+            GeometryReader { proxy in
+                Color.clear.preference(key: GuideSheetContentHeightKey.self, value: proxy.size.height)
+            }
+        }
+    }
+
+    func guideContentSizedSheet() -> some View {
+        modifier(GuideContentSizedSheetModifier())
+    }
+}
+
+/// Presentation describes the task, while SwiftUI owns adaptation and native modal chrome.
+enum GuideTaskSheetRole { case form, reader }
+
+private struct GuideTaskSheetModifier: ViewModifier {
+    @Environment(\.guideContainerSize) private var container
+    var role: GuideTaskSheetRole
+    var compactDetents: Set<PresentationDetent>
+    var selection: Binding<PresentationDetent>?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        // Let the system adapt form/page presentations as an iPad window resizes.
+        // Keeping this branch stable also preserves in-progress editor state.
+        if #available(iOS 18.0, *), AppTheme.Layout.isPadIdiom {
+            switch role {
+            case .form: content.presentationSizing(.form)
+            case .reader: content.presentationSizing(.page)
+            }
+        } else if AppTheme.Layout.isPadIdiom {
+            // iOS 17 has no presentationSizing. Keep the native sheet and offer
+            // a bounded form detent plus expansion for large text and keyboards.
+            let size = AppTheme.Layout.Sheet.size(
+                contentHeight: AppTheme.Layout.Sheet.initialHeight, container: container
+            )
+            content
+                .presentationDetents(role == .form ? [.height(size.height), .large] : [.large])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(AppTheme.containerRadius)
+        } else {
+            Group {
+                if let selection {
+                    content.presentationDetents(compactDetents, selection: selection)
+                } else {
+                    content.presentationDetents(compactDetents)
+                }
+            }
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(AppTheme.containerRadius)
+        }
+    }
+}
+
+extension View {
+    func guideTaskSheet(_ role: GuideTaskSheetRole, compactDetents: Set<PresentationDetent> = [.medium, .large], selection: Binding<PresentationDetent>? = nil) -> some View {
+        modifier(GuideTaskSheetModifier(role: role, compactDetents: compactDetents, selection: selection))
+    }
+}
+
+private struct GuideTabSelectionKey: FocusedValueKey { typealias Value = Binding<AppTab> }
+private struct GuideSearchActionKey: FocusedValueKey { typealias Value = () -> Void }
+
+extension FocusedValues {
+    var guideTabSelection: Binding<AppTab>? {
+        get { self[GuideTabSelectionKey.self] }
+        set { self[GuideTabSelectionKey.self] = newValue }
+    }
+    var guideSearchAction: (() -> Void)? {
+        get { self[GuideSearchActionKey.self] }
+        set { self[GuideSearchActionKey.self] = newValue }
+    }
+}
+
+struct GuideAppCommands: Commands {
+    @FocusedBinding(\.guideTabSelection) private var tab: AppTab?
+    @FocusedValue(\.guideSearchAction) private var searchAction
+
+    var body: some Commands {
+        CommandMenu("Navigate") {
+            Button("Today") { tab = .today }.keyboardShortcut("1").disabled(tab == nil)
+            Button("Learn") { tab = .pray }.keyboardShortcut("2").disabled(tab == nil)
+            Button("Feasts") { tab = .calendar }.keyboardShortcut("3").disabled(tab == nil)
+            Button("Profile") { tab = .intentions }.keyboardShortcut("4").disabled(tab == nil)
+        }
+        CommandGroup(after: .textEditing) {
+            Button("Find") {
+                guard !GuideTourStore.shared.isActive else { return }
+                searchAction?()
+            }
+                .keyboardShortcut("f")
+                .disabled(searchAction == nil)
+        }
+    }
+}
+
+
+/// Older UIKit bars have no large-title toolbar slot. Preserve their native title
+/// and collapse behaviour, but align the bar's content margins with our page column.
+private struct GuideLegacyNavigationColumn: ViewModifier {
+    @Environment(\.guideLayout) private var layout
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content
+        } else {
+            content.background {
+                #if canImport(UIKit)
+                GuideNavigationMarginBridge(layout: layout)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                #endif
+            }
+        }
+    }
+}
+
+#if canImport(UIKit)
+private struct GuideNavigationMarginBridge: UIViewControllerRepresentable {
+    var layout: AppTheme.Layout.Metrics
+
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.layout = layout
+        controller.applyMargins()
+    }
+
+    final class Controller: UIViewController {
+        private final class MarginBox: NSObject {
+            let value: NSDirectionalEdgeInsets
+            init(_ value: NSDirectionalEdgeInsets) { self.value = value }
+        }
+        // Pushed pages share a bar. Capture its system margins once, so a new
+        // page cannot mistake the preceding page's column inset for the default.
+        private static let systemMargins = NSMapTable<UINavigationBar, MarginBox>(
+            keyOptions: .weakMemory, valueOptions: .strongMemory
+        )
+        var layout = AppTheme.Layout.compact
+
+        override func loadView() {
+            view = UIView()
+            view.isUserInteractionEnabled = false
+            view.accessibilityElementsHidden = true
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            applyMargins()
+        }
+
+        override func viewDidLayoutSubviews() {
+            super.viewDidLayoutSubviews()
+            applyMargins()
+        }
+
+        func applyMargins() {
+            guard AppTheme.Layout.isPadIdiom,
+                  let bar = navigationController?.navigationBar, bar.bounds.width > 0 else { return }
+            if Self.systemMargins.object(forKey: bar) == nil {
+                Self.systemMargins.setObject(MarginBox(bar.directionalLayoutMargins), forKey: bar)
+            }
+            guard var margins = Self.systemMargins.object(forKey: bar)?.value else { return }
+            if layout.readableWidth.isFinite {
+                let inset = AppTheme.Layout.navigationColumnInset(width: bar.bounds.width, metrics: layout)
+                margins.leading = inset
+                margins.trailing = inset
+            }
+            let current = bar.directionalLayoutMargins
+            if current.leading != margins.leading || current.trailing != margins.trailing {
+                bar.directionalLayoutMargins = margins
+            }
+        }
+    }
+}
+#endif

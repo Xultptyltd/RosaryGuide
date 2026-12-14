@@ -12,6 +12,7 @@ const {
   getDoc,
   getDocs,
   serverTimestamp,
+  runTransaction,
   setDoc,
   updateDoc,
 } = require("firebase/firestore");
@@ -112,6 +113,19 @@ async function main() {
     const aliceDoc = doc(alice, "users/alice/intentions", VALID_ID);
     const bobDocFromAlice = doc(alice, "users/bob/intentions", VALID_ID);
 
+    // Deny anonymous and other-account access for every supported private path,
+    // including list queries and mutation attempts, not just single-document reads.
+    for (const outsider of [anon, bob]) {
+      for (const path of ["meta/preferences", "meta/progress", `intentions/${VALID_ID}`]) {
+        const target = doc(outsider, `users/alice/${path}`);
+        await assertFails(getDoc(target));
+        await assertFails(setDoc(target, path.startsWith("intentions/") ? validIntention() : path.endsWith("preferences") ? validPreferences() : validProgress()));
+        await assertFails(updateDoc(target, { updatedAt: new Date() }));
+        await assertFails(deleteDoc(target));
+      }
+      await assertFails(getDocs(collection(outsider, "users/alice/meta")));
+      await assertFails(getDocs(collection(outsider, "users/alice/intentions")));
+    }
     await assertFails(getDoc(doc(anon, "users/alice/intentions", VALID_ID)));
     await assertSucceeds(setDoc(aliceDoc, validIntention()));
     await assertSucceeds(getDoc(aliceDoc));
@@ -233,6 +247,22 @@ async function main() {
     await assertSucceeds(deleteDoc(progress));
 
     await assertSucceeds(deleteDoc(aliceDoc));
+    await assertSucceeds(setDoc(aliceDoc, validIntention({carryBase: 10, carryCounts: {[VALID_ID]: 1}, timesCarried: 11})));
+    await assertFails(setDoc(aliceDoc, validIntention({carryBase: -1})));
+    await assertFails(setDoc(aliceDoc, validIntention({carryBase: "10"})));
+    await assertFails(setDoc(aliceDoc, validIntention({carryCounts: []})));
+    await assertFails(setDoc(aliceDoc, validIntention({carryCounts: Object.fromEntries(Array.from({length: 1025}, (_, i) => [`d${i}`, 1]))})));
+    await assertSucceeds(setDoc(aliceDoc, validIntention({carryBase: 10, carryCounts: {}, timesCarried: 10})));
+    async function addOfflineComponent(device) {
+      await runTransaction(alice, async tx => {
+        const current = (await tx.get(aliceDoc)).data();
+        const carryCounts = {...current.carryCounts, [device]: Math.max(current.carryCounts[device] || 0, 1)};
+        tx.set(aliceDoc, {...current, carryCounts, timesCarried: current.carryBase + Object.values(carryCounts).reduce((a, b) => a + b, 0)});
+      });
+    }
+    await Promise.all([addOfflineComponent(VALID_ID), addOfflineComponent("22222222-2222-4222-8222-222222222222")]);
+    await addOfflineComponent(VALID_ID);
+    if ((await getDoc(aliceDoc)).data().timesCarried !== 12) throw new Error("Concurrent offering counts were lost or duplicated");
     console.log("All Firestore rules tests passed.");
   } finally {
     await testEnv.cleanup();

@@ -3,6 +3,7 @@ import UIKit
 
 
 struct OfferView: View {
+    @State private var guideTour = GuideTourStore.shared
     @Environment(OfferStore.self) private var offer
     @Environment(AuthStore.self) private var auth
     /// Apple or Google, the same two sign-in routes as Settings and onboarding.
@@ -274,8 +275,6 @@ struct OfferView: View {
                     }
                 }
 
-
-
                 if let papal = visiblePapalSuggestion {
                     // Divides your intentions (card or list) from the Holy Father's; the stack supplies the spacing.
                     GuideSectionBoundary(verticalSpacing: 0)
@@ -285,7 +284,6 @@ struct OfferView: View {
                 }
 
                 if !auth.isSignedIn {
-                    // Once this month's papal intention is added its card is gone, so divide the list from the backup card.
                     // Divides the Holy Father's card (or the list) from the backup card.
                     GuideSectionBoundary(verticalSpacing: 0)
                     GuestBackupCard { showSignIn = true }
@@ -317,6 +315,13 @@ struct OfferView: View {
             }
         }
         .guideTabBarPadding()
+        .task(id: guideTour.step) {
+            guard guideTour.step == .profile else { return }
+            navigationPath = NavigationPath()
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled else { return }
+            proxy.scrollTo(GuideTourStep.profile, anchor: .center)
+        }
         #if DEBUG
         // `-RGDebugProfileBackup`: scrolls to the create-account card for screenshots.
         .task {
@@ -353,6 +358,7 @@ struct OfferView: View {
                 .foregroundStyle(palette.textSecondary)
                 .padding(.top, AppTheme.Space.xs)
             PillButton(title: "Add intention", action: startAddingIntention)
+                .guideTourTarget(.profile)
                 .padding(.top, AppTheme.Space.lg)
         }
         .multilineTextAlignment(.center)
@@ -548,13 +554,12 @@ struct OfferView: View {
     }
 
     private var visiblePapalSuggestion: SuggestedIntention? {
-        guard let papalSuggestion, !hasAdoptedThisMonthsPapal(papalSuggestion) else { return nil }
-        return papalSuggestion
+        papalSuggestion
     }
 
     /// Matches on the month's id. A title match only counts for an untagged intention
     /// (typed by hand), so an earlier month's tagged intention with the same wording
-    /// never hides a new month's card.
+    /// never marks a new month's card as added.
     private func hasAdoptedThisMonthsPapal(_ item: SuggestedIntention) -> Bool {
         PapalIntention.isAdded(item, among: offer.sortedIntentions)
     }
@@ -605,6 +610,7 @@ struct OfferView: View {
                     .buttonStyle(.plain)
                     .guidePressable()
                     .accessibilityLabel("Add an intention")
+                    .guideTourTarget(.profile)
                 }
             }
         }
@@ -2773,7 +2779,7 @@ struct IntentionEditorSheet: View {
                 Text("This will delete “\(editingItem?.title ?? "this intention")” from your intentions.")
             }
         }
-        .presentationDragIndicator(.visible)
+        .guideTaskSheet(.form, compactDetents: [.large])
     }
 
     private var canSaveIntention: Bool {

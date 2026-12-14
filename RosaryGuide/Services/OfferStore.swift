@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import FirebaseFirestore
 import Observation
 
@@ -368,8 +369,20 @@ final class OfferStore {
 
     func recordCarry(id: UUID) {
         guard let idx = intentions.firstIndex(where: { $0.id == id }), !intentions[idx].isExpired else { return }
-        intentions[idx].timesCarried += 1
-        intentions[idx].lastCarriedAt = Date()
+        let key = "offer.carryDeviceId"
+        // A restored backup must not give a second device the same counter component.
+        let device = UIDevice.current.identifierForVendor?.uuidString ?? defaults.string(forKey: key) ?? UUID().uuidString
+        defaults.set(device, forKey: key)
+        let item = intentions[idx]
+        let base = item.carryBase ?? max(0, item.timesCarried - item.carryCounts.values.reduce(0, +))
+        var counts = item.carryCounts
+        counts[device] = min(100000, (counts[device] ?? 0) + 1)
+        var updated = item
+        updated.carryBase = base
+        updated.carryCounts = counts
+        updated.timesCarried = min(100000, base + counts.values.reduce(0, +))
+        updated.lastCarriedAt = Date()
+        intentions[idx] = updated
     }
 
     func intention(id: UUID) -> OfferIntention? {
@@ -592,12 +605,12 @@ enum IntentionMerge {
                 }
                 deleted[item.id] = nil
             }
-            if let mine = localByID[item.id], let localEdit = mine.updatedAt, localEdit > remoteEdit {
-                merged.append(mine)
-                if !isFromCache { toUpload.append(mine) }
-            } else {
-                merged.append(item)
-            }
+            if let mine = localByID[item.id] {
+                let metadata = (mine.updatedAt ?? .distantPast) > remoteEdit ? mine : item
+                let value = mine.mergingCarry(with: item, metadata: metadata)
+                merged.append(value)
+                if !isFromCache && value != item { toUpload.append(value) }
+            } else { merged.append(item) }
         }
 
         var localOnly = local.filter { !remoteIDs.contains($0.id) && deleted[$0.id] == nil }

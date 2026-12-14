@@ -149,6 +149,7 @@ struct CompletionView: View {
                 )
             }
             .tint(palette.accentText)
+            .guideTaskSheet(.reader)
         }
         .onPreferenceChange(SlotFrameKey.self) { rect in
             guard rect.width > 1, rect.height > 1 else { return }

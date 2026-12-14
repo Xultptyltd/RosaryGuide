@@ -5,6 +5,17 @@ import FirebaseFirestore
 
 /// Merge and conflict rules for data that follows the account between devices.
 final class IntentionMergeTests: XCTestCase {
+    func testOfflineCarryCountersMergeWithoutDoubleCounting() {
+        let id = UUID()
+        let a = OfferIntention(id: id, title: "Shared", timesCarried: 11, carryBase: 10, carryCounts: ["A": 1])
+        let b = OfferIntention(id: id, title: "Shared", timesCarried: 11, carryBase: 10, carryCounts: ["B": 1])
+        let merged = a.mergingCarry(with: b, metadata: b)
+        XCTAssertEqual(merged.timesCarried, 12)
+        XCTAssertEqual(merged.mergingCarry(with: a, metadata: merged).timesCarried, 12)
+        let decoded = try! JSONDecoder().decode(OfferIntention.self, from: JSONEncoder().encode(merged))
+        XCTAssertEqual(decoded.carryCounts, merged.carryCounts)
+    }
+
     private let t0 = Date(timeIntervalSince1970: 1_790_000_000)
 
     private func intention(_ id: UUID, _ title: String, editedAt offset: TimeInterval?) -> OfferIntention {

@@ -121,6 +121,8 @@ struct OfferIntention: Identifiable, Hashable, Sendable {
     var title: String
     var note: String?
     var timesCarried: Int
+    var carryBase: Int? = nil
+    var carryCounts: [String: Int] = [:]
     var isPinned: Bool
     var createdAt: Date
     var lastCarriedAt: Date?
@@ -155,11 +157,15 @@ struct OfferIntention: Identifiable, Hashable, Sendable {
         emoji: String? = nil,
         suggestOn: [MysterySetKind] = [],
         updatedAt: Date? = nil,
-        archivedAt: Date? = nil
+        archivedAt: Date? = nil,
+        carryBase: Int? = nil,
+        carryCounts: [String: Int] = [:]
     ) {
         self.id = id
         self.title = title
         self.note = note
+        self.carryBase = carryBase
+        self.carryCounts = carryCounts
         self.timesCarried = timesCarried
         self.isPinned = isPinned
         self.createdAt = createdAt
@@ -238,7 +244,7 @@ struct OfferIntention: Identifiable, Hashable, Sendable {
 extension OfferIntention: Codable {
     enum CodingKeys: String, CodingKey {
         case id, title, note, timesCarried, isPinned, createdAt, lastCarriedAt, expiresAt, sourceId, category, accent, emoji, suggestOn
-        case updatedAt, archivedAt
+        case updatedAt, archivedAt, carryBase, carryCounts
     }
 
     init(from decoder: Decoder) throws {
@@ -247,6 +253,8 @@ extension OfferIntention: Codable {
         title = try c.decode(String.self, forKey: .title)
         note = try c.decodeIfPresent(String.self, forKey: .note)
         timesCarried = try c.decodeIfPresent(Int.self, forKey: .timesCarried) ?? 0
+        carryBase = try c.decodeIfPresent(Int.self, forKey: .carryBase)
+        carryCounts = try c.decodeIfPresent([String: Int].self, forKey: .carryCounts) ?? [:]
         isPinned = try c.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
         lastCarriedAt = try c.decodeIfPresent(Date.self, forKey: .lastCarriedAt)
@@ -267,6 +275,8 @@ extension OfferIntention: Codable {
         try c.encode(title, forKey: .title)
         try c.encodeIfPresent(note, forKey: .note)
         try c.encode(timesCarried, forKey: .timesCarried)
+        try c.encodeIfPresent(carryBase, forKey: .carryBase)
+        if !carryCounts.isEmpty { try c.encode(carryCounts, forKey: .carryCounts) }
         try c.encode(isPinned, forKey: .isPinned)
         try c.encode(createdAt, forKey: .createdAt)
         try c.encodeIfPresent(lastCarriedAt, forKey: .lastCarriedAt)
@@ -304,5 +314,25 @@ enum IntentionListing {
         let bRecency = recency(b)
         if aRecency != bRecency { return aRecency > bRecency }
         return a.title.localizedCaseInsensitiveCompare(b.title) == .orderedAscending
+    }
+}
+
+/// Grow-only device components make repeated snapshots idempotent and offline offerings additive.
+extension OfferIntention {
+    func mergingCarry(with other: OfferIntention, metadata: OfferIntention) -> OfferIntention {
+        var value = metadata
+        value.lastCarriedAt = [lastCarriedAt, other.lastCarriedAt].compactMap { $0 }.max()
+        if carryBase == nil && other.carryBase == nil && carryCounts.isEmpty && other.carryCounts.isEmpty {
+            value.timesCarried = max(timesCarried, other.timesCarried)
+            return value
+        }
+        var counts = carryCounts
+        for (key, count) in other.carryCounts { counts[key] = max(counts[key] ?? 0, count) }
+        let total = min(100000, counts.values.reduce(0) { $0 + max(0, min(100000, $1)) })
+        let base = max(carryBase ?? max(0, timesCarried - total), other.carryBase ?? max(0, other.timesCarried - total))
+        value.carryBase = base
+        value.carryCounts = counts
+        value.timesCarried = min(100000, base + total)
+        return value
     }
 }

@@ -62,6 +62,7 @@ struct MysteryArtworkView: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.pageStyle) private var pageStyle
+    @Environment(\.guideLayout) private var layout
     @Environment(\.palette) private var palette
 
     var body: some View {
@@ -81,6 +82,7 @@ struct MysteryArtworkView: View {
             let tall = kind == .heroTall
             let path = ArtCatalog.heroPath(set: set, scheme: colorScheme, tall: tall)
             FocusedRasterImage(
+                contentMode: layout.readableWidth.isFinite ? .fit : .fill,
                 directory: path.directory,
                 name: path.name,
                 focus: tall ? UnitPoint(x: 0.5, y: 0.28) : ArtCatalog.heroWideFocus(set: set),
@@ -282,18 +284,19 @@ struct GuideSectionDivider: View {
     @Environment(\.palette) private var palette
     var inset: CGFloat = 0
 
+    @ViewBuilder
     var body: some View {
-        HStack(spacing: 0) {
-            endpoint("SectionDividerLeft")
-            Rectangle()
-                .fill(fill)
-                .frame(height: AppTheme.Component.sectionDividerHeight)
-            endpoint("SectionDividerRight")
+        if AppTheme.Layout.showsSectionDividers(isPad: AppTheme.Layout.isPadIdiom) {
+            HStack(spacing: 0) {
+                endpoint("SectionDividerLeft")
+                Rectangle().fill(fill).frame(height: AppTheme.Component.sectionDividerHeight)
+                endpoint("SectionDividerRight")
+            }
+            .padding(.horizontal, inset)
+            .frame(maxWidth: .infinity)
+            .frame(height: AppTheme.Component.sectionDividerEndpointHeight)
+            .accessibilityHidden(true)
         }
-        .padding(.horizontal, inset)
-        .frame(maxWidth: .infinity)
-        .frame(height: AppTheme.Component.sectionDividerEndpointHeight)
-        .accessibilityHidden(true)
     }
 
     private func endpoint(_ name: String) -> some View {
@@ -311,13 +314,24 @@ struct GuideSectionDivider: View {
 
 /// Shared full-bleed section boundary with 16pt clear space above and below.
 struct GuideSectionBoundary: View {
+    @Environment(\.guideLayout) private var layout
     var gutter: CGFloat = AppTheme.gutter
-    /// Set to zero when the enclosing stack already supplies the section spacing.
+    /// Zero means the enclosing stack supplies the spacing around this boundary.
     var verticalSpacing: CGFloat = AppTheme.Space.lg
+
+    @ViewBuilder
     var body: some View {
-        GuideSectionDivider()
-            .padding(.horizontal, -gutter)
-            .padding(.vertical, verticalSpacing)
+        if AppTheme.Layout.isPadIdiom {
+            Color.clear
+                .frame(height: verticalSpacing == 0
+                       ? max(0, layout.sectionSpacing - 2 * AppTheme.Space.lg)
+                       : layout.sectionSpacing)
+                .accessibilityHidden(true)
+        } else {
+            GuideSectionDivider()
+                .padding(.horizontal, -gutter)
+                .padding(.vertical, verticalSpacing)
+        }
     }
 }
 

@@ -8,6 +8,7 @@ struct HomeStreakControl: View {
     @Environment(DayClock.self) private var dayClock
     @Environment(ProfileHistoryNavigation.self) private var profileHistory
     @Environment(\.palette) private var palette
+    @Environment(\.horizontalSizeClass) private var hostSizeClass
 
     @State private var showingDetail = false
     /// Set by "See all history"; the Profile History push waits until this sheet has closed.
@@ -43,18 +44,21 @@ struct HomeStreakControl: View {
         .accessibilityLabel(headerAccessibilityLabel)
         .accessibilityHint("Shows your prayer and app streaks.")
         .accessibilityAddTraits(.isButton)
-        .sheet(isPresented: $showingDetail, onDismiss: {
-            guard openHistoryAfterDismiss else { return }
-            openHistoryAfterDismiss = false
-            profileHistory.requestProfileHistory()
-        }) {
+        .popover(isPresented: $showingDetail, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
             StreaksDetailSheet {
                 openHistoryAfterDismiss = true
                 showingDetail = false
             }
-            .modifier(StreaksPresentation(detent: $detent))
-            .presentationDragIndicator(.visible)
-            .presentationCornerRadius(AppTheme.containerRadius)
+            .modifier(StreaksPresentation(
+                detent: $detent,
+                usesPopover: AppTheme.Layout.usesUtilityPopover(sizeClass: hostSizeClass, isPad: AppTheme.Layout.isPadIdiom)
+            ))
+            .presentationCompactAdaptation(.sheet)
+            .onDisappear {
+                guard openHistoryAfterDismiss else { return }
+                openHistoryAfterDismiss = false
+                profileHistory.requestProfileHistory()
+            }
         }
         #if DEBUG
         .task {
@@ -169,7 +173,9 @@ private struct StreaksDetailSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .guideSheetInsets()
             .guideReadableColumn()
+            .guideSheetHeightMeasurement()
         }
+        .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             streaksFooter
         }
@@ -186,6 +192,8 @@ private struct StreaksDetailSheet: View {
             .guideScreenMargins()
             .padding(.top, AppTheme.Space.md)
             .padding(.bottom, AppTheme.Space.md)
+            .guideReadableColumn()
+            .guideSheetHeightMeasurement()
             .background {
                 palette.bg
                     .ignoresSafeArea(edges: .bottom)
@@ -286,19 +294,20 @@ private struct StreaksDetailSheet: View {
     }
 }
 
-/// iPad needs a page-sized presentation; the default form sheet can be shorter
-/// than its large detent. Keep the scrollable medium/large sheet on iPhone.
+/// Utility sheets use the shared content-sizing policy; iPhone keeps its detents.
 private struct StreaksPresentation: ViewModifier {
     @Binding var detent: PresentationDetent
+    var usesPopover: Bool
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if #available(iOS 18.0, *), AppTheme.Layout.isPadIdiom {
-            content
-                .presentationSizing(.page)
-                .presentationDetents([.large])
+        if usesPopover {
+            content.guideContentSizedSheet()
         } else {
-            content.presentationDetents([.medium, .large], selection: $detent)
+            content
+                .presentationDetents([.medium, .large], selection: $detent)
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(AppTheme.containerRadius)
         }
     }
 }

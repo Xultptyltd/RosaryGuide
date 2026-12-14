@@ -59,7 +59,23 @@ private final class FirestoreIntentionRepository: IntentionRepository {
     }
 
     func upsert(_ intention: OfferIntention, uid: String) async throws {
-        try await document(id: intention.id, uid: uid).setData(intention.firestoreData(), merge: false)
+        let ref = document(id: intention.id, uid: uid)
+        _ = try await database().runTransaction { transaction, errorPointer in
+            do {
+                let snapshot = try transaction.getDocument(ref)
+                let existing = snapshot.data().flatMap { OfferIntention(firestoreId: intention.id.uuidString, data: $0) }
+                let value: OfferIntention
+                if let existing {
+                    let metadata = (intention.updatedAt ?? .distantPast) > (existing.updatedAt ?? .distantPast) ? intention : existing
+                    value = intention.mergingCarry(with: existing, metadata: metadata)
+                } else { value = intention }
+                transaction.setData(value.firestoreData(), forDocument: ref)
+                return nil
+            } catch {
+                errorPointer?.pointee = error as NSError
+                return nil
+            }
+        }
     }
 
     func delete(id: UUID, uid: String) async throws {
@@ -160,7 +176,9 @@ extension OfferIntention {
             emoji: emoji?.isEmpty == false ? emoji : nil,
             suggestOn: suggestOn,
             updatedAt: updatedAt,
-            archivedAt: archivedAt
+            archivedAt: archivedAt,
+            carryBase: data["carryBase"] as? Int,
+            carryCounts: (data["carryCounts"] as? [String: Int] ?? [:]).filter { UUID(uuidString: $0.key) != nil && (0...100000).contains($0.value) }
         )
     }
 
@@ -178,9 +196,9 @@ extension OfferIntention {
             "updatedAt": updatedAt.map { Timestamp(date: $0) as Any } ?? FieldValue.serverTimestamp()
         ]
 
-        if let note {
-            data["note"] = note
-        }
+        if let carryBase { data["carryBase"] = carryBase }
+        if !carryCounts.isEmpty { data["carryCounts"] = carryCounts }
+        if let note { data["note"] = note }
         if let lastCarriedAt {
             data["lastCarriedAt"] = Timestamp(date: lastCarriedAt)
         }

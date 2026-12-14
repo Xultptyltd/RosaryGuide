@@ -14,6 +14,7 @@ struct RosaryGuideApp: App {
     /// Bumped after a sign-in: rebuilding the tabs closes every sheet and pushed page and
     /// starts on Home.
     @State private var rootGeneration = 0
+    @State private var guideTour = GuideTourStore.shared
     private var landing: AppLanding { AppLanding.shared }
     /// DEBUG `-RGDebugSignInTransition`: holds the sign-in screen up (even with a saved session)
     /// and plays the sign-in transition into Home, with no sign-in (`-RGDebugGuestTransition`:
@@ -54,7 +55,7 @@ struct RosaryGuideApp: App {
             isSignedIn: auth.isSignedIn,
             signedInThisLaunch: auth.interactiveSignIns > 0
         )
-        return showsApp && !isShowingSplash && landing.signInTransition == nil
+        return showsApp && didCompleteOnboarding && !guideTour.isActive && !isShowingSplash && landing.signInTransition == nil
     }
 
     var body: some Scene {
@@ -63,20 +64,20 @@ struct RosaryGuideApp: App {
                 ZStack {
                     // Signing in is optional (App Review 5.1.1(v)): guests use everything on this
                     // device, and an account only adds sync.
-                    let showsApp = !previewsSignInTransition && LaunchGate.showsApp(
-                        didCompleteOnboarding: didCompleteOnboarding, isSignedIn: auth.isSignedIn,
-                        signedInThisLaunch: auth.interactiveSignIns > 0)
+                    // First launch opens the real app. Education is a skippable tour,
+                    // while accounts remain available from Profile and Settings.
+                    let showsApp = !previewsSignInTransition
                     // After an onboarding sign-in, Home is built (hidden) under the sign-in screen
                     // during its success tick, so the plain cover isn't held while Home lays out.
                     if showsApp || landing.buildsHomeEarly {
-                        RootView()
+                        RootView(allowsTour: !isShowingSplash && landing.signInTransition == nil && showsApp)
                             .id(rootGeneration)
                             .opacity(showsApp ? 1 : 0)
                             .allowsHitTesting(showsApp)
                             .accessibilityHidden(!showsApp)
                     }
                     if !showsApp {
-                        OnboardingView {
+                        OnboardingView(startsAtSignIn: true) {
                             // A sign-in hands its cover over first, so Home opens under it.
                             withTransaction(AppLanding.still) {
                                 didCompleteOnboarding = true
@@ -198,30 +199,30 @@ struct RosaryGuideApp: App {
                     // screen finishes there, after its tick.
                     if auth.interactiveSignIns == 0 { didCompleteOnboarding = true }
                 } else if LaunchGate.returnsToOnboarding(previousUserID: previous, userID: userID) {
-                    // Signing out or deleting the account goes back to the sign-in screen, in
-                    // place: no cross-fade (it overlapped the tab content fading out and read
-                    // as a glitch).
+                    // Keep the app available as a guest after signing out or deletion.
+                    // A completed tour never becomes a prerequisite for using the app.
                     // Close Settings (or any cover) first, without animation. Swapping the
                     // tabs out from under an open cover left it orphaned, and UIKit shrank
                     // it into the bottom-left corner.
                     AppLanding.dismissPresentedInstantly()
-                    withTransaction(AppLanding.still) { didCompleteOnboarding = false }
+                    withTransaction(AppLanding.still) { didCompleteOnboarding = true }
                 }
             }
         }
+        .commands { GuideAppCommands() }
     }
 }
 
-/// Which screen the app opens on. Onboarding shows once; after that the app is always open,
-/// signed in or not. Signing in (from onboarding or Settings) only turns on sync.
+/// Account-transition and permission-timing eligibility. First launch now opens the
+/// real app with a contextual tour; optional sign-in only adds sync.
 enum LaunchGate {
-    /// Leaving an account (sign out or delete) shows onboarding again.
+    /// Identifies leaving an account so presented account screens can be dismissed.
     static func returnsToOnboarding(previousUserID: String?, userID: String?) -> Bool {
         previousUserID != nil && userID == nil
     }
 
-    /// A sign-in made on the onboarding screen keeps that screen up for its tick; the
-    /// app opens when onboarding completes.
+    /// Retained for account-transition timing: an interactive sign-in finishes its
+    /// success animation before post-onboarding prompts become eligible.
     static func showsApp(didCompleteOnboarding: Bool, isSignedIn: Bool, signedInThisLaunch: Bool = false) -> Bool {
         didCompleteOnboarding || (isSignedIn && !signedInThisLaunch)
     }

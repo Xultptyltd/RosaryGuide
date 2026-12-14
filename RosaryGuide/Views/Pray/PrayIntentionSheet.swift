@@ -6,6 +6,7 @@ struct PrayIntentionSheet: View {
     @Environment(OfferStore.self) private var offer
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.guideContainerSize) private var container
 
     @Binding var chosenId: UUID?
     @Binding var chosenTitle: String
@@ -37,9 +38,7 @@ struct PrayIntentionSheet: View {
     private var fittedDetent: PresentationDetent {
         guard contentHeight > 0 else { return .large }
         let total = contentHeight + sheetChromeHeight
-        let screen = UIApplication.shared.connectedScenes
-            .compactMap { ($0 as? UIWindowScene)?.screen.bounds.height }
-            .first ?? 800
+        let screen = container.height > 0 ? container.height : AppTheme.Layout.Sheet.initialHeight
         return total > screen * 0.9 ? .large : .height(ceil(total))
     }
 
@@ -120,7 +119,7 @@ struct PrayIntentionSheet: View {
                 chosenNote = ""
             }
         }
-        .presentationDetents(availableDetents, selection: $selectedDetent)
+        .guideTaskSheet(.form, compactDetents: availableDetents, selection: $selectedDetent)
         .onChange(of: fittedDetent, initial: true) { _, detent in
             selectedDetent = detent
         }

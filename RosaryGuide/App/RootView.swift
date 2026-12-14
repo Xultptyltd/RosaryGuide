@@ -70,6 +70,8 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable {
 }
 
 struct RootView: View {
+    var allowsTour = true
+    @State private var guideTour = GuideTourStore.shared
     @Environment(SettingsStore.self) private var settings
     @Environment(SessionStore.self) private var session
     @Environment(OfferStore.self) private var offer
@@ -84,6 +86,35 @@ struct RootView: View {
 
     var body: some View {
         rootTabs
+            .allowsHitTesting(!guideTour.isActive)
+            .accessibilityHidden(guideTour.isActive)
+            .overlayPreferenceValue(GuideTourTargets.self) { targets in
+                if allowsTour, let step = guideTour.step {
+                    GeometryReader { proxy in
+                        GuideTourOverlay(
+                            step: step, target: targets[step].map { proxy[$0] },
+                            size: proxy.size, safeInsets: proxy.safeAreaInsets,
+                            onBack: guideTour.back, onNext: guideTour.next, onFinish: guideTour.finish
+                        )
+                        .id(step)
+                    }
+                    .ignoresSafeArea()
+                }
+            }
+            .focusedSceneValue(\.guideTabSelection, prayLaunch == nil && !guideTour.isActive ? $tab : nil)
+            .task(id: allowsTour) {
+                guard allowsTour, prayLaunch == nil else { return }
+                if DebugHooks.has("-RGDebugTour") {
+                    let index = UserDefaults.standard.integer(forKey: "RGDebugTourStep")
+                    guideTour.start(at: GuideTourStep(rawValue: index) ?? .today)
+                } else {
+                    guideTour.startIfNeeded()
+                }
+            }
+            .onChange(of: guideTour.step) { _, step in
+                tab = step?.tab ?? .today
+                if step == nil { homeScrollReset += 1 }
+            }
             .onChange(of: deepLink.pending, initial: true) { _, pending in
                 if case .feast = pending { tab = .calendar }
             }

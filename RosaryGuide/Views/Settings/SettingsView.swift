@@ -35,7 +35,6 @@ struct SettingsView: View {
     @State private var isDeletingAccount = false
     @State private var accountDeletionError: String?
     @State private var mailUnavailableMessage: String?
-    @State private var showOnboardingPreview = false
     @State private var debugCustomiseRosary = DebugHooks.has("-RGDebugCustomiseRosary")
     @State private var debugNotifications = false
     /// Guest card sign-in; signing in here stays on Settings.
@@ -61,11 +60,10 @@ struct SettingsView: View {
         // own binding (same transition as a tap), 3 s apart after 6 s (past the launch splash),
         // for recordings.
         .task {
-            // `-RGDebugReplayWelcome`: opens the welcome pages (Replay welcome) for screenshots;
-            // add `-RGDebugOnboardingPage <n>` to start on page n.
+            // `-RGDebugReplayWelcome`: replays the contextual app tour from Settings.
             if DebugHooks.has("-RGDebugReplayWelcome") {
                 try? await Task.sleep(for: .seconds(2))
-                showOnboardingPreview = true
+                replayAppTour()
             }
             if DebugHooks.has("-RGDebugNotifications") {
                 try? await Task.sleep(for: .seconds(0.4))
@@ -81,11 +79,6 @@ struct SettingsView: View {
         #endif
         .fullScreenCover(isPresented: $showSignIn) {
             OnboardingView(startsAtSignIn: true) { showSignIn = false }
-        }
-        .fullScreenCover(isPresented: $showOnboardingPreview) {
-            OnboardingView(includesSignIn: false) {
-                showOnboardingPreview = false
-            }
         }
         .sheet(item: $mailDraft) { draft in
             SettingsMailComposer(draft: draft)
@@ -231,8 +224,8 @@ struct SettingsView: View {
                     GuideSectionBoundary()
 
                     SettingsSection(title: "About") {
-                        SettingsActionRow(title: "Replay welcome", icon: "sparkles", accessory: .navigation) {
-                            showOnboardingPreview = true
+                        SettingsActionRow(title: "Replay app tour", icon: "sparkles", accessory: .navigation) {
+                            replayAppTour()
                         }
                         SettingsNavigationRow(title: "Terms of service", icon: "doc.text", destination: .legal(.terms))
                         SettingsNavigationRow(title: "Privacy", icon: "hand.raised", destination: .legal(.privacy))
@@ -358,6 +351,15 @@ struct SettingsView: View {
 
     private var hasAppHistory: Bool {
         session.hasLocalHistory || !offer.intentions.isEmpty
+    }
+
+    private func replayAppTour() {
+        if let onClose { onClose() } else { dismiss() }
+        Task { @MainActor in
+            // Let Settings close through its own binding before the Root tour appears.
+            try? await Task.sleep(for: .milliseconds(500))
+            GuideTourStore.shared.start()
+        }
     }
 
     private func deleteAccount() {
@@ -1404,8 +1406,7 @@ struct RosarySettingsSheet: View {
                 }
             }
         }
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
+        .guideTaskSheet(.form, compactDetents: [.large])
     }
 }
 

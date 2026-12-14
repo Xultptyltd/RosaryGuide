@@ -4,6 +4,88 @@ import UIKit
 @testable import RosaryGuide
 
 final class ThemeTokenTests: XCTestCase {
+    @MainActor
+    func testAppTourSkipCompletionAndReplayArePersistent() {
+        let suite = "GuideTourTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let tour = GuideTourStore(defaults: defaults)
+        tour.startIfNeeded()
+        XCTAssertEqual(tour.step, .today)
+        tour.back()
+        XCTAssertEqual(tour.step, .today)
+        tour.next()
+        XCTAssertEqual(tour.step, .learn)
+        tour.finish() // Skip is final, just like completing all four steps.
+        XCTAssertNil(tour.step)
+        XCTAssertTrue(defaults.bool(forKey: "onboarding.completed"))
+        let relaunched = GuideTourStore(defaults: defaults)
+        relaunched.startIfNeeded()
+        XCTAssertFalse(relaunched.isActive)
+        relaunched.start(at: .profile) // Settings can replay after completion.
+        relaunched.next()
+        XCTAssertFalse(relaunched.isActive)
+    }
+
+    @MainActor
+    func testExistingUsersAreNotForcedThroughNewAppTour() {
+        let suite = "GuideTourExisting.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: "onboarding.completed")
+        let tour = GuideTourStore(defaults: defaults)
+        tour.startIfNeeded()
+        XCTAssertFalse(tour.isActive)
+        XCTAssertEqual(Set(GuideTourStep.allCases.map(\.tab)), Set(AppTab.allCases))
+    }
+
+    func testTourCardFitsSafeRegionNearTopAndBottomTargets() {
+        let safe = CGRect(x: 16, y: 60, width: 358, height: 700)
+        let card = CGSize(width: 340, height: 280)
+        for target in [CGRect(x: 20, y: 64, width: 120, height: 44), CGRect(x: 240, y: 680, width: 120, height: 44)] {
+            let center = GuideTourLayout.cardCenter(size: card, safe: safe, target: target)
+            let rect = CGRect(x: center.x - card.width / 2, y: center.y - card.height / 2, width: card.width, height: card.height)
+            XCTAssertTrue(safe.contains(rect))
+            XCTAssertFalse(rect.intersects(target))
+        }
+        XCTAssertEqual(GuideTourLayout.cardCenter(size: card, safe: safe, target: nil), CGPoint(x: safe.midX, y: safe.midY))
+    }
+
+    func testHomeDensityKeepsPhoneAndAdaptsIPadColumn() {
+        XCTAssertEqual(AppTheme.homeHeroHeight(viewport: 1376, capped: true), 280)
+        XCTAssertEqual(AppTheme.homeHeroHeight(viewport: 600, capped: true), 200)
+        XCTAssertEqual(AppTheme.homeHeroHeight(viewport: 900), 414)
+        let regular = AppTheme.Layout.regular
+        let card = AppTheme.Layout.Home.cardWidth(containerWidth: 720, gutter: 24, metrics: regular, accessibility: false)
+        XCTAssertEqual(card * 2 + regular.stackSpacing + regular.screenMargin * 2, 720)
+        XCTAssertEqual(AppTheme.Layout.Home.cardWidth(containerWidth: 720, gutter: 24, metrics: regular, accessibility: true), 672)
+        XCTAssertEqual(AppTheme.Layout.Home.cardWidth(containerWidth: 500, gutter: 24, metrics: regular, accessibility: false), 452)
+        XCTAssertEqual(AppTheme.Layout.Home.cardWidth(containerWidth: 390, gutter: 16, metrics: AppTheme.Layout.compact, accessibility: false), 332)
+    }
+
+    func testNavigationColumnMarginsFollowWindowWidth() {
+        XCTAssertEqual(AppTheme.Layout.navigationColumnInset(width: 1032, metrics: AppTheme.Layout.regular), 180)
+        XCTAssertEqual(AppTheme.Layout.navigationColumnInset(width: 744, metrics: AppTheme.Layout.regular), 36)
+        XCTAssertEqual(AppTheme.Layout.navigationColumnInset(width: 500, metrics: AppTheme.Layout.compact), 16)
+        XCTAssertEqual(AppTheme.Layout.navigationColumnInset(width: 600, metrics: AppTheme.Layout.regular), 24)
+    }
+
+    func testUtilityPresentationAdaptsToDeviceAndAvailableWidth() {
+        XCTAssertTrue(AppTheme.Layout.usesUtilityPopover(sizeClass: .regular, isPad: true))
+        XCTAssertFalse(AppTheme.Layout.usesUtilityPopover(sizeClass: .compact, isPad: true))
+        XCTAssertFalse(AppTheme.Layout.usesUtilityPopover(sizeClass: .regular, isPad: false))
+        XCTAssertFalse(AppTheme.Layout.showsSectionDividers(isPad: true))
+        XCTAssertTrue(AppTheme.Layout.showsSectionDividers(isPad: false))
+    }
+
+    func testUtilitySheetFitsContentAndCapsHeightToItsWindow() {
+        let portrait = AppTheme.Layout.Sheet.size(contentHeight: 600, container: CGSize(width: 1024, height: 1366))
+        XCTAssertEqual(portrait, CGSize(width: 560, height: 600))
+        let shortWindow = AppTheme.Layout.Sheet.size(contentHeight: 1200, container: CGSize(width: 500, height: 600))
+        XCTAssertEqual(shortWindow.width, 452)
+        XCTAssertEqual(shortWindow.height, 510)
+    }
+
     func testHomeTitleSizeMatchesWebsiteClamp() {
         XCTAssertEqual(AppTheme.homeTitleSize(width: 320), 38.4, accuracy: 0.05)
         XCTAssertEqual(AppTheme.homeTitleSize(width: 390), 390 * 0.115, accuracy: 0.05)

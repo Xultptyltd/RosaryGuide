@@ -9,6 +9,7 @@ private struct HomeCTABottomPreferenceKey: PreferenceKey {
 }
 
 struct HomeView: View {
+    @State private var guideTour = GuideTourStore.shared
     @Environment(SettingsStore.self) private var settings
     @Environment(SessionStore.self) private var session
     @Environment(OfferStore.self) private var offer
@@ -133,6 +134,12 @@ struct HomeView: View {
                     }
                     .frame(width: viewport.width, alignment: .top)
                 }
+                .task(id: guideTour.step) {
+                    guard guideTour.step == .today else { return }
+                    try? await Task.sleep(for: .milliseconds(150))
+                    guard !Task.isCancelled else { return }
+                    proxy.scrollTo(GuideTourStep.today, anchor: .center)
+                }
                 // System tab-bar safe area plus a content margin, so the last card can
                 // scroll fully clear of the liquid tab bar.
                 .guideTabBarPadding()
@@ -223,9 +230,7 @@ struct HomeView: View {
             }
         }) { item in
             weekFeastSheet(item)
-                .presentationDetents([.height(weekFeastSheetHeight(for: item)), .large])
-                .presentationDragIndicator(.visible)
-                .presentationCornerRadius(AppTheme.containerRadius)
+                .guideTaskSheet(.form, compactDetents: [.height(weekFeastSheetHeight(for: item)), .large])
         }
         .sheet(item: $selectedMysteryDetail, onDismiss: {
             // Leave the Home rail on the last mystery read, so closing feels continuous.
@@ -239,15 +244,11 @@ struct HomeView: View {
             }
         }) { mystery in
             mysteryDetailPager(startingAt: mystery)
-                .presentationDetents([.height(mysteryDetailSheetHeight(for: mystery)), .large])
-                .presentationDragIndicator(.visible)
-                .presentationCornerRadius(AppTheme.containerRadius)
+                .guideTaskSheet(.reader, compactDetents: [.height(mysteryDetailSheetHeight(for: mystery)), .large])
         }
         .sheet(item: $selectedLiturgicalVerse) { verse in
             liturgicalVerseSheet(verse)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-                .presentationCornerRadius(AppTheme.containerRadius)
+                .guideTaskSheet(.reader)
         }
 
     }
@@ -279,6 +280,7 @@ struct HomeView: View {
             palette.groupedBackground
             MysteryArtworkView(set: currentSet, kind: .heroTall)
                 .frame(height: AppTheme.homeHeroHeight(viewport: viewport, capped: guideLayout.readableWidth.isFinite) + topInset)
+                .guideReadableColumn()
                 .clipped()
                 .overlay {
                     LinearGradient(
@@ -397,6 +399,7 @@ struct HomeView: View {
                 .padding(.top, AppTheme.Space.xl)
 
             primaryTodayCTA
+                .guideTourTarget(.today)
                 .padding(.top, AppTheme.Space.lg)
                 .background {
                     GeometryReader { geometry in
@@ -977,7 +980,7 @@ struct HomeView: View {
     }
 
     private var homeMysteryTitle: String {
-        "\(currentSet.shortName)\nMysteries"
+        guideLayout.readableWidth.isFinite ? "\(currentSet.shortName) Mysteries" : "\(currentSet.shortName)\nMysteries"
     }
 
 
@@ -986,9 +989,12 @@ struct HomeView: View {
             GuideSectionLabel(text: mysteryRailTitle, prominence: .strong)
                 .padding(.bottom, AppTheme.sectionTitleGap)
             GeometryReader { geo in
-                let cardWidth = (geo.size.width * AppTheme.Component.mysteryCardWidthFraction).rounded()
+                let cardWidth = AppTheme.Layout.Home.cardWidth(
+                    containerWidth: geo.size.width, gutter: gutter, metrics: guideLayout,
+                    accessibility: dynamicTypeSize.isAccessibilitySize
+                )
                 ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: AppTheme.Space.md) {
+                    LazyHStack(alignment: .top, spacing: guideLayout.readableWidth.isFinite ? guideLayout.stackSpacing : AppTheme.Space.md) {
                         ForEach(mysteries) { mystery in
                             mysteryCard(mystery)
                                 .frame(width: cardWidth)
@@ -1014,11 +1020,16 @@ struct HomeView: View {
         }
     }
 
-    /// Art (85% width at `mysteryCardArtAspect`) plus room for caption, two title lines and the
-    /// fruit row; accessibility sizes get more so nothing clips.
+    /// Use the same card geometry as the rail so both cards and their text fit.
     private var mysteryRailHeight: CGFloat {
-        let width = (min(viewport.width, guideLayout.readableWidth) * AppTheme.Component.mysteryCardWidthFraction).rounded()
-        let text: CGFloat = dynamicTypeSize.isAccessibilitySize ? 380 : (dynamicTypeSize >= .xxLarge ? 160 : 104)
+        let width = AppTheme.Layout.Home.cardWidth(
+            containerWidth: min(viewport.width, guideLayout.readableWidth),
+            gutter: AppTheme.gutter(for: viewport.width), metrics: guideLayout,
+            accessibility: dynamicTypeSize.isAccessibilitySize
+        )
+        let regularText = dynamicTypeSize >= .xxLarge ? 260 : AppTheme.Layout.Home.regularCardTextHeight
+        let text: CGFloat = dynamicTypeSize.isAccessibilitySize ? 380 :
+            (guideLayout.readableWidth.isFinite ? regularText : (dynamicTypeSize >= .xxLarge ? 160 : 104))
         return (width / AppTheme.Component.mysteryCardArtAspect).rounded() + text + AppTheme.Space.sm + AppTheme.Space.lg
     }
 

@@ -29,6 +29,8 @@ service cloud.firestore {
         'title',
         'note',
         'timesCarried',
+        'carryBase',
+        'carryCounts',
         'isPinned',
         'createdAt',
         'lastCarriedAt',
@@ -61,6 +63,8 @@ service cloud.firestore {
         && request.resource.data.timesCarried is int
         && request.resource.data.timesCarried >= 0
         && request.resource.data.timesCarried <= 100000
+        && (!('carryBase' in request.resource.data) || (request.resource.data.carryBase is int && request.resource.data.carryBase >= 0 && request.resource.data.carryBase <= 100000))
+        && (!('carryCounts' in request.resource.data) || (request.resource.data.carryCounts is map && request.resource.data.carryCounts.size() <= 1024))
         && request.resource.data.isPinned is bool
         && request.resource.data.createdAt is timestamp
         && optionalTimestamp('lastCarriedAt')
