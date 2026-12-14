@@ -52,7 +52,7 @@ struct HomeStreakControl: View {
                 openHistoryAfterDismiss = true
                 showingDetail = false
             }
-            .presentationDetents([.medium, .large], selection: $detent)
+            .modifier(StreaksPresentation(detent: $detent))
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(AppTheme.containerRadius)
         }
@@ -283,5 +283,22 @@ private struct StreaksDetailSheet: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title), \(StreakStats.dayCount(stats.current)), \(StreakStats.bestDaysLabel(stats.best))")
+    }
+}
+
+/// iPad needs a page-sized presentation; the default form sheet can be shorter
+/// than its large detent. Keep the scrollable medium/large sheet on iPhone.
+private struct StreaksPresentation: ViewModifier {
+    @Binding var detent: PresentationDetent
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *), AppTheme.Layout.isPadIdiom {
+            content
+                .presentationSizing(.page)
+                .presentationDetents([.large])
+        } else {
+            content.presentationDetents([.medium, .large], selection: $detent)
+        }
     }
 }

@@ -108,6 +108,7 @@ struct CompletionView: View {
 
                 completionContent()
                     .guideScreenMargins()
+                    .guideReadableColumn()
                     // Laid out before the artwork, so the text keeps its room
                     // and the picture takes whatever is left.
                     .layoutPriority(1)
@@ -423,6 +424,7 @@ struct CompletionView: View {
             }
         }
         .guideScreenMargins()
+        .guideReadableColumn()
         .padding(.bottom, 0)
     }
 

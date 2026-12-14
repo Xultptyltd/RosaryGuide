@@ -13,6 +13,7 @@ struct HomeView: View {
     @Environment(SessionStore.self) private var session
     @Environment(OfferStore.self) private var offer
     @Environment(\.palette) private var palette
+    @Environment(\.guideLayout) private var guideLayout
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var prayLaunch: PrayLaunch?
@@ -277,7 +278,7 @@ struct HomeView: View {
         return ZStack(alignment: .top) {
             palette.groupedBackground
             MysteryArtworkView(set: currentSet, kind: .heroTall)
-                .frame(height: AppTheme.homeHeroHeight(viewport: viewport) + topInset)
+                .frame(height: AppTheme.homeHeroHeight(viewport: viewport, capped: guideLayout.readableWidth.isFinite) + topInset)
                 .clipped()
                 .overlay {
                     LinearGradient(
@@ -300,8 +301,9 @@ struct HomeView: View {
             }
             .padding(.top, topInset)
             .guideScreenMargins()
+            .guideReadableColumn()
         }
-        .frame(height: AppTheme.homeHeroHeight(viewport: viewport) + topInset + artworkTop)
+        .frame(height: AppTheme.homeHeroHeight(viewport: viewport, capped: guideLayout.readableWidth.isFinite) + topInset + artworkTop)
     }
 
     private var glassTheme: some View {
@@ -1003,7 +1005,8 @@ struct HomeView: View {
                 .scrollTargetBehavior(.viewAligned)
                 .scrollPosition(id: $mysteryScrollID)
                 .frame(width: geo.size.width)
-                .clipped()
+                // Let neighbouring cards extend into the iPad margins, as on iPhone.
+                .scrollClipDisabled(guideLayout.readableWidth.isFinite)
             }
             .frame(height: mysteryRailHeight)
             .padding(.horizontal, -gutter)
@@ -1014,7 +1017,7 @@ struct HomeView: View {
     /// Art (85% width at `mysteryCardArtAspect`) plus room for caption, two title lines and the
     /// fruit row; accessibility sizes get more so nothing clips.
     private var mysteryRailHeight: CGFloat {
-        let width = (UIScreen.main.bounds.width * AppTheme.Component.mysteryCardWidthFraction).rounded()
+        let width = (min(viewport.width, guideLayout.readableWidth) * AppTheme.Component.mysteryCardWidthFraction).rounded()
         let text: CGFloat = dynamicTypeSize.isAccessibilitySize ? 380 : (dynamicTypeSize >= .xxLarge ? 160 : 104)
         return (width / AppTheme.Component.mysteryCardArtAspect).rounded() + text + AppTheme.Space.sm + AppTheme.Space.lg
     }

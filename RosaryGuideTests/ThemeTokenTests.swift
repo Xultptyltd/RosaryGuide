@@ -55,6 +55,16 @@ final class ThemeTokenTests: XCTestCase {
         XCTAssertEqual(AppTheme.Layout.metrics(sizeClass: .regular, width: 1366), regular)
         XCTAssertEqual(AppTheme.Layout.metrics(width: 956), compact)
         XCTAssertEqual(AppTheme.Layout.metrics(width: 1024), regular)
+        // iPad only: 11" / Air / mini in portrait (744pt and up) get regular metrics.
+        // iPhones, including Pro Max landscape (~956pt), never do.
+        XCTAssertEqual(AppTheme.Layout.padRegularMinWidth, 700)
+        XCTAssertEqual(AppTheme.Layout.metrics(sizeClass: .regular, width: 744, isPad: true), regular)
+        XCTAssertEqual(AppTheme.Layout.metrics(sizeClass: .regular, width: 699, isPad: true), compact)
+        XCTAssertEqual(AppTheme.Layout.metrics(sizeClass: .compact, width: 834, isPad: true), compact)
+        XCTAssertEqual(AppTheme.Layout.metrics(sizeClass: .regular, width: 744, isPad: false), compact)
+        XCTAssertEqual(AppTheme.Layout.metrics(sizeClass: .regular, width: 956, isPad: false), compact)
+        XCTAssertEqual(AppTheme.Layout.metrics(width: 744, isPad: true), regular)
+        XCTAssertEqual(AppTheme.Layout.metrics(width: 744), compact)
         XCTAssertEqual(AppTheme.gutter(for: 1024), 24)
         XCTAssertEqual(AppTheme.gutter(for: 1366), 24)
 
