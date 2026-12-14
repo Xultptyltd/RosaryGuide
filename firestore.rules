@@ -29,6 +29,8 @@ service cloud.firestore {
         'title',
         'note',
         'timesCarried',
+        'carryBase',
+        'carryCounts',
         'isPinned',
         'createdAt',
         'lastCarriedAt',
@@ -61,9 +63,11 @@ service cloud.firestore {
         && request.resource.data.timesCarried is int
         && request.resource.data.timesCarried >= 0
         && request.resource.data.timesCarried <= 100000
+        && (!('carryBase' in request.resource.data) || (request.resource.data.carryBase is int && request.resource.data.carryBase >= 0 && request.resource.data.carryBase <= 100000))
+        && (!('carryCounts' in request.resource.data) || (request.resource.data.carryCounts is map && request.resource.data.carryCounts.size() <= 1024))
         && request.resource.data.isPinned is bool
-        && request.resource.data.createdAt is timestamp
-        && optionalTimestamp('lastCarriedAt')
+        && notFutureTimestamp(request.resource.data.createdAt)
+        && (!('lastCarriedAt' in request.resource.data) || notFutureTimestamp(request.resource.data.lastCarriedAt))
         && optionalTimestamp('expiresAt')
         && optionalString('sourceId', 80)
         && request.resource.data.category in ['personal', 'someone', 'world']
@@ -72,7 +76,9 @@ service cloud.firestore {
         && request.resource.data.suggestOn is list
         && request.resource.data.suggestOn.size() <= 4
         && request.resource.data.suggestOn.toSet().hasOnly(['joyful', 'luminous', 'sorrowful', 'glorious'])
-        && request.resource.data.updatedAt is timestamp
+        // Edit times may come from the device clock (offline merges resolve by them), but a
+        // time more than a day ahead would win every later merge, so it is refused.
+        && notFutureTimestamp(request.resource.data.updatedAt)
         && (!('archivedAt' in request.resource.data) || notFutureTimestamp(request.resource.data.archivedAt));
     }
 
