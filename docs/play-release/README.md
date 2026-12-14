@@ -25,6 +25,10 @@ Artifacts (box): `/workspace/android/shots/v3/release/` — `RosaryGuide-1.592-v
   (`FirestoreWriteFixturesTest`) and replayed in the Firestore emulator against a verbatim copy of
   the iOS repo's rules (`firestore-tests/`): 30/30 pass. Only expected failure mode: a device clock
   more than a day fast is refused by `notFutureTimestamp` (same as iOS).
+- **Sign-out (80ac4fd, matches iOS 5b1ea84):** waits up to 3 s for pending writes, signs out,
+  then removes that account's intentions, prayer history, journey record, synced copies and sync
+  bookkeeping from the device. Settings, guest intentions and other accounts' copies stay; the
+  Firestore cache is kept only if offline edits had not uploaded. Returns to onboarding.
 - **Account deletion:** re-auth with Google first; if Firebase still says the sign-in is too old,
   re-auth and retry once; deletes `meta/preferences`, `meta/progress` and every intention, then
   the Auth user, then all local copies (every account and guest copy, session/history, Firestore
@@ -41,24 +45,25 @@ Artifacts (box): `/workspace/android/shots/v3/release/` — `RosaryGuide-1.592-v
 
 ## Checklist — only Shasa can do these
 
-1. ☐ **Back up the upload key**: copy `/home/box/rosaryguide-release/upload-keystore.jks` and
+1. ☐ **Create the Google Play developer account** (none exists yet). Decide first: **personal**
+   (closed test with ≥ 12 testers opted in for 14 continuous days before production) or
+   **organisation** for XULT PTY LTD (needs a D-U-N-S number; no closed-test requirement). Then
+   sign up, pay the one-off US$25 fee and complete verification. See rollout-plan.md.
+2. ☐ **Back up the upload key**: copy `/home/box/rosaryguide-release/upload-keystore.jks` and
    `keystore.properties` into the password manager (the box can be replaced).
-2. ☐ Confirm the Play developer account type: **personal** (12 testers × 14 days closed test
-   required) or **organisation** for XULT PTY LTD (needs D-U-N-S; no closed-test requirement).
-3. ☐ Create/verify the developer account (US$25 one-off, identity/organisation verification).
-4. ☐ Create the app in Play Console; choose default language; free; set the support email.
-5. ☐ Upload the AAB to **Internal testing**, accepting **Play App Signing**.
-6. ☐ Copy the **app signing key SHA-1 and SHA-256** into Firebase (Project settings > Android app).
+3. ☐ Create the app in Play Console; choose default language; free; set the support email.
+4. ☐ Upload the AAB to **Internal testing**, accepting **Play App Signing**.
+5. ☐ Copy the **app signing key SHA-1 and SHA-256** into Firebase (Project settings > Android app).
    Without this, Google sign-in fails on Play-installed builds.
-7. ☐ Link the Play Integrity API to Cloud project 365777448061; register the Android app for
+6. ☐ Link the Play Integrity API to Cloud project 365777448061; register the Android app for
    App Check (Play Integrity) with the app signing SHA-256; leave enforcement **off**.
-8. ☐ Install from the internal track on a real phone and run the smoke test (rollout-plan.md, step 1).
-9. ☐ Ask the Rosary Guide Web teammate to publish `https://rosaryguide.app/delete-account`
-   (draft in privacy-and-deletion.md) and to update xult.ltd/privacy for Android.
-10. ☐ Decide on sign-out behaviour: port iOS 5b1ea84 (remove the account's data on sign-out) to
-    Android, or word the privacy policy per platform.
-11. ☐ Fill in store listing, data safety, content rating, target audience, ads, app access in
-    Play Console from these drafts; supply the 512×512 icon and the IARC email.
-12. ☐ Closed test (personal account: ≥ 12 testers opted in 14 continuous days), then apply for
+7. ☐ Install from the internal track on a real phone and run the smoke test (rollout-plan.md, step 2),
+   including sign-out (the account's intentions and history should leave the device and return at
+   the next sign-in).
+8. ☐ Ask the Rosary Guide Web teammate to publish `https://rosaryguide.app/delete-account`
+   and the Android-aware xult.ltd/privacy from privacy-and-deletion.md (final text).
+9. ☐ Fill in store listing, data safety, content rating, target audience, ads, app access in
+   Play Console from these drafts; supply the 512×512 icon and the IARC email.
+10. ☐ Closed test (personal account: ≥ 12 testers opted in 14 continuous days), then apply for
     production access; staged production rollout.
-13. ☐ Later: decide App Check enforcement against the criteria in app-check-plan.md.
+11. ☐ Later: decide App Check enforcement against the criteria in app-check-plan.md.

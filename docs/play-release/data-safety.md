@@ -39,14 +39,21 @@ calendar, health, financial info, messages, web browsing, app interactions/analy
 crash logs, diagnostics, performance data, installed apps. There is no analytics, Crashlytics,
 advertising or tracking SDK in the build (Firebase Auth, Firestore and App Check only).
 
-### Judgement calls for Shasa
+### Decisions (Shasa, 14 Dec 2026)
 
-- **IP address.** Firebase Auth processes IP addresses for abuse prevention. Google's guidance
-  treats IP addresses as needing disclosure only when used to estimate location; Rosary Guide
-  does not, so "Approximate location" is left unticked. Tick it if you prefer the stricter reading.
+- **IP address: "Approximate location" stays UNTICKED.** Firebase Auth processes IP addresses for
+  abuse prevention. Google's guidance treats IP addresses as needing disclosure only when used
+  to estimate location; Rosary Guide does not use them for that.
+
+### Other notes
+
 - **Prayer history** fits Play's "Other user-generated content" best; the "App interactions" type
   is meant for analytics-style usage counts, which the app does not collect.
 - If App Check is ever removed from the Android build, untick Device or other IDs.
+- **Sign-out (Android now matches iOS 5b1ea84):** signing out removes that account's intentions,
+  prayer history and synced copies from the device; the account's cloud copy stays until the
+  account is deleted. This does not change any answer: data is still "collected" while signed in,
+  and deletion is still offered in the app and on the web.
 
 ## Security practices section (what the listing will show)
 

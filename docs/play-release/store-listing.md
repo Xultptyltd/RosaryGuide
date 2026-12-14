@@ -66,8 +66,8 @@ by `graphics/make_graphics.py`; rerun it after UI changes. Captions:
 5. A word from the saints — To close your prayer
 6. Day and night — A calm screen for evening prayer
 
-They are harness renders, not device captures (the box emulator cannot run). Before
-production, Shasa may want to replace them with real-device captures from the internal test.
+**Decision (Shasa, 14 Dec 2026): keep these harness renders.** They are renders from the
+Robolectric screenshot harness, not device captures (the box emulator cannot run).
 
 ## Android-specific changes from the iOS copy
 

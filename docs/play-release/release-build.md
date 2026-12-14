@@ -73,5 +73,5 @@ from about Aug 2027.
 - R8 mapping (`mapping-<sha>.txt`, ~506k entries) obfuscates app classes (e.g. `AccountSync -> n3`)
   and is embedded in the AAB (BUNDLE-METADATA/…/proguard.map) for Play's de-obfuscation.
 - **Not verified:** runtime behaviour of the minified build on a device (reflection paths, sign-in,
-  Firestore, notifications). Do the internal-test device check in rollout-plan.md step 1 before
+  Firestore, notifications). Do the internal-test device check in rollout-plan.md step 2 before
   any wider release.

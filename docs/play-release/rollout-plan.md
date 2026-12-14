@@ -8,16 +8,30 @@ access.** Organisation accounts are not covered by that requirement (Google's pa
 guide label the step "personal accounts only"); an organisation account needs a D-U-N-S number
 for XULT PTY LTD and organisation verification.
 
-**Shasa must confirm which account type the Play developer account is** (or will be). That
-decides whether step 3 is mandatory.
+**There is no Play developer account yet** (Shasa, 14 Dec 2026). Creating it is step 1, and it
+starts with the account-type decision.
+
+## Personal or organisation account
+
+| | Personal | Organisation (XULT PTY LTD) |
+|---|---|---|
+| Closed test before production | **Required**: ≥ 12 testers opted in continuously for 14 days, then apply for production access | Not required |
+| Verification | Identity verification of the individual | Organisation verification, which needs a **D-U-N-S number** for XULT PTY LTD (free from Dun & Bradstreet, can take days to weeks if the company has none yet) |
+| Developer name on Play | The individual's name (or a chosen developer name) | The organisation's name (XULT PTY LTD) |
+| Time to first production release | At least 14 days of closed testing plus reviews | Shorter; still subject to review |
+
+Recommendation: an organisation account fits a company publisher and avoids the 14-day closed
+test, but needs the D-U-N-S number first. **Shasa decides.**
 
 ## Steps
 
-0. **Account and app setup (Shasa).** Developer account (one-off US$25 fee; identity and, for an
-   organisation, D-U-N-S verification), create the app "Rosary Guide", default language English
-   (Australia or United States, Shasa's choice), app (not game), free. Note: once free, an app
-   cannot be changed to paid.
-1. **Internal testing (immediately).** Upload `RosaryGuide-1.592-vc1-<sha>.aab` to Internal
+1. **Create the Google Play developer account (Shasa).** First choose **personal or
+   organisation** (table above). Then sign up at play.google.com/console, pay the one-off US$25
+   registration fee, and complete verification (identity; for an organisation, D-U-N-S and
+   organisation details). Then create the app "Rosary Guide": default language English
+   (Australia or United States, Shasa's choice), app (not game), free. Once free, an app cannot
+   be changed to paid.
+2. **Internal testing.** Upload `RosaryGuide-1.592-vc1-<sha>.aab` to Internal
    testing; accept Play App Signing (Google-generated app signing key) on first upload. Add up to
    100 testers (Shasa, family, the team). Builds reach testers in minutes and need no review of
    the store listing. Use this to:
@@ -28,9 +42,9 @@ decides whether step 3 is mandatory.
      cannot start because of a KVM bug). Check: launch, guest flow, prayer, notifications,
      Google sign-in, sync with an iPhone on the same account, delete account.
    - read the Play pre-launch report (automatic robo tests on real devices) for crashes.
-2. **Complete app content** (data safety, content rating, target audience, ads, app access,
+3. **Complete app content** (data safety, content rating, target audience, ads, app access,
    privacy policy URL, deletion URL) and the main store listing. Closed testing needs these.
-3. **Closed testing.**
+4. **Closed testing.**
    - *Personal account:* closed track with ≥ 12 testers (an email list or Google Group). Each
      must opt in via the web link and stay opted in for 14 continuous days; a tester who leaves
      and rejoins restarts their count. Recruit ~15–20 to keep a margin. Ship fixes to the track
@@ -39,11 +53,11 @@ decides whether step 3 is mandatory.
      Google's review of the application typically takes up to about a week.
    - *Organisation account:* a closed test is optional; a short one (a few days with the same
      testers as internal) is still recommended.
-4. **Production.** Staged rollout: 10% → 25% → 50% → 100% over about a week, watching Android
+5. **Production.** Staged rollout: 10% → 25% → 50% → 100% over about a week, watching Android
    vitals (crash rate < 1.09%, ANR < 0.47% user-perceived thresholds), Firebase Auth sign-in
    errors and App Check metrics (monitor-only). Halt the rollout if crash-free sessions drop.
    Every production release is reviewed by Google (first review can take several days).
-5. **After launch.** App Check stays unenforced until the criteria in app-check-plan.md are met.
+6. **After launch.** App Check stays unenforced until the criteria in app-check-plan.md are met.
 
 ## Versioning
 
