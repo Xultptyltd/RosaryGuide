@@ -18,7 +18,12 @@ import app.rosaryguide.core.model.DatedFeast
 import java.time.ZoneId
 import app.rosaryguide.notifications.ReminderScheduler
 import android.app.Activity
+import android.content.Context
+import androidx.core.app.NotificationManagerCompat
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -39,6 +44,7 @@ class AppViewModel @Inject constructor(
     private val reminderScheduler: ReminderScheduler,
     private val appIconController: AppIconController,
     private val reviewPrompter: AppReviewPrompter,
+    @ApplicationContext private val appContext: Context,
 ) : ViewModel() {
     val flags: StateFlow<SessionFlags> = preferences.flags.stateIn(
         viewModelScope,
@@ -97,6 +103,9 @@ class AppViewModel @Inject constructor(
             }
             if (result == DeleteAccountResult.Deleted) {
                 preferences.setAuth("none", null)
+                // iOS 10575f7: also drop caches/temp files and anything already in the shade.
+                withContext(Dispatchers.IO) { appContext.cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
+                runCatching { NotificationManagerCompat.from(appContext).cancelAll() }
                 reminderScheduler.reschedule(settingsStore.current)
             } else {
                 deletingAccount = false

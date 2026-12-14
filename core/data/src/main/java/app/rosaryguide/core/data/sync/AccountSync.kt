@@ -430,6 +430,8 @@ class AccountSync(
         }
         store.set(Keys.ACTIVE_OWNER, null)
         store.set(Keys.OFFER_OWNER, null)
+        // iOS 10575f7 clears every account's copies and the guest copies, not just this account's.
+        store.keys().filter(::isAccountScopedKey).forEach { store.set(it, null) }
         session.clearForAccountDeletion()
         appOpenStreaks?.clear()
         applyPreferences(defaultsKeepingIcon(settings.current.appIcon))
@@ -554,6 +556,13 @@ class AccountSync(
     companion object {
         const val PREFERENCES_DELAY_MS = 2_000L
         const val PROGRESS_DELAY_MS = 3_000L
+        private val ACCOUNT_SCOPED_PREFIXES = listOf(
+            "sync.preferences.", "sync.progress.", "sync.activeOwner", "session.localJourney.",
+            "offer.intentions.", "offer.syncedIDs.", "offer.deletedIDs.", "offer.activeOwner",
+        )
+
+        /** Per-account (and guest) device copies of intentions, history and synced settings. */
+        fun isAccountScopedKey(key: String): Boolean = ACCOUNT_SCOPED_PREFIXES.any { key.startsWith(it) }
         private val idTimes = MapSerializer(String.serializer(), Long.serializer())
 
         private fun decodePreferences(raw: String): SyncedPreferences? =

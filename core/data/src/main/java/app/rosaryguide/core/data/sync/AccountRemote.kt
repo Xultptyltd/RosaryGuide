@@ -50,6 +50,8 @@ interface AccountRemote {
 interface KeyValueStore {
     fun get(key: String): String?
     fun set(key: String, value: String?)
+    /** Every key held (used to wipe all account copies when an account is deleted). */
+    fun keys(): Set<String> = emptySet()
 }
 
 class InMemoryKeyValueStore : KeyValueStore {
@@ -58,6 +60,7 @@ class InMemoryKeyValueStore : KeyValueStore {
     override fun set(key: String, value: String?) {
         if (value == null) values.remove(key) else values[key] = value
     }
+    override fun keys(): Set<String> = values.keys.toSet()
 }
 
 class DataStoreKeyValueStore(private val dataStore: DataStore<Preferences>) : KeyValueStore {
@@ -70,4 +73,5 @@ class DataStoreKeyValueStore(private val dataStore: DataStore<Preferences>) : Ke
             }
         }
     }
+    override fun keys(): Set<String> = runBlocking { dataStore.data.first().asMap().keys.map { it.name }.toSet() }
 }

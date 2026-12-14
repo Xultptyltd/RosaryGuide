@@ -94,6 +94,10 @@ class FakeAuthBackend : AuthBackend {
     var nextSignIn: AuthResult = AuthResult.Success(AuthUser("uid-a", "google.com", "Ann"))
     var nextReauth: AuthResult? = null
     var nextDelete: AuthResult? = null
+    /** Results for successive deletes (taken before [nextDelete]). */
+    val deleteResults = ArrayDeque<AuthResult>()
+    var reauths = 0
+    var deleteCalls = 0
     var signOuts = 0
     private val listeners = mutableListOf<(AuthUser?) -> Unit>()
 
@@ -113,10 +117,14 @@ class FakeAuthBackend : AuthBackend {
         return result
     }
 
-    override suspend fun reauthenticateWithGoogle(): AuthResult =
-        nextReauth ?: currentUser?.let { AuthResult.Success(it) } ?: AuthResult.Failure("No account is signed in")
+    override suspend fun reauthenticateWithGoogle(): AuthResult {
+        reauths += 1
+        return nextReauth ?: currentUser?.let { AuthResult.Success(it) } ?: AuthResult.Failure("No account is signed in")
+    }
 
     override suspend fun deleteCurrentUser(): AuthResult {
+        deleteCalls += 1
+        deleteResults.removeFirstOrNull()?.let { return it }
         nextDelete?.let { return it }
         val user = currentUser ?: return AuthResult.Failure("No account is signed in")
         publish(null)

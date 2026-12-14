@@ -93,7 +93,7 @@ class FirebaseAuthBackend(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            AuthResult.Failure(deleteAccountMessage(e))
+            AuthResult.Failure(deleteAccountMessage(e), requiresRecentLogin = requiresRecentLogin(e))
         }
     }
 
@@ -160,12 +160,21 @@ class FirebaseAuthBackend(
             else -> SIGN_IN_FAILED
         }
 
-        fun deleteAccountMessage(e: Exception): String = when (e) {
-            is FirebaseAuthRecentLoginRequiredException ->
+        /** Fixed wording only; raw SDK messages are never shown (iOS c4972a2). */
+        fun deleteAccountMessage(e: Exception): String = when {
+            requiresRecentLogin(e) ->
                 "For your security, confirm your sign-in again, then try Delete account once more"
-            is FirebaseNetworkException -> OFFLINE
-            is FirebaseTooManyRequestsException -> TOO_MANY
-            else -> e.localizedMessage ?: "Your account could not be deleted. Try again."
+            e is FirebaseNetworkException -> OFFLINE
+            e is FirebaseTooManyRequestsException -> TOO_MANY
+            else -> DELETE_FAILED
         }
+
+        /** `requires-recent-login`, or a sign-in token that has expired (iOS `userTokenExpired`). */
+        fun requiresRecentLogin(e: Exception): Boolean =
+            e is FirebaseAuthRecentLoginRequiredException ||
+                (e is FirebaseAuthException && e.errorCode in RECENT_LOGIN_CODES)
+
+        private const val DELETE_FAILED = "Your account could not be deleted. Try again."
+        private val RECENT_LOGIN_CODES = setOf("ERROR_REQUIRES_RECENT_LOGIN", "ERROR_USER_TOKEN_EXPIRED")
     }
 }

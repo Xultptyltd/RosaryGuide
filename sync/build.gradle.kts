@@ -13,6 +13,8 @@ android {
         minSdk = 26
         consumerProguardFiles("consumer-rules.pro")
     }
+    // Firebase exception constructors call android.text.TextUtils; stubbed defaults are enough.
+    testOptions { unitTests.isReturnDefaultValues = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

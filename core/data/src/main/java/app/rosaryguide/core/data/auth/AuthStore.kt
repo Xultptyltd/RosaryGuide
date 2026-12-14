@@ -37,7 +37,11 @@ data class AuthUser(val uid: String, val providerId: String?, val displayName: S
 sealed interface AuthResult {
     data class Success(val user: AuthUser) : AuthResult
     data object Cancelled : AuthResult
-    data class Failure(val message: String) : AuthResult
+    /**
+     * [requiresRecentLogin]: Firebase refused because the sign-in is too old
+     * (`requires-recent-login` / `user-token-expired`); confirming the sign-in again and retrying can succeed.
+     */
+    data class Failure(val message: String, val requiresRecentLogin: Boolean = false) : AuthResult
 }
 
 /** Firebase Auth + Credential Manager, behind an interface so flows can be tested with a fake. */
@@ -149,7 +153,16 @@ class AuthStore(
     /** Deletes the Firebase Auth user. Call only after re-authentication and the cloud data deletion. */
     suspend fun deleteAccount(): Boolean {
         _state.value = _state.value.copy(isWorking = true, errorMessage = null)
-        return when (val result = backend.deleteCurrentUser()) {
+        var result = backend.deleteCurrentUser()
+        // iOS c4972a2: if Firebase says the sign-in is too old, confirm it again and retry once.
+        if (shouldRetryDeletion(result)) {
+            _state.value = _state.value.copy(isSigningInWithGoogle = true)
+            result = when (val reauth = backend.reauthenticateWithGoogle()) {
+                is AuthResult.Success -> backend.deleteCurrentUser()
+                else -> reauth
+            }
+        }
+        return when (result) {
             is AuthResult.Success -> {
                 backend.signOut()
                 _state.value = _state.value.copy(
@@ -187,5 +200,9 @@ class AuthStore(
 
     companion object {
         const val GOOGLE_PROVIDER = "google.com"
+
+        /** Retry the Auth delete once after re-authentication only when the sign-in was too old. */
+        fun shouldRetryDeletion(result: AuthResult): Boolean =
+            result is AuthResult.Failure && result.requiresRecentLogin
     }
 }

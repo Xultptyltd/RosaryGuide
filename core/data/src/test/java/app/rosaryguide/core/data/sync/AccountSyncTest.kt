@@ -252,6 +252,66 @@ class AccountSyncTest {
     }
 
     @Test
+    fun staleSignInIsConfirmedAgainAndDeletionRetriedOnce() = runTest {
+        val h = harness()
+        val backend = FakeAuthBackend()
+        val auth = AuthStore(backend, backgroundScope)
+        auth.signInWithGoogle(); runCurrent()
+        h.sync.configureSync(auth.userId)
+        runCurrent()
+        backend.deleteResults += AuthResult.Failure("too old", requiresRecentLogin = true)
+
+        val outcome = AccountDeletion(auth, h.sync).run()
+
+        assertEquals(AccountDeletion.Outcome.Deleted, outcome)
+        assertEquals(2, backend.deleteCalls)
+        // Once before the cloud deletion, once for the retry.
+        assertEquals(2, backend.reauths)
+        assertFalse(auth.isSignedIn)
+    }
+
+    @Test
+    fun otherDeletionFailuresAreNotRetried() = runTest {
+        val h = harness()
+        val backend = FakeAuthBackend()
+        val auth = AuthStore(backend, backgroundScope)
+        auth.signInWithGoogle(); runCurrent()
+        h.sync.configureSync(auth.userId)
+        runCurrent()
+        backend.nextDelete = AuthResult.Failure("Your account could not be deleted. Try again.")
+
+        val outcome = AccountDeletion(auth, h.sync).run()
+        runCurrent()
+
+        assertEquals(AccountDeletion.Outcome.Failed("Your account could not be deleted. Try again."), outcome)
+        assertEquals(1, backend.deleteCalls)
+        assertEquals(1, backend.reauths)
+        assertTrue(auth.isSignedIn)
+    }
+
+    @Test
+    fun accountDeletionAlsoRemovesOtherAccountsAndGuestCopiesButKeepsTheIcon() = runTest {
+        val store = InMemoryKeyValueStore()
+        store.set("sync.preferences.uid-old", "{}")
+        store.set("sync.progress.uid-old", "{}")
+        store.set("offer.intentions.uid-old", "[]")
+        store.set("offer.intentions.guest", "[]")
+        store.set("session.localJourney.uid-old", "{}")
+        store.set("settings.appIcon", "black")
+        val h = harness(store = store)
+        val backend = FakeAuthBackend()
+        val auth = AuthStore(backend, backgroundScope)
+        auth.signInWithGoogle(); runCurrent()
+        h.sync.configureSync(auth.userId)
+        runCurrent()
+
+        assertEquals(AccountDeletion.Outcome.Deleted, AccountDeletion(auth, h.sync).run())
+
+        assertTrue(store.values.keys.none { AccountSync.isAccountScopedKey(it) })
+        assertEquals("black", store.get("settings.appIcon"))
+    }
+
+    @Test
     fun cancelledReauthenticationChangesNothing() = runTest {
         val h = harness()
         val backend = FakeAuthBackend()

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    shrinkResources keep list. Feast/mystery art is looked up by name (drawableIdByName,
+    feastHeroDrawableId) and the Google web client id by getIdentifier (AccountModule), which the
+    shrinker cannot see, so keep them explicitly.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:shrinkMode="safe"
+    tools:keep="@drawable/*,@mipmap/*,@string/default_web_client_id,@string/gcm_defaultSenderId,@string/google_app_id,@string/google_api_key,@string/project_id,@string/google_storage_bucket" />

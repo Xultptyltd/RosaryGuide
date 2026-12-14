@@ -90,4 +90,19 @@ class NotificationPlanTest {
         assertEquals(date, trigger.toLocalDate())
         assertEquals(9, trigger.hour)
     }
+
+    /**
+     * Privacy: intentions are never put in a notification (lock screen, shade, wearables).
+     * [NotificationPlan.build] takes no intention input at all; this guards the copy too.
+     */
+    @Test
+    fun noNotificationMentionsIntentions() {
+        val plan = NotificationPlan.build(
+            NotificationPlan.Settings(true, TimeOfDay.DEFAULT_REMINDER_MINUTES, true, TimeOfDay.DEFAULT_REMINDER_MINUTES, quotesEnabled = true),
+            now,
+            zone,
+        )
+        assertTrue(plan.isNotEmpty())
+        assertTrue(plan.none { "intention" in it.body.lowercase() || "intention" in it.title.lowercase() })
+    }
 }
