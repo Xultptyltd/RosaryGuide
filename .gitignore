@@ -17,3 +17,12 @@ out/
 *.log
 .kotlin/
 **/build/
+
+# Release signing (upload key) — never commit
+keystore.properties
+*.jks
+*.keystore
+
+# Firestore emulator tests
+firestore-tests/node_modules/
+firestore-tests/*.log

@@ -1,0 +1,333 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedInAs(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validString(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    function optionalString(field, max) {
+      return !(field in request.resource.data)
+        || (request.resource.data[field] is string && request.resource.data[field].size() <= max);
+    }
+
+    function optionalTimestamp(field) {
+      return !(field in request.resource.data) || request.resource.data[field] is timestamp;
+    }
+
+    function validIntentionId(intentionId) {
+      return intentionId.matches('^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$');
+    }
+
+    function validIntention() {
+      let allowed = [
+        'schemaVersion',
+        'title',
+        'note',
+        'timesCarried',
+        'carryBase',
+        'carryCounts',
+        'isPinned',
+        'createdAt',
+        'lastCarriedAt',
+        'expiresAt',
+        'sourceId',
+        'category',
+        'accent',
+        'emoji',
+        'suggestOn',
+        'updatedAt',
+        'archivedAt'
+      ];
+      let required = [
+        'schemaVersion',
+        'title',
+        'timesCarried',
+        'isPinned',
+        'createdAt',
+        'category',
+        'accent',
+        'suggestOn',
+        'updatedAt'
+      ];
+
+      return request.resource.data.keys().hasOnly(allowed)
+        && request.resource.data.keys().hasAll(required)
+        && request.resource.data.schemaVersion == 1
+        && validString(request.resource.data.title, 1, 160)
+        && optionalString('note', 2000)
+        && request.resource.data.timesCarried is int
+        && request.resource.data.timesCarried >= 0
+        && request.resource.data.timesCarried <= 100000
+        && (!('carryBase' in request.resource.data) || (request.resource.data.carryBase is int && request.resource.data.carryBase >= 0 && request.resource.data.carryBase <= 100000))
+        && (!('carryCounts' in request.resource.data) || (request.resource.data.carryCounts is map && request.resource.data.carryCounts.size() <= 1024))
+        && request.resource.data.isPinned is bool
+        && notFutureTimestamp(request.resource.data.createdAt)
+        && (!('lastCarriedAt' in request.resource.data) || notFutureTimestamp(request.resource.data.lastCarriedAt))
+        && optionalTimestamp('expiresAt')
+        && optionalString('sourceId', 80)
+        && request.resource.data.category in ['personal', 'someone', 'world']
+        && request.resource.data.accent in ['skyBlue', 'mintGreen', 'purple']
+        && optionalString('emoji', 32)
+        && request.resource.data.suggestOn is list
+        && request.resource.data.suggestOn.size() <= 4
+        && request.resource.data.suggestOn.toSet().hasOnly(['joyful', 'luminous', 'sorrowful', 'glorious'])
+        // Edit times may come from the device clock (offline merges resolve by them), but a
+        // time more than a day ahead would win every later merge, so it is refused.
+        && notFutureTimestamp(request.resource.data.updatedAt)
+        && (!('archivedAt' in request.resource.data) || notFutureTimestamp(request.resource.data.archivedAt));
+    }
+
+    function notFutureTimestamp(value) {
+      return value is timestamp && value <= request.time + duration.value(1, 'd');
+    }
+
+    function prayerLanguage(value) {
+      return value in ['english', 'latin', 'bilingual'];
+    }
+
+    // Rosary settings (RosaryConfig). Optional; the app keeps it local until these rules are deployed.
+    function validRosaryConfig(config) {
+      let flags = [
+        'showScripture',
+        'fatimaPrayer',
+        'oSacrament',
+        'closingPrayers',
+        'memorare',
+        'saintMichael',
+        'intentionsStep',
+        'openingIntentionLines',
+        'showBeads'
+      ];
+      return config is map
+        && config.keys().hasOnly(flags.concat(['translation']))
+        && (!('translation' in config) || config.translation in ['rsv2ce', 'douayRheims', 'vulgate', 'cpdv'])
+        && (!('showScripture' in config) || config.showScripture is bool)
+        && (!('fatimaPrayer' in config) || config.fatimaPrayer is bool)
+        && (!('oSacrament' in config) || config.oSacrament is bool)
+        && (!('closingPrayers' in config) || config.closingPrayers is bool)
+        && (!('memorare' in config) || config.memorare is bool)
+        && (!('saintMichael' in config) || config.saintMichael is bool)
+        && (!('intentionsStep' in config) || config.intentionsStep is bool)
+        && (!('openingIntentionLines' in config) || config.openingIntentionLines is bool)
+        && (!('showBeads' in config) || config.showBeads is bool);
+    }
+
+    // Per-field change times for preferences. Optional, so documents and app versions from
+    // before it keep working; keys are the synced field names.
+    function optionalFieldTime(times, key) {
+      return !(key in times) || notFutureTimestamp(times[key]);
+    }
+
+    function validFieldTimes(times) {
+      return times is map
+        && times.keys().hasOnly([
+          'appearance',
+          'prayerLanguage',
+          'rosaryLanguage',
+          'textSize',
+          'includeSaintMichael',
+          'hideIntentionText',
+          'dailyReminderEnabled',
+          'dailyReminderMinutes',
+          'feastAlertsEnabled',
+          'feastAlertMinutes',
+          'appIcon',
+          'rosaryConfig'
+        ])
+        && optionalFieldTime(times, 'appearance')
+        && optionalFieldTime(times, 'prayerLanguage')
+        && optionalFieldTime(times, 'rosaryLanguage')
+        && optionalFieldTime(times, 'textSize')
+        && optionalFieldTime(times, 'includeSaintMichael')
+        && optionalFieldTime(times, 'hideIntentionText')
+        && optionalFieldTime(times, 'dailyReminderEnabled')
+        && optionalFieldTime(times, 'dailyReminderMinutes')
+        && optionalFieldTime(times, 'feastAlertsEnabled')
+        && optionalFieldTime(times, 'feastAlertMinutes')
+        && optionalFieldTime(times, 'appIcon')
+        && optionalFieldTime(times, 'rosaryConfig');
+    }
+
+    function validPreferences() {
+      let data = request.resource.data;
+      let fields = [
+        'schemaVersion',
+        'appearance',
+        'prayerLanguage',
+        'rosaryLanguage',
+        'textSize',
+        'includeSaintMichael',
+        'hideIntentionText',
+        'dailyReminderEnabled',
+        'dailyReminderMinutes',
+        'feastAlertsEnabled',
+        'feastAlertMinutes',
+        'appIcon',
+        'updatedAt'
+      ];
+
+      return data.keys().hasOnly(fields.concat(['rosaryConfig', 'fieldUpdatedAt']))
+        && data.keys().hasAll(fields)
+        && (!('rosaryConfig' in data) || validRosaryConfig(data.rosaryConfig))
+        && (!('fieldUpdatedAt' in data) || validFieldTimes(data.fieldUpdatedAt))
+        && data.schemaVersion == 1
+        && data.appearance in ['system', 'light', 'dark']
+        && prayerLanguage(data.prayerLanguage)
+        && prayerLanguage(data.rosaryLanguage)
+        && data.textSize in ['small', 'medium', 'large']
+        && data.includeSaintMichael is bool
+        && data.hideIntentionText is bool
+        && data.dailyReminderEnabled is bool
+        && data.dailyReminderMinutes is int
+        && data.dailyReminderMinutes >= 0
+        && data.dailyReminderMinutes <= 1439
+        && data.feastAlertsEnabled is bool
+        && data.feastAlertMinutes is int
+        && data.feastAlertMinutes >= 0
+        && data.feastAlertMinutes <= 1439
+        && data.appIcon in ['black', 'white', 'blue']
+        && notFutureTimestamp(data.updatedAt);
+    }
+
+    function validDayKeys(days) {
+      return days is list
+        && days.size() <= 400
+        && (days.size() == 0
+          || days.join(',').matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}(,[0-9]{4}-[0-9]{2}-[0-9]{2})*$'));
+    }
+
+    function validSession(session) {
+      let allowed = [
+        'mysterySet',
+        'stepIndex',
+        'startedAt',
+        'updatedAt',
+        'includeSaintMichael',
+        'language',
+        'intentionId',
+        'intentionTitle',
+        'intentionIds',
+        'intentionTitles',
+        'rosaryConfig'
+      ];
+      let required = [
+        'mysterySet',
+        'stepIndex',
+        'startedAt',
+        'updatedAt',
+        'includeSaintMichael',
+        'language'
+      ];
+
+      return session is map
+        && session.keys().hasOnly(allowed)
+        && session.keys().hasAll(required)
+        && session.mysterySet in ['joyful', 'luminous', 'sorrowful', 'glorious']
+        && session.stepIndex is int
+        && session.stepIndex >= 0
+        && session.stepIndex <= 500
+        && notFutureTimestamp(session.startedAt)
+        && notFutureTimestamp(session.updatedAt)
+        && session.includeSaintMichael is bool
+        && prayerLanguage(session.language)
+        && (!('intentionId' in session) || (session.intentionId is string && validIntentionId(session.intentionId)))
+        && (!('intentionTitle' in session) || validString(session.intentionTitle, 0, 160))
+        && (!('intentionIds' in session) || validIntentionIdList(session.intentionIds))
+        && (!('intentionTitles' in session) || validIntentionTitleList(session.intentionTitles))
+        && (!('rosaryConfig' in session) || validRosaryConfig(session.rosaryConfig));
+    }
+
+    // Up to 5 offered intentions per Rosary; entries match the single-field limits.
+    function validIntentionIdAt(ids, i) {
+      return ids.size() <= i || (ids[i] is string && validIntentionId(ids[i]));
+    }
+
+    function validIntentionIdList(ids) {
+      return ids is list
+        && ids.size() <= 5
+        // No repeated IDs: the app only ever offers each intention once.
+        && ids.toSet().size() == ids.size()
+        && validIntentionIdAt(ids, 0)
+        && validIntentionIdAt(ids, 1)
+        && validIntentionIdAt(ids, 2)
+        && validIntentionIdAt(ids, 3)
+        && validIntentionIdAt(ids, 4);
+    }
+
+    function validIntentionTitleAt(titles, i) {
+      return titles.size() <= i || validString(titles[i], 0, 160);
+    }
+
+    function validIntentionTitleList(titles) {
+      return titles is list
+        && titles.size() <= 5
+        && validIntentionTitleAt(titles, 0)
+        && validIntentionTitleAt(titles, 1)
+        && validIntentionTitleAt(titles, 2)
+        && validIntentionTitleAt(titles, 3)
+        && validIntentionTitleAt(titles, 4);
+    }
+
+    // Finished Rosaries keyed by their UUID, so a Rosary is never counted twice. Optional:
+    // documents and app versions from before it keep working. Entries are bounded by the
+    // map size and the 1 MiB document limit.
+    function validRosaries(rosaries) {
+      return rosaries is map && rosaries.size() <= 1500;
+    }
+
+    function validProgress() {
+      let data = request.resource.data;
+      let allowed = [
+        'schemaVersion',
+        'completedDays',
+        'historyResetAt',
+        'session',
+        'sessionChangedAt',
+        'updatedAt',
+        'rosaries'
+      ];
+      let required = [
+        'schemaVersion',
+        'completedDays',
+        'sessionChangedAt',
+        'updatedAt'
+      ];
+
+      return data.keys().hasOnly(allowed)
+        && data.keys().hasAll(required)
+        && data.schemaVersion == 1
+        && validDayKeys(data.completedDays)
+        && (!('historyResetAt' in data) || notFutureTimestamp(data.historyResetAt))
+        && (!('session' in data) || validSession(data.session))
+        && notFutureTimestamp(data.sessionChangedAt)
+        && notFutureTimestamp(data.updatedAt)
+        && (!('rosaries' in data) || validRosaries(data.rosaries));
+    }
+
+    match /users/{uid}/intentions/{intentionId} {
+      allow get, list: if signedInAs(uid);
+      allow create, update: if signedInAs(uid)
+        && validIntentionId(intentionId)
+        && validIntention();
+      allow delete: if signedInAs(uid);
+    }
+
+    // Synced preferences and prayer progress: exactly two documents per user.
+    match /users/{uid}/meta/{docId} {
+      allow get: if signedInAs(uid) && docId in ['preferences', 'progress'];
+      allow create, update: if signedInAs(uid)
+        && ((docId == 'preferences' && validPreferences())
+          || (docId == 'progress' && validProgress()));
+      allow delete: if signedInAs(uid) && docId in ['preferences', 'progress'];
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
