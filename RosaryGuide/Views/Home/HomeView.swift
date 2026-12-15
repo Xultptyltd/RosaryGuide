@@ -280,7 +280,6 @@ struct HomeView: View {
             palette.groupedBackground
             MysteryArtworkView(set: currentSet, kind: .heroTall)
                 .frame(height: AppTheme.homeHeroHeight(viewport: viewport, capped: guideLayout.readableWidth.isFinite) + topInset)
-                .guideReadableColumn()
                 .clipped()
                 .overlay {
                     LinearGradient(

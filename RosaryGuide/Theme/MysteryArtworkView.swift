@@ -62,7 +62,6 @@ struct MysteryArtworkView: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.pageStyle) private var pageStyle
-    @Environment(\.guideLayout) private var layout
     @Environment(\.palette) private var palette
 
     var body: some View {
@@ -82,7 +81,6 @@ struct MysteryArtworkView: View {
             let tall = kind == .heroTall
             let path = ArtCatalog.heroPath(set: set, scheme: colorScheme, tall: tall)
             FocusedRasterImage(
-                contentMode: layout.readableWidth.isFinite ? .fit : .fill,
                 directory: path.directory,
                 name: path.name,
                 focus: tall ? UnitPoint(x: 0.5, y: 0.28) : ArtCatalog.heroWideFocus(set: set),
