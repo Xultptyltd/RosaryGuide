@@ -1859,9 +1859,10 @@ private struct SettingsLegalDocumentScreen: View {
 enum AccountDeletion {
     struct TimedOut: Error {}
 
-    /// Kept through a wipe: the Home Screen icon the system is still showing, and the
-    /// marker that makes a fresh start open in Dark.
-    static let keptDefaultsKeys: Set<String> = ["settings.appIcon", "settings.appearance.defaultResolved"]
+    /// Kept through a wipe: the Home Screen icon the system is still showing, the
+    /// marker that makes a fresh start open in Dark, and the marker that the one-time
+    /// onboarding replay already ran (so the next launch does not show onboarding twice).
+    static let keptDefaultsKeys: Set<String> = ["settings.appIcon", "settings.appearance.defaultResolved", OnboardingReplay.markerKey]
 
     /// Removes this app's local data after the account is deleted: the protected files
     /// (ProtectedStore), every UserDefaults key in the app's domain (copies kept for any account, guest data, sync markers) except

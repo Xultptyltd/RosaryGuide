@@ -1218,3 +1218,123 @@ final class PrivacyManifestTests: XCTestCase {
         XCTAssertNil(info["GADApplicationIdentifier"])
     }
 }
+
+/// The one-time replay of onboarding on the first launch of the 1.593 update.
+final class OnboardingReplayTests: XCTestCase {
+    private func freshDefaults(_ name: String = #function) -> UserDefaults {
+        let suite = "OnboardingReplayTests.\(name)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        return defaults
+    }
+
+    /// One launch: arm the replay (as the app's init does), then whether onboarding is up.
+    private func launch(_ defaults: UserDefaults, signedIn: Bool = false, explicitCompletedArgument: Bool = false) -> Bool {
+        OnboardingReplay.armIfNeeded(defaults: defaults, explicitCompletedArgument: explicitCompletedArgument)
+        return !LaunchGate.showsApp(
+            didCompleteOnboarding: defaults.bool(forKey: OnboardingReplay.completedKey),
+            isSignedIn: signedIn,
+            signedInThisLaunch: false,
+            replayPending: defaults.bool(forKey: OnboardingReplay.pendingKey)
+        )
+    }
+
+    func testExistingCompletedUserSeesOnboardingOnceAfterTheUpdate() {
+        let defaults = freshDefaults()
+        defaults.set(true, forKey: "onboarding.completed")
+        XCTAssertTrue(launch(defaults))
+        OnboardingReplay.finish(defaults: defaults)
+        XCTAssertFalse(launch(defaults))
+    }
+
+    func testSignedInExistingUserSeesOnboardingToo() {
+        let defaults = freshDefaults()
+        // A signed-in user has the flag set by the restored-session shortcut, or not at all.
+        defaults.set(true, forKey: "onboarding.completed")
+        XCTAssertTrue(launch(defaults, signedIn: true))
+        let other = freshDefaults("noFlag")
+        XCTAssertTrue(launch(other, signedIn: true), "No saved flag, signed in")
+    }
+
+    func testAfterFinishingLaterLaunchesSkipOnboarding() {
+        let defaults = freshDefaults()
+        defaults.set(true, forKey: "onboarding.completed")
+        XCTAssertTrue(launch(defaults, signedIn: true))
+        OnboardingReplay.finish(defaults: defaults)
+        for _ in 0..<3 {
+            XCTAssertFalse(launch(defaults, signedIn: true))
+            XCTAssertFalse(launch(defaults, signedIn: false))
+        }
+    }
+
+    func testQuittingPartwayKeepsShowingOnboardingUntilFinished() {
+        for signedIn in [false, true] {
+            let defaults = freshDefaults("quit-\(signedIn)")
+            defaults.set(true, forKey: "onboarding.completed")
+            XCTAssertTrue(launch(defaults, signedIn: signedIn))
+            XCTAssertTrue(launch(defaults, signedIn: signedIn), "Quit without finishing")
+            XCTAssertTrue(launch(defaults, signedIn: signedIn), "Quit again")
+            OnboardingReplay.finish(defaults: defaults)
+            XCTAssertFalse(launch(defaults, signedIn: signedIn))
+        }
+    }
+
+    func testFreshInstallSeesOnboardingOnce() {
+        let defaults = freshDefaults()
+        XCTAssertTrue(launch(defaults))
+        OnboardingReplay.finish(defaults: defaults)
+        XCTAssertFalse(launch(defaults))
+    }
+
+    func testReplayKeepsEverythingButTheOnboardingFlags() {
+        let defaults = freshDefaults()
+        defaults.set(true, forKey: "onboarding.completed")
+        defaults.set(Data([1, 2]), forKey: "offer.intentions.guest")
+        defaults.set("light", forKey: "settings.appearance")
+        defaults.set(Data([3]), forKey: "session.history")
+        _ = launch(defaults)
+        XCTAssertEqual(defaults.data(forKey: "offer.intentions.guest"), Data([1, 2]))
+        XCTAssertEqual(defaults.string(forKey: "settings.appearance"), "light")
+        XCTAssertEqual(defaults.data(forKey: "session.history"), Data([3]))
+        XCTAssertNotNil(defaults.object(forKey: "onboarding.completed"), "The key stays, so prior use is still detected")
+    }
+
+    func testSigningOutStillReturnsToOnboardingAfterTheReplay() {
+        let defaults = freshDefaults()
+        defaults.set(true, forKey: "onboarding.completed")
+        _ = launch(defaults)
+        OnboardingReplay.finish(defaults: defaults)
+        // Sign out sets the completed flag false (RosaryGuideApp); the replay does not run again.
+        defaults.set(false, forKey: "onboarding.completed")
+        XCTAssertTrue(launch(defaults))
+        XCTAssertFalse(defaults.bool(forKey: OnboardingReplay.pendingKey))
+    }
+
+    func testReplayDoesNotRunAgainInALaterLaunchOrAfterDeleteAccount() {
+        let defaults = freshDefaults()
+        defaults.set(true, forKey: "onboarding.completed")
+        _ = launch(defaults)
+        OnboardingReplay.finish(defaults: defaults)
+        // Delete account keeps only the marker (and the icon), then onboarding is finished again.
+        XCTAssertTrue(AccountDeletion.keptDefaultsKeys.contains(OnboardingReplay.markerKey))
+        defaults.removeObject(forKey: OnboardingReplay.completedKey)
+        defaults.removeObject(forKey: OnboardingReplay.pendingKey)
+        XCTAssertTrue(launch(defaults), "Signed out: onboarding shows")
+        OnboardingReplay.finish(defaults: defaults)
+        XCTAssertFalse(launch(defaults))
+    }
+
+    func testExplicitCompletedLaunchArgumentWinsAndArmsNothing() {
+        let defaults = freshDefaults()
+        defaults.set(true, forKey: "onboarding.completed")
+        _ = launch(defaults, explicitCompletedArgument: true)
+        XCTAssertFalse(defaults.bool(forKey: OnboardingReplay.pendingKey))
+        XCTAssertFalse(defaults.bool(forKey: OnboardingReplay.markerKey))
+        XCTAssertTrue(defaults.bool(forKey: "onboarding.completed"))
+    }
+
+    func testLaunchGateReplayPendingOverridesSignedInShortcut() {
+        XCTAssertFalse(LaunchGate.showsApp(didCompleteOnboarding: false, isSignedIn: true, signedInThisLaunch: false, replayPending: true))
+        XCTAssertTrue(LaunchGate.showsApp(didCompleteOnboarding: true, isSignedIn: true, signedInThisLaunch: false, replayPending: true))
+    }
+}

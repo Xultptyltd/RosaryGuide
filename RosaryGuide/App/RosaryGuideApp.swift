@@ -19,10 +19,14 @@ struct RosaryGuideApp: App {
     /// and plays the sign-in transition into Home, with no sign-in (`-RGDebugGuestTransition`:
     /// the same via Continue as guest). Always false in release.
     @State private var previewsSignInTransition = DebugHooks.has("-RGDebugSignInTransition") || DebugHooks.has("-RGDebugGuestTransition")
-    @AppStorage("onboarding.completed") private var didCompleteOnboarding = false
+    @AppStorage(OnboardingReplay.completedKey) private var didCompleteOnboarding = false
+    /// True from the first launch of the 1.593 update until onboarding is finished or skipped.
+    @AppStorage(OnboardingReplay.pendingKey) private var onboardingReplayPending = false
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        // First, before any view reads the onboarding flags: arms the one-time replay.
+        OnboardingReplay.armIfNeeded(explicitCompletedArgument: DebugHooks.has("-" + OnboardingReplay.completedKey))
         GuideChrome.applyAtLaunch()
         // Before the scene appears, so a cold-launch notification tap is not missed.
         NotificationDeepLink.shared.install()
@@ -52,7 +56,8 @@ struct RosaryGuideApp: App {
         let showsApp = !previewsSignInTransition && LaunchGate.showsApp(
             didCompleteOnboarding: didCompleteOnboarding,
             isSignedIn: auth.isSignedIn,
-            signedInThisLaunch: auth.interactiveSignIns > 0
+            signedInThisLaunch: auth.interactiveSignIns > 0,
+            replayPending: onboardingReplayPending
         )
         return showsApp && !isShowingSplash && landing.signInTransition == nil
     }
@@ -65,7 +70,8 @@ struct RosaryGuideApp: App {
                     // device, and an account only adds sync.
                     let showsApp = !previewsSignInTransition && LaunchGate.showsApp(
                         didCompleteOnboarding: didCompleteOnboarding, isSignedIn: auth.isSignedIn,
-                        signedInThisLaunch: auth.interactiveSignIns > 0)
+                        signedInThisLaunch: auth.interactiveSignIns > 0,
+                        replayPending: onboardingReplayPending)
                     // After an onboarding sign-in, Home is built (hidden) under the sign-in screen
                     // during its success tick, so the plain cover isn't held while Home lays out.
                     if showsApp || landing.buildsHomeEarly {
@@ -79,7 +85,8 @@ struct RosaryGuideApp: App {
                         OnboardingView {
                             // A sign-in hands its cover over first, so Home opens under it.
                             withTransaction(AppLanding.still) {
-                                didCompleteOnboarding = true
+                                // Both flags in one write; the AppStorage values above follow.
+                                OnboardingReplay.finish()
                                 previewsSignInTransition = false
                             }
                         }
@@ -169,7 +176,8 @@ struct RosaryGuideApp: App {
             .task {
                 offer.configureSync(for: auth.userID)
                 sync.configureSync(for: auth.userID)
-                if auth.isSignedIn {
+                // A restored session skips onboarding, except while the replay is waiting.
+                if auth.isSignedIn && !onboardingReplayPending {
                     didCompleteOnboarding = true
                 }
             }
@@ -196,7 +204,7 @@ struct RosaryGuideApp: App {
                 if userID != nil {
                     // A restored session skips onboarding. A sign-in from the onboarding
                     // screen finishes there, after its tick.
-                    if auth.interactiveSignIns == 0 { didCompleteOnboarding = true }
+                    if auth.interactiveSignIns == 0 && !onboardingReplayPending { didCompleteOnboarding = true }
                 } else if LaunchGate.returnsToOnboarding(previousUserID: previous, userID: userID) {
                     // Signing out or deleting the account goes back to the sign-in screen, in
                     // place: no cross-fade (it overlapped the tab content fading out and read
@@ -222,8 +230,42 @@ enum LaunchGate {
 
     /// A sign-in made on the onboarding screen keeps that screen up for its tick; the
     /// app opens when onboarding completes.
-    static func showsApp(didCompleteOnboarding: Bool, isSignedIn: Bool, signedInThisLaunch: Bool = false) -> Bool {
-        didCompleteOnboarding || (isSignedIn && !signedInThisLaunch)
+    /// While the update's onboarding replay is pending, a signed-in session does not skip it.
+    static func showsApp(didCompleteOnboarding: Bool, isSignedIn: Bool, signedInThisLaunch: Bool = false, replayPending: Bool = false) -> Bool {
+        didCompleteOnboarding || (isSignedIn && !signedInThisLaunch && !replayPending)
+    }
+}
+
+/// Shows the current onboarding once more, on the first launch of the 1.593 update, to
+/// everyone: new, existing, guest and signed in. Only the onboarding flags change; intentions,
+/// history and settings are not touched.
+///
+/// The first launch sets the pending flag and clears the completed flag, then records the
+/// armed marker. Onboarding stays up (guests and signed-in users alike) until it is finished
+/// or skipped, which clears the pending flag, so quitting partway shows it again. The marker
+/// is never cleared, so the replay does not happen again, and a later release has to use its
+/// own marker key to replay anything.
+enum OnboardingReplay {
+    static let completedKey = "onboarding.completed"
+    static let pendingKey = "onboarding.replay.pending"
+    /// Set once the replay has been armed for 1.593. Kept through Delete account.
+    static let markerKey = "onboarding.replay.armed.1593"
+
+    /// Arms the replay on the first launch that has not seen it. A debug launch argument
+    /// -onboarding.completed (the UI-test and screenshot way to skip onboarding) is an explicit
+    /// choice and wins: nothing is armed and the marker stays unset.
+    static func armIfNeeded(defaults: UserDefaults = .standard, explicitCompletedArgument: Bool = false) {
+        guard !defaults.bool(forKey: markerKey), !explicitCompletedArgument else { return }
+        defaults.set(true, forKey: pendingKey)
+        defaults.set(false, forKey: completedKey)
+        // Last, so a launch cut short before this line arms again next time.
+        defaults.set(true, forKey: markerKey)
+    }
+
+    /// Onboarding finished or skipped.
+    static func finish(defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: completedKey)
+        defaults.set(false, forKey: pendingKey)
     }
 }
 
