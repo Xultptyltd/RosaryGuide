@@ -4,93 +4,24 @@ import Lottie
 import UIKit
 #endif
 
+/// The sign-in screen, with its guest option. The app shows it to anyone not yet in the app
+/// (after the app tour on the update's first launch); Profile and Settings present it to sign
+/// in. The three intro slides were removed in 1.593.
 struct OnboardingView: View {
     var startsAtSignIn = false
-    var includesSignIn = true
     var onComplete: () -> Void
 
     @Environment(\.palette) private var palette
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(SettingsStore.self) private var settings
-    @State private var selection = 0
-
-    private let pages = OnboardingPage.pages
-
-    init(startsAtSignIn: Bool = false, includesSignIn: Bool = true, onComplete: @escaping () -> Void) {
-        self.startsAtSignIn = startsAtSignIn
-        self.includesSignIn = includesSignIn
-        self.onComplete = onComplete
-        _selection = State(initialValue: startsAtSignIn && includesSignIn ? OnboardingPage.pages.count : 0)
-        #if DEBUG
-        if includesSignIn && DebugHooks.has("-RGDebugSignInScreen") { _selection = State(initialValue: OnboardingPage.pages.count) }
-        #if DEBUG
-        // Screenshot hook: -RGDebugOnboardingPage <n> opens content page n (0-based).
-        if let n = Int(UserDefaults.standard.string(forKey: "RGDebugOnboardingPage") ?? ""), OnboardingPage.pages.indices.contains(n) {
-            _selection = State(initialValue: n)
-        }
-        #endif
-        #endif
-    }
 
     var body: some View {
         ZStack {
             palette.bg.ignoresSafeArea()
-
-            if selection < pages.count {
-                TabView(selection: $selection) {
-                    ForEach(Array(pages.enumerated()), id: \.offset) { index, page in
-                        OnboardingPageView(page: page, index: index, pageCount: pageCount,
-                                           titleColor: palette.ink, bodyColor: palette.dim, pageColor: palette.bg)
-                            .tag(index)
-                    }
-                }
-                .tabViewStyle(.page(indexDisplayMode: .never))
-                .ignoresSafeArea()
-                .transition(.opacity)
-            } else if includesSignIn {
-                // Onboarding opens the app; the Profile and Settings sheets just close for a guest.
-                OnboardingSignInView(guestLandsOnHome: !startsAtSignIn, onComplete: onComplete)
-                    .transition(.opacity)
-            }
-
-            VStack {
-                Spacer()
-
-                VStack(spacing: AppTheme.Space.lg) {
-                    if !startsAtSignIn && selection < pages.count {
-                        OnboardingDots(current: selection, count: pageCount,
-                                       activeColor: palette.ink, inactiveColor: palette.strokeStrong)
-                    }
-
-                    if selection < pages.count {
-                        PillButton(title: selection == pages.count - 1 ? "Begin" : "Continue") {
-                            HapticService.play(.light, enabled: settings.hapticsEnabled)
-                            if selection == pages.count - 1 && !includesSignIn {
-                                onComplete()
-                            } else {
-                                withAnimation(Motion.animation(.easeOut(duration: 0.24), reduceMotion: reduceMotion)) {
-                                    selection += 1
-                                }
-                            }
-                        }
-                        .accessibilityLabel(selection == pages.count - 1 ? "Begin, page \(selection + 1) of \(pageCount)" : "Continue, page \(selection + 1) of \(pageCount)")
-                    }
-                }
-                .guideScreenMargins()
-                .padding(.bottom, AppTheme.Space.xl)
-                .safeAreaPadding(.bottom)
-            }
+            // The app's sign-in opens Home for a guest; the Profile and Settings sheets just close.
+            OnboardingSignInView(guestLandsOnHome: !startsAtSignIn, onComplete: onComplete)
         }
-        // Follows the app's appearance. The art panels (black, or Marian blue on sign-in) run
-        // under the status bar, so light mode hides the bar's dark icons, like the Rosary
-        // introduction.
+        // Follows the app's appearance. The sign-in art runs under the status bar, so light
+        // mode hides the bar's dark icons, like the Rosary introduction.
         .statusBarHidden(palette.scheme == .light)
-        .guideAnimation(.easeOut(duration: 0.28), value: selection)
-    }
-
-    private var pageCount: Int {
-        // The sign-in screen isn't a content page, so it isn't counted in the dots.
-        pages.count
     }
 }
 
@@ -101,25 +32,6 @@ struct OnboardingPage: Identifiable {
     var imageName: String
     /// Which part of the image stays in view when the panel crops it.
     var imageAlignment: Alignment = .top
-
-    static let pages: [OnboardingPage] = [
-        OnboardingPage(
-            title: "Make room\nfor prayer.",
-            body: "Slow down and draw closer to God\nthrough the Rosary.",
-            imageName: "OnboardingRosaryDaily"
-        ),
-        OnboardingPage(
-            title: "Every prayer,\ngently guided.",
-            body: "New to the Rosary? Follow along,\none bead at a time.",
-            imageName: "OnboardingBeads",
-            imageAlignment: .center
-        ),
-        OnboardingPage(
-            title: "Bring what’s\non your heart.",
-            body: "Pray for the people you love\nand the intentions you carry.",
-            imageName: "OnboardingIntentions"
-        )
-    ]
 }
 
 struct OnboardingPageView: View {
@@ -709,4 +621,276 @@ struct RosaryBeadsFallPlayer: UIViewRepresentable {
     }
 
     func updateUIView(_ view: UIView, context: Context) {}
+}
+
+// MARK: - Contextual app tour
+
+extension AppTheme {
+    enum Tour {
+        static let cardWidth: CGFloat = 420
+        static let targetPadding: CGFloat = 8
+        static let targetRadius: CGFloat = 16
+        static let cardGap: CGFloat = 16
+        static let initialCardHeight: CGFloat = 280
+        static let scrimOpacity: Double = 0.64
+    }
+}
+
+enum GuideTourStep: Int, CaseIterable, Hashable, Identifiable {
+    case today, learn, feasts, profile
+    var id: Int { rawValue }
+    var tab: AppTab {
+        switch self {
+        case .today: .today
+        case .learn: .pray
+        case .feasts: .calendar
+        case .profile: .intentions
+        }
+    }
+    var title: String {
+        switch self {
+        case .today: "Begin with today's mysteries"
+        case .learn: "Find your way in prayer"
+        case .feasts: "Follow the Church year"
+        case .profile: "Keep your intentions close"
+        }
+    }
+    var message: String {
+        switch self {
+        case .today: "Start a guided Rosary here. If you pause, you can return to your saved place."
+        case .learn: "Explore the prayers and mysteries, or follow an introduction to the Rosary."
+        case .feasts: "Discover upcoming feast days. Choose Marian feasts to focus on celebrations of Our Lady."
+        case .profile: "Add the people and intentions you pray for, and see your prayer history. Everything works without an account."
+        }
+    }
+}
+
+/// Where the tour's state lives in UserDefaults. Not actor-isolated, so Delete account's
+/// kept-keys list can name the marker.
+enum GuideTourKeys {
+    static let completed = "guideTour.completed"
+    /// True from the first launch of 1.593 until the tour is finished or skipped.
+    static let pending = "guideTour.pending"
+    /// Set once the tour has been armed for 1.593. Never cleared, and kept through Delete
+    /// account, so the tour shows once; a later release has to use its own marker to show it again.
+    static let armedMarker = "guideTour.armed.1593"
+    static let onboardingCompleted = "onboarding.completed"
+}
+
+/// The four-step app tour. On the first launch of the 1.593 update it shows once to everyone:
+/// fresh installs, existing guests and signed-in users. It runs over the real app before the
+/// sign-in screen. After it, anyone signed in stays in the app; anyone else sees the sign-in
+/// screen (with Continue as guest), then the app. Intentions, history and settings are not touched.
+@MainActor
+@Observable
+final class GuideTourStore {
+    static let shared = GuideTourStore()
+    private let defaults: UserDefaults
+    private(set) var step: GuideTourStep?
+    /// The update's one-time tour is still owed. Quitting partway keeps it owed.
+    private(set) var isPending: Bool
+    var isActive: Bool { step != nil }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        isPending = defaults.bool(forKey: GuideTourKeys.pending)
+    }
+
+    /// Arms the tour on the first launch that has not seen it. It also clears the saved
+    /// onboarding flag, so someone who is not signed in sees the sign-in screen after the tour;
+    /// a signed-in session opens the app without it. The debug argument -onboarding.completed
+    /// (how UI tests and screenshots skip onboarding) wins: nothing is armed.
+    func armIfNeeded(explicitSkip: Bool = false) {
+        guard !defaults.bool(forKey: GuideTourKeys.armedMarker), !explicitSkip else { return }
+        defaults.set(true, forKey: GuideTourKeys.pending)
+        // Removed rather than set to false, so a fresh install still reads as a first use
+        // (SettingsStore.hasPriorUseData picks the Dark default from that).
+        defaults.removeObject(forKey: GuideTourKeys.onboardingCompleted)
+        // Last, so a launch cut short before this line arms again next time.
+        defaults.set(true, forKey: GuideTourKeys.armedMarker)
+        isPending = true
+    }
+
+    func startIfNeeded(explicitSkip: Bool = false) {
+        guard isPending, !explicitSkip, !isActive else { return }
+        start()
+    }
+
+    func start(at step: GuideTourStep = .today) { self.step = step }
+    func next() {
+        guard let step else { return }
+        if let next = GuideTourStep(rawValue: step.rawValue + 1) { self.step = next }
+        else { finish() }
+    }
+    func back() {
+        guard let step, let previous = GuideTourStep(rawValue: step.rawValue - 1) else { return }
+        self.step = previous
+    }
+    /// Finished or skipped: later launches do not show it.
+    func finish() {
+        defaults.set(true, forKey: GuideTourKeys.completed)
+        defaults.set(false, forKey: GuideTourKeys.pending)
+        isPending = false
+        step = nil
+    }
+}
+
+struct GuideTourTargets: PreferenceKey {
+    static var defaultValue: [GuideTourStep: Anchor<CGRect>] = [:]
+    static func reduce(value: inout [GuideTourStep: Anchor<CGRect>], nextValue: () -> [GuideTourStep: Anchor<CGRect>]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
+    }
+}
+
+extension View {
+    func guideTourTarget(_ step: GuideTourStep) -> some View {
+        anchorPreference(key: GuideTourTargets.self, value: .bounds) { [step: $0] }
+            .id(step)
+    }
+}
+
+/// Card placement stays within the current window's safe region after rotation or resizing.
+enum GuideTourLayout {
+    static func cardCenter(size: CGSize, safe: CGRect, target: CGRect?) -> CGPoint {
+        let middle = CGPoint(x: safe.midX, y: safe.midY)
+        guard let target, !target.isEmpty else { return middle }
+        let below = safe.maxY - target.maxY - AppTheme.Tour.cardGap
+        let above = target.minY - safe.minY - AppTheme.Tour.cardGap
+        let y: CGFloat
+        if below >= size.height {
+            y = target.maxY + AppTheme.Tour.cardGap + size.height / 2
+        } else if above >= size.height {
+            y = target.minY - AppTheme.Tour.cardGap - size.height / 2
+        } else {
+            y = middle.y
+        }
+        let x = min(max(target.midX, safe.minX + size.width / 2), safe.maxX - size.width / 2)
+        return CGPoint(x: x, y: min(max(y, safe.minY + size.height / 2), safe.maxY - size.height / 2))
+    }
+}
+
+private struct GuideTourCutout: Shape {
+    var target: CGRect?
+    func path(in rect: CGRect) -> Path {
+        var path = Path(rect)
+        if let target, !target.isEmpty {
+            path.addRoundedRect(in: target, cornerSize: CGSize(width: AppTheme.Tour.targetRadius, height: AppTheme.Tour.targetRadius))
+        }
+        return path
+    }
+}
+
+struct GuideTourOverlay: View {
+    let step: GuideTourStep
+    let target: CGRect?
+    let size: CGSize
+    let safeInsets: EdgeInsets
+    let onBack: () -> Void
+    let onNext: () -> Void
+    let onFinish: () -> Void
+    @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AccessibilityFocusState private var headingFocused: Bool
+    @State private var cardHeight = AppTheme.Tour.initialCardHeight
+    @State private var ready = false
+
+    private var safeRect: CGRect {
+        CGRect(x: AppTheme.Space.lg, y: safeInsets.top + AppTheme.Space.lg,
+               width: max(1, size.width - AppTheme.Space.lg * 2),
+               height: max(1, size.height - safeInsets.top - safeInsets.bottom - AppTheme.Space.lg * 2))
+    }
+    private var spotlight: CGRect? {
+        // Large-text users get an uncluttered, scrollable modal explanation.
+        guard !dynamicTypeSize.isAccessibilitySize, let target else { return nil }
+        let visible = target.insetBy(dx: -AppTheme.Tour.targetPadding, dy: -AppTheme.Tour.targetPadding)
+            .intersection(CGRect(origin: .zero, size: size))
+        return visible.isNull || visible.isEmpty ? nil : visible
+    }
+    private var cardSize: CGSize {
+        CGSize(width: min(AppTheme.Tour.cardWidth, safeRect.width), height: min(cardHeight, safeRect.height))
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            GuideTourCutout(target: ready ? spotlight : nil)
+                .fill(Color.black.opacity(AppTheme.Tour.scrimOpacity), style: FillStyle(eoFill: true))
+                .contentShape(Rectangle())
+                .onTapGesture {} // Outside taps never dismiss the tour accidentally.
+                .accessibilityHidden(true)
+            if ready, let spotlight {
+                RoundedRectangle(cornerRadius: AppTheme.Tour.targetRadius, style: .continuous)
+                    .stroke(palette.accentText, lineWidth: 2)
+                    .frame(width: spotlight.width, height: spotlight.height)
+                    .position(x: spotlight.midX, y: spotlight.midY)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            ScrollView(.vertical, showsIndicators: false) {
+                cardContent
+                    .padding(AppTheme.Space.xl)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                        if height > 0, abs(height - cardHeight) > 1 { cardHeight = height }
+                    }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(width: cardSize.width, height: cardSize.height)
+            .guideSurface(in: RoundedRectangle(cornerRadius: AppTheme.containerRadius, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.containerRadius, style: .continuous))
+            .position(GuideTourLayout.cardCenter(size: cardSize, safe: safeRect, target: ready ? spotlight : nil))
+            .opacity(ready ? 1 : 0)
+        }
+        .frame(width: size.width, height: size.height)
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape, onFinish)
+        .task(id: step) {
+            // Wait for the newly selected tab and its target scroll to settle.
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            ready = true
+            headingFocused = true
+        }
+        .animation(reduceMotion ? nil : MotionTokens.selection, value: ready)
+    }
+
+    private var cardContent: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+            HStack {
+                Text("\(step.rawValue + 1) of \(GuideTourStep.allCases.count)")
+                    .font(AppTheme.TypeRole.caption())
+                    .foregroundStyle(palette.dim)
+                    .accessibilityLabel("Step \(step.rawValue + 1) of \(GuideTourStep.allCases.count)")
+                Spacer()
+                Button("Skip tour", action: onFinish)
+                    .font(AppTheme.TypeRole.label)
+                    .foregroundStyle(palette.ink)
+                    .frame(minWidth: AppTheme.Accessibility.minHitTarget, minHeight: AppTheme.Accessibility.minHitTarget)
+                    .buttonStyle(.plain)
+                    .keyboardShortcut(.escape, modifiers: [])
+            }
+            Text(step.title)
+                .font(AppTheme.TypeRole.sectionTitle)
+                .foregroundStyle(palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($headingFocused)
+            Text(step.message)
+                .font(AppTheme.TypeRole.bodySmall)
+                .foregroundStyle(palette.dim)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: AppTheme.Space.md) {
+                if step != .today {
+                    Button("Back", action: onBack)
+                        .font(AppTheme.TypeRole.pillLabel())
+                        .foregroundStyle(palette.ink)
+                        .frame(minWidth: AppTheme.Accessibility.minHitTarget, minHeight: AppTheme.Accessibility.minHitTarget)
+                        .buttonStyle(.plain)
+                }
+                PillButton(title: step == .profile ? "Start exploring" : "Next", action: onNext)
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+    }
 }

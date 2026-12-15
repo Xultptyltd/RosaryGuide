@@ -14,19 +14,19 @@ struct RosaryGuideApp: App {
     /// Bumped after a sign-in: rebuilding the tabs closes every sheet and pushed page and
     /// starts on Home.
     @State private var rootGeneration = 0
+    @State private var guideTour = GuideTourStore.shared
     private var landing: AppLanding { AppLanding.shared }
     /// DEBUG `-RGDebugSignInTransition`: holds the sign-in screen up (even with a saved session)
     /// and plays the sign-in transition into Home, with no sign-in (`-RGDebugGuestTransition`:
     /// the same via Continue as guest). Always false in release.
     @State private var previewsSignInTransition = DebugHooks.has("-RGDebugSignInTransition") || DebugHooks.has("-RGDebugGuestTransition")
-    @AppStorage(OnboardingReplay.completedKey) private var didCompleteOnboarding = false
-    /// True from the first launch of the 1.593 update until onboarding is finished or skipped.
-    @AppStorage(OnboardingReplay.pendingKey) private var onboardingReplayPending = false
+    @AppStorage("onboarding.completed") private var didCompleteOnboarding = false
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
-        // First, before any view reads the onboarding flags: arms the one-time replay.
-        OnboardingReplay.armIfNeeded(explicitCompletedArgument: DebugHooks.has("-" + OnboardingReplay.completedKey))
+        // First, before any view or store reads the onboarding flag: arms the update's
+        // one-time app tour (fresh installs and existing users alike).
+        GuideTourStore.shared.armIfNeeded(explicitSkip: DebugHooks.has("-onboarding.completed"))
         GuideChrome.applyAtLaunch()
         // Before the scene appears, so a cold-launch notification tap is not missed.
         NotificationDeepLink.shared.install()
@@ -51,15 +51,15 @@ struct RosaryGuideApp: App {
         withAnimation(style.fadeIn) { landing.signInTransition = nil }
     }
 
-    /// Home is the visible front screen — not onboarding, splash, or the sign-in cover.
+    /// Home is the visible front screen — not onboarding, splash, the sign-in cover, or the
+    /// app tour (nor the sign-in screen still to come after the update's tour).
     private var isHomeVisibleForNotificationPrompt: Bool {
         let showsApp = !previewsSignInTransition && LaunchGate.showsApp(
             didCompleteOnboarding: didCompleteOnboarding,
             isSignedIn: auth.isSignedIn,
-            signedInThisLaunch: auth.interactiveSignIns > 0,
-            replayPending: onboardingReplayPending
+            signedInThisLaunch: auth.interactiveSignIns > 0
         )
-        return showsApp && !isShowingSplash && landing.signInTransition == nil
+        return showsApp && !guideTour.isActive && !guideTour.isPending && !isShowingSplash && landing.signInTransition == nil
     }
 
     var body: some Scene {
@@ -68,14 +68,15 @@ struct RosaryGuideApp: App {
                 ZStack {
                     // Signing in is optional (App Review 5.1.1(v)): guests use everything on this
                     // device, and an account only adds sync.
+                    // The update's app tour runs over the app first; the sign-in screen follows
+                    // it for anyone not signed in.
                     let showsApp = !previewsSignInTransition && LaunchGate.showsApp(
                         didCompleteOnboarding: didCompleteOnboarding, isSignedIn: auth.isSignedIn,
-                        signedInThisLaunch: auth.interactiveSignIns > 0,
-                        replayPending: onboardingReplayPending)
+                        signedInThisLaunch: auth.interactiveSignIns > 0, tourPending: guideTour.isPending)
                     // After an onboarding sign-in, Home is built (hidden) under the sign-in screen
                     // during its success tick, so the plain cover isn't held while Home lays out.
                     if showsApp || landing.buildsHomeEarly {
-                        RootView()
+                        RootView(allowsTour: showsApp && !isShowingSplash && landing.signInTransition == nil)
                             .id(rootGeneration)
                             .opacity(showsApp ? 1 : 0)
                             .allowsHitTesting(showsApp)
@@ -85,8 +86,7 @@ struct RosaryGuideApp: App {
                         OnboardingView {
                             // A sign-in hands its cover over first, so Home opens under it.
                             withTransaction(AppLanding.still) {
-                                // Both flags in one write; the AppStorage values above follow.
-                                OnboardingReplay.finish()
+                                didCompleteOnboarding = true
                                 previewsSignInTransition = false
                             }
                         }
@@ -176,8 +176,7 @@ struct RosaryGuideApp: App {
             .task {
                 offer.configureSync(for: auth.userID)
                 sync.configureSync(for: auth.userID)
-                // A restored session skips onboarding, except while the replay is waiting.
-                if auth.isSignedIn && !onboardingReplayPending {
+                if auth.isSignedIn {
                     didCompleteOnboarding = true
                 }
             }
@@ -204,7 +203,7 @@ struct RosaryGuideApp: App {
                 if userID != nil {
                     // A restored session skips onboarding. A sign-in from the onboarding
                     // screen finishes there, after its tick.
-                    if auth.interactiveSignIns == 0 && !onboardingReplayPending { didCompleteOnboarding = true }
+                    if auth.interactiveSignIns == 0 { didCompleteOnboarding = true }
                 } else if LaunchGate.returnsToOnboarding(previousUserID: previous, userID: userID) {
                     // Signing out or deleting the account goes back to the sign-in screen, in
                     // place: no cross-fade (it overlapped the tab content fading out and read
@@ -229,43 +228,10 @@ enum LaunchGate {
     }
 
     /// A sign-in made on the onboarding screen keeps that screen up for its tick; the
-    /// app opens when onboarding completes.
-    /// While the update's onboarding replay is pending, a signed-in session does not skip it.
-    static func showsApp(didCompleteOnboarding: Bool, isSignedIn: Bool, signedInThisLaunch: Bool = false, replayPending: Bool = false) -> Bool {
-        didCompleteOnboarding || (isSignedIn && !signedInThisLaunch && !replayPending)
-    }
-}
-
-/// Shows the current onboarding once more, on the first launch of the 1.593 update, to
-/// everyone: new, existing, guest and signed in. Only the onboarding flags change; intentions,
-/// history and settings are not touched.
-///
-/// The first launch sets the pending flag and clears the completed flag, then records the
-/// armed marker. Onboarding stays up (guests and signed-in users alike) until it is finished
-/// or skipped, which clears the pending flag, so quitting partway shows it again. The marker
-/// is never cleared, so the replay does not happen again, and a later release has to use its
-/// own marker key to replay anything.
-enum OnboardingReplay {
-    static let completedKey = "onboarding.completed"
-    static let pendingKey = "onboarding.replay.pending"
-    /// Set once the replay has been armed for 1.593. Kept through Delete account.
-    static let markerKey = "onboarding.replay.armed.1593"
-
-    /// Arms the replay on the first launch that has not seen it. A debug launch argument
-    /// -onboarding.completed (the UI-test and screenshot way to skip onboarding) is an explicit
-    /// choice and wins: nothing is armed and the marker stays unset.
-    static func armIfNeeded(defaults: UserDefaults = .standard, explicitCompletedArgument: Bool = false) {
-        guard !defaults.bool(forKey: markerKey), !explicitCompletedArgument else { return }
-        defaults.set(true, forKey: pendingKey)
-        defaults.set(false, forKey: completedKey)
-        // Last, so a launch cut short before this line arms again next time.
-        defaults.set(true, forKey: markerKey)
-    }
-
-    /// Onboarding finished or skipped.
-    static func finish(defaults: UserDefaults = .standard) {
-        defaults.set(true, forKey: completedKey)
-        defaults.set(false, forKey: pendingKey)
+    /// app opens when onboarding completes. While the update's app tour is owed, the app is
+    /// shown so the tour can run over it; the sign-in screen (if needed) comes after.
+    static func showsApp(didCompleteOnboarding: Bool, isSignedIn: Bool, signedInThisLaunch: Bool = false, tourPending: Bool = false) -> Bool {
+        tourPending || didCompleteOnboarding || (isSignedIn && !signedInThisLaunch)
     }
 }
 

@@ -3,6 +3,7 @@ import UIKit
 
 
 struct OfferView: View {
+    @State private var guideTour = GuideTourStore.shared
     @Environment(OfferStore.self) private var offer
     @Environment(AuthStore.self) private var auth
     /// Apple or Google, the same two sign-in routes as Settings and onboarding.
@@ -317,6 +318,13 @@ struct OfferView: View {
             }
         }
         .guideTabBarPadding()
+        .task(id: guideTour.step) {
+            guard guideTour.step == .profile else { return }
+            navigationPath = NavigationPath()
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled else { return }
+            proxy.scrollTo(GuideTourStep.profile, anchor: .center)
+        }
         #if DEBUG
         // `-RGDebugProfileBackup`: scrolls to the create-account card for screenshots.
         .task {
@@ -353,6 +361,7 @@ struct OfferView: View {
                 .foregroundStyle(palette.textSecondary)
                 .padding(.top, AppTheme.Space.xs)
             PillButton(title: "Add intention", action: startAddingIntention)
+                .guideTourTarget(.profile)
                 .padding(.top, AppTheme.Space.lg)
         }
         .multilineTextAlignment(.center)
@@ -605,6 +614,7 @@ struct OfferView: View {
                     .buttonStyle(.plain)
                     .guidePressable()
                     .accessibilityLabel("Add an intention")
+                    .guideTourTarget(.profile)
                 }
             }
         }

@@ -1219,122 +1219,204 @@ final class PrivacyManifestTests: XCTestCase {
     }
 }
 
-/// The one-time replay of onboarding on the first launch of the 1.593 update.
-final class OnboardingReplayTests: XCTestCase {
+/// The update's one-time app tour (1.593): it runs over the app first, for everyone; then the
+/// sign-in screen for anyone not signed in; then the app.
+@MainActor
+final class GuideTourUpdateTests: XCTestCase {
+    enum Screen: Equatable { case tour(GuideTourStep), signIn, app }
+
     private func freshDefaults(_ name: String = #function) -> UserDefaults {
-        let suite = "OnboardingReplayTests.\(name)"
+        let suite = "GuideTourUpdateTests.\(name)"
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
         return defaults
     }
 
-    /// One launch: arm the replay (as the app's init does), then whether onboarding is up.
-    private func launch(_ defaults: UserDefaults, signedIn: Bool = false, explicitCompletedArgument: Bool = false) -> Bool {
-        OnboardingReplay.armIfNeeded(defaults: defaults, explicitCompletedArgument: explicitCompletedArgument)
-        return !LaunchGate.showsApp(
-            didCompleteOnboarding: defaults.bool(forKey: OnboardingReplay.completedKey),
-            isSignedIn: signedIn,
-            signedInThisLaunch: false,
-            replayPending: defaults.bool(forKey: OnboardingReplay.pendingKey)
-        )
+    /// One cold launch, as RosaryGuideApp and RootView run it: arm the tour, a restored
+    /// session marks onboarding done, then the tour starts if it is owed.
+    private func launch(_ defaults: UserDefaults, signedIn: Bool = false, explicitSkip: Bool = false) -> GuideTourStore {
+        let store = GuideTourStore(defaults: defaults)
+        store.armIfNeeded(explicitSkip: explicitSkip)
+        if signedIn { defaults.set(true, forKey: GuideTourKeys.onboardingCompleted) }
+        store.startIfNeeded(explicitSkip: explicitSkip)
+        return store
     }
 
-    func testExistingCompletedUserSeesOnboardingOnceAfterTheUpdate() {
-        let defaults = freshDefaults()
-        defaults.set(true, forKey: "onboarding.completed")
-        XCTAssertTrue(launch(defaults))
-        OnboardingReplay.finish(defaults: defaults)
-        XCTAssertFalse(launch(defaults))
+    private func screen(_ store: GuideTourStore, _ defaults: UserDefaults, signedIn: Bool = false) -> Screen {
+        let showsApp = LaunchGate.showsApp(
+            didCompleteOnboarding: defaults.bool(forKey: GuideTourKeys.onboardingCompleted),
+            isSignedIn: signedIn, signedInThisLaunch: false, tourPending: store.isPending)
+        guard showsApp else { return .signIn }
+        if let step = store.step { return .tour(step) }
+        return .app
     }
 
-    func testSignedInExistingUserSeesOnboardingToo() {
-        let defaults = freshDefaults()
-        // A signed-in user has the flag set by the restored-session shortcut, or not at all.
-        defaults.set(true, forKey: "onboarding.completed")
-        XCTAssertTrue(launch(defaults, signedIn: true))
-        let other = freshDefaults("noFlag")
-        XCTAssertTrue(launch(other, signedIn: true), "No saved flag, signed in")
-    }
-
-    func testAfterFinishingLaterLaunchesSkipOnboarding() {
-        let defaults = freshDefaults()
-        defaults.set(true, forKey: "onboarding.completed")
-        XCTAssertTrue(launch(defaults, signedIn: true))
-        OnboardingReplay.finish(defaults: defaults)
-        for _ in 0..<3 {
-            XCTAssertFalse(launch(defaults, signedIn: true))
-            XCTAssertFalse(launch(defaults, signedIn: false))
-        }
-    }
-
-    func testQuittingPartwayKeepsShowingOnboardingUntilFinished() {
-        for signedIn in [false, true] {
-            let defaults = freshDefaults("quit-\(signedIn)")
-            defaults.set(true, forKey: "onboarding.completed")
-            XCTAssertTrue(launch(defaults, signedIn: signedIn))
-            XCTAssertTrue(launch(defaults, signedIn: signedIn), "Quit without finishing")
-            XCTAssertTrue(launch(defaults, signedIn: signedIn), "Quit again")
-            OnboardingReplay.finish(defaults: defaults)
-            XCTAssertFalse(launch(defaults, signedIn: signedIn))
-        }
-    }
-
-    func testFreshInstallSeesOnboardingOnce() {
-        let defaults = freshDefaults()
-        XCTAssertTrue(launch(defaults))
-        OnboardingReplay.finish(defaults: defaults)
-        XCTAssertFalse(launch(defaults))
-    }
-
-    func testReplayKeepsEverythingButTheOnboardingFlags() {
-        let defaults = freshDefaults()
+    private func existingGuest(_ name: String = #function) -> UserDefaults {
+        let defaults = freshDefaults(name)
         defaults.set(true, forKey: "onboarding.completed")
         defaults.set(Data([1, 2]), forKey: "offer.intentions.guest")
-        defaults.set("light", forKey: "settings.appearance")
         defaults.set(Data([3]), forKey: "session.history")
-        _ = launch(defaults)
+        defaults.set("light", forKey: "settings.appearance")
+        return defaults
+    }
+
+    private func walkTour(_ store: GuideTourStore, _ defaults: UserDefaults, signedIn: Bool) -> [Screen] {
+        var seen: [Screen] = []
+        while store.isActive {
+            seen.append(screen(store, defaults, signedIn: signedIn))
+            store.next()
+        }
+        return seen
+    }
+
+    func testExistingGuestSeesTourOnceThenSignInScreenThenApp() {
+        let defaults = existingGuest()
+        let store = launch(defaults)
+        XCTAssertEqual(walkTour(store, defaults, signedIn: false),
+                       [.tour(.today), .tour(.learn), .tour(.feasts), .tour(.profile)])
+        XCTAssertEqual(screen(store, defaults), .signIn, "Guests see the sign-in screen after the tour")
+        // Continue as guest finishes onboarding (RosaryGuideApp's OnboardingView completion).
+        defaults.set(true, forKey: "onboarding.completed")
+        XCTAssertEqual(screen(store, defaults), .app)
+        // Data is kept.
         XCTAssertEqual(defaults.data(forKey: "offer.intentions.guest"), Data([1, 2]))
-        XCTAssertEqual(defaults.string(forKey: "settings.appearance"), "light")
         XCTAssertEqual(defaults.data(forKey: "session.history"), Data([3]))
-        XCTAssertNotNil(defaults.object(forKey: "onboarding.completed"), "The key stays, so prior use is still detected")
+        XCTAssertEqual(defaults.string(forKey: "settings.appearance"), "light")
+        // Later launches: straight to the app, no tour.
+        for _ in 0..<3 {
+            let later = launch(defaults)
+            XCTAssertEqual(screen(later, defaults), .app)
+        }
     }
 
-    func testSigningOutStillReturnsToOnboardingAfterTheReplay() {
-        let defaults = freshDefaults()
-        defaults.set(true, forKey: "onboarding.completed")
-        _ = launch(defaults)
-        OnboardingReplay.finish(defaults: defaults)
-        // Sign out sets the completed flag false (RosaryGuideApp); the replay does not run again.
-        defaults.set(false, forKey: "onboarding.completed")
-        XCTAssertTrue(launch(defaults))
-        XCTAssertFalse(defaults.bool(forKey: OnboardingReplay.pendingKey))
+    func testSignedInExistingUserSeesTourThenGoesStraightToTheApp() {
+        let defaults = existingGuest()
+        let store = launch(defaults, signedIn: true)
+        XCTAssertEqual(screen(store, defaults, signedIn: true), .tour(.today))
+        store.finish() // Skip tour
+        XCTAssertEqual(screen(store, defaults, signedIn: true), .app, "No sign-in screen when already signed in")
+        let later = launch(defaults, signedIn: true)
+        XCTAssertEqual(screen(later, defaults, signedIn: true), .app)
+        // A signed-in user whose flag was never saved is the same.
+        let noFlag = freshDefaults("noFlag")
+        let s2 = launch(noFlag, signedIn: true)
+        XCTAssertEqual(screen(s2, noFlag, signedIn: true), .tour(.today))
+        s2.finish()
+        XCTAssertEqual(screen(s2, noFlag, signedIn: true), .app)
     }
 
-    func testReplayDoesNotRunAgainInALaterLaunchOrAfterDeleteAccount() {
-        let defaults = freshDefaults()
+    func testLaterLaunchesSkipTheTour() {
+        let defaults = existingGuest()
+        launch(defaults).finish()
         defaults.set(true, forKey: "onboarding.completed")
-        _ = launch(defaults)
-        OnboardingReplay.finish(defaults: defaults)
-        // Delete account keeps only the marker (and the icon), then onboarding is finished again.
-        XCTAssertTrue(AccountDeletion.keptDefaultsKeys.contains(OnboardingReplay.markerKey))
-        defaults.removeObject(forKey: OnboardingReplay.completedKey)
-        defaults.removeObject(forKey: OnboardingReplay.pendingKey)
-        XCTAssertTrue(launch(defaults), "Signed out: onboarding shows")
-        OnboardingReplay.finish(defaults: defaults)
-        XCTAssertFalse(launch(defaults))
+        for signedIn in [false, true, false] {
+            let later = launch(defaults, signedIn: signedIn)
+            XCTAssertNil(later.step)
+            XCTAssertFalse(later.isPending)
+            XCTAssertEqual(screen(later, defaults, signedIn: signedIn), .app)
+        }
+        XCTAssertTrue(defaults.bool(forKey: GuideTourKeys.completed))
     }
 
-    func testExplicitCompletedLaunchArgumentWinsAndArmsNothing() {
+    func testQuittingPartwayShowsTheTourAgainNextLaunch() {
+        for signedIn in [false, true] {
+            let defaults = existingGuest("quit-\(signedIn)")
+            let first = launch(defaults, signedIn: signedIn)
+            first.next(); first.next()
+            XCTAssertEqual(screen(first, defaults, signedIn: signedIn), .tour(.feasts))
+            // Quit: the next launch starts the tour again from the first step.
+            let second = launch(defaults, signedIn: signedIn)
+            XCTAssertEqual(screen(second, defaults, signedIn: signedIn), .tour(.today))
+            second.finish()
+            XCTAssertEqual(screen(second, defaults, signedIn: signedIn), signedIn ? .app : .signIn)
+        }
+    }
+
+    func testQuittingOnTheSignInScreenAfterTheTourDoesNotRepeatTheTour() {
+        let defaults = existingGuest()
+        launch(defaults).finish()
+        let next = launch(defaults)
+        XCTAssertEqual(screen(next, defaults), .signIn)
+    }
+
+    func testFreshInstallGetsTourThenSignInScreenWithNoIntroSlides() {
         let defaults = freshDefaults()
+        let store = launch(defaults)
+        XCTAssertEqual(screen(store, defaults), .tour(.today))
+        // Arming removes the flag rather than writing false, so it is still a first use.
+        XCTAssertNil(defaults.object(forKey: "onboarding.completed"))
+        XCTAssertFalse(SettingsStore.hasPriorUseData(defaults: defaults))
+        store.finish()
+        XCTAssertEqual(screen(store, defaults), .signIn)
         defaults.set(true, forKey: "onboarding.completed")
-        _ = launch(defaults, explicitCompletedArgument: true)
-        XCTAssertFalse(defaults.bool(forKey: OnboardingReplay.pendingKey))
-        XCTAssertFalse(defaults.bool(forKey: OnboardingReplay.markerKey))
+        XCTAssertEqual(screen(store, defaults), .app)
+    }
+
+    func testExplicitDebugArgumentSkipsTheTour() {
+        let defaults = existingGuest()
+        let store = launch(defaults, explicitSkip: true)
+        XCTAssertNil(store.step)
+        XCTAssertFalse(store.isPending)
+        XCTAssertFalse(defaults.bool(forKey: GuideTourKeys.armedMarker))
         XCTAssertTrue(defaults.bool(forKey: "onboarding.completed"))
+        XCTAssertEqual(screen(store, defaults), .app)
+        // Even when an earlier plain launch armed it, the argument still keeps it off screen.
+        let armed = existingGuest("armed")
+        _ = GuideTourStore(defaults: armed).armIfNeeded()
+        let skipped = GuideTourStore(defaults: armed)
+        skipped.startIfNeeded(explicitSkip: true)
+        XCTAssertNil(skipped.step)
     }
 
-    func testLaunchGateReplayPendingOverridesSignedInShortcut() {
-        XCTAssertFalse(LaunchGate.showsApp(didCompleteOnboarding: false, isSignedIn: true, signedInThisLaunch: false, replayPending: true))
-        XCTAssertTrue(LaunchGate.showsApp(didCompleteOnboarding: true, isSignedIn: true, signedInThisLaunch: false, replayPending: true))
+    func testSignOutStillReturnsToTheSignInScreen() {
+        let defaults = existingGuest()
+        let store = launch(defaults, signedIn: true)
+        store.finish()
+        XCTAssertEqual(screen(store, defaults, signedIn: true), .app)
+        XCTAssertTrue(LaunchGate.returnsToOnboarding(previousUserID: "uid", userID: nil))
+        // Signing out sets the flag false (RosaryGuideApp); the tour does not run again.
+        defaults.set(false, forKey: "onboarding.completed")
+        let next = launch(defaults)
+        XCTAssertEqual(screen(next, defaults), .signIn)
+        XCTAssertNil(next.step)
+    }
+
+    func testDeleteAccountKeepsTheMarkerSoTheTourDoesNotRepeat() {
+        XCTAssertTrue(AccountDeletion.keptDefaultsKeys.contains(GuideTourKeys.armedMarker))
+        let defaults = existingGuest()
+        launch(defaults).finish()
+        // The wipe leaves only the kept keys.
+        for key in defaults.dictionaryRepresentation().keys where !AccountDeletion.keptDefaultsKeys.contains(key) {
+            defaults.removeObject(forKey: key)
+        }
+        let next = launch(defaults)
+        XCTAssertNil(next.step)
+        XCTAssertEqual(screen(next, defaults), .signIn)
+    }
+
+    func testReplayFromSettingsDoesNotChangeTheUpdateState() {
+        let defaults = existingGuest()
+        launch(defaults).finish()
+        defaults.set(true, forKey: "onboarding.completed")
+        let store = GuideTourStore(defaults: defaults)
+        store.start()
+        XCTAssertEqual(screen(store, defaults), .tour(.today))
+        store.back()
+        XCTAssertEqual(store.step, .today)
+        store.finish()
+        XCTAssertEqual(screen(store, defaults), .app)
+    }
+
+    func testTourStepsMapToTabs() {
+        let tabs: [AppTab] = GuideTourStep.allCases.map { $0.tab }
+        XCTAssertEqual(tabs, [AppTab.today, AppTab.pray, AppTab.calendar, AppTab.intentions])
+        for step in GuideTourStep.allCases {
+            // "Church" is a proper noun.
+            let title: String = step.title.replacingOccurrences(of: "Church", with: "church")
+            let first = String(title.prefix(1))
+            XCTAssertEqual(first, first.uppercased())
+            let rest = Array(title.dropFirst())
+            XCTAssertFalse(rest.contains(where: { (c: Character) in c.isUppercase }), "Sentence case: " + title)
+        }
     }
 }

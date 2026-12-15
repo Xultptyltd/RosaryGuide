@@ -9,6 +9,7 @@ private struct HomeCTABottomPreferenceKey: PreferenceKey {
 }
 
 struct HomeView: View {
+    @State private var guideTour = GuideTourStore.shared
     @Environment(SettingsStore.self) private var settings
     @Environment(SessionStore.self) private var session
     @Environment(OfferStore.self) private var offer
@@ -132,6 +133,12 @@ struct HomeView: View {
                             .frame(width: viewport.width)
                     }
                     .frame(width: viewport.width, alignment: .top)
+                }
+                .task(id: guideTour.step) {
+                    guard guideTour.step == .today else { return }
+                    try? await Task.sleep(for: .milliseconds(150))
+                    guard !Task.isCancelled else { return }
+                    proxy.scrollTo(GuideTourStep.today, anchor: .center)
                 }
                 // System tab-bar safe area plus a content margin, so the last card can
                 // scroll fully clear of the liquid tab bar.
@@ -397,6 +404,7 @@ struct HomeView: View {
                 .padding(.top, AppTheme.Space.xl)
 
             primaryTodayCTA
+                .guideTourTarget(.today)
                 .padding(.top, AppTheme.Space.lg)
                 .background {
                     GeometryReader { geometry in

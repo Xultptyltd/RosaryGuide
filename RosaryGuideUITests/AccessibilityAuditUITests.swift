@@ -112,7 +112,7 @@ final class AccessibilityAuditUITests: XCTestCase {
 
     private func launch(arguments: [String], ax5: Bool, reduceMotion: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        // Explicit: the tests start on the app, not on the one-time onboarding replay.
+        // Explicit: the tests start on the app, not on the one-time app tour.
         var args = arguments + ["-onboarding.completed", "YES"]
         if ax5 {
             args += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]

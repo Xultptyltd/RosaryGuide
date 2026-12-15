@@ -78,6 +78,7 @@ struct FeastMonthLayout {
 }
 
 struct FeastsView: View {
+    @State private var guideTour = GuideTourStore.shared
     @Binding var prayLaunch: PrayLaunch?
     @Environment(\.palette) private var palette
     @Environment(NotificationDeepLink.self) private var deepLink
@@ -104,9 +105,11 @@ struct FeastsView: View {
 
     var body: some View {
         NavigationStack(path: $navigationPath) {
+            ScrollViewReader { tourScroll in
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
                     GuideChoiceControl(title: "Scope", selection: $filter, options: FeastScope.allCases) { $0.title }
+                        .guideTourTarget(.feasts)
                     // Keep "today" selected when the day rolls over.
                     .onChange(of: dayClock.today) { oldDay, newDay in
                         if calendar.isDate(selectedDay, inSameDayAs: oldDay) { selectedDay = newDay }
@@ -180,6 +183,14 @@ struct FeastsView: View {
                 .padding(.top, GuideRootChrome.contentTop)
                 .guideReadableColumn()
                 .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .task(id: guideTour.step) {
+                guard guideTour.step == .feasts else { return }
+                navigationPath = NavigationPath()
+                try? await Task.sleep(for: .milliseconds(150))
+                guard !Task.isCancelled else { return }
+                tourScroll.scrollTo(GuideTourStep.feasts, anchor: .top)
+            }
             }
             .guideTabBarPadding()
             .scrollDisabled(calendarDrag != nil)

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct PrayHubView: View {
+    @State private var guideTour = GuideTourStore.shared
     @Environment(SettingsStore.self) private var settings
     @Environment(SessionStore.self) private var session
     @Environment(\.palette) private var palette
@@ -33,6 +34,7 @@ struct PrayHubView: View {
                     InlinePrayerSearch(text: $searchText, prompt: "Search prayers, mysteries and feasts")
                     if searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         introCard
+                            .guideTourTarget(.learn)
                             .padding(.top, AppTheme.Space.xl)
                         GuideSectionBoundary(gutter: pageGutter)
                         mysteryTilesSection
@@ -65,6 +67,14 @@ struct PrayHubView: View {
                 }
             }
             .guideTabBarPadding()
+            .task(id: guideTour.step) {
+                guard guideTour.step == .learn else { return }
+                searchText = ""
+                navigationPath = NavigationPath()
+                try? await Task.sleep(for: .milliseconds(150))
+                guard !Task.isCancelled else { return }
+                scrollProxy.scrollTo(GuideTourStep.learn, anchor: .top)
+            }
             #if DEBUG
             // `-RGDebugIntro`: opens the Rosary introduction for screenshots.
             .task {
