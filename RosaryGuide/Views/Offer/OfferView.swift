@@ -277,7 +277,8 @@ struct OfferView: View {
 
 
 
-                if let papal = visiblePapalSuggestion {
+                // Stays visible after this month's intention is added; the card then shows its added state (options menu).
+                if let papal = papalSuggestion {
                     // Divides your intentions (card or list) from the Holy Father's; the stack supplies the spacing.
                     GuideSectionBoundary(verticalSpacing: 0)
                     GuideSectionLabel(text: "Holy Father’s intention", prominence: .strong)
