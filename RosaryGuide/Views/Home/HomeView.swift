@@ -427,6 +427,7 @@ struct HomeView: View {
             }
 
             Group {
+                // Full-bleed on iPhone and iPad, including past the iPad readable column.
                 GuideSectionBoundary(gutter: gutter)
 
                 VStack(alignment: .leading, spacing: AppTheme.sectionTitleGap) {
