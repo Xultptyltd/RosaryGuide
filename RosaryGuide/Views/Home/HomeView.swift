@@ -374,84 +374,87 @@ struct HomeView: View {
     private func sheet(width: CGFloat, gutter: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-            Text(today.formatted(.dateTime.weekday(.wide).month(.wide).day()))
-                .font(AppTheme.TypeRole.label)
-                .foregroundStyle(palette.dim)
-                .padding(.bottom, AppTheme.Space.md)
+                Text(today.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+                    .font(AppTheme.TypeRole.label)
+                    .foregroundStyle(palette.dim)
+                    .padding(.bottom, AppTheme.Space.md)
 
-            GuideDisplayTitle(
-                text: homeMysteryTitle,
-                size: AppTheme.homeTitleSize(width: width),
-                color: palette.ink
-            )
-            .contentTransition(reduceMotion ? .identity : .opacity)
-            .guideAnimation(MotionTokens.selection, value: currentSet)
+                GuideDisplayTitle(
+                    text: homeMysteryTitle,
+                    size: AppTheme.homeTitleSize(width: width),
+                    color: palette.ink
+                )
+                .contentTransition(reduceMotion ? .identity : .opacity)
+                .guideAnimation(MotionTokens.selection, value: currentSet)
 
-            // On a feast with its own set, the feast paragraph takes the subtitle's place.
-            // Advent and Lent Sundays use the same paragraph.
-            if showsFeastLine {
-                feastOffer()
-                    .padding(.top, AppTheme.Space.md)
-            } else {
-                Text(currentSet.themeSummary)
-                    .guideThemeSummaryStyle()
-                    .padding(.top, AppTheme.Space.md)
-                    .contentTransition(reduceMotion ? .identity : .opacity)
-                    .guideAnimation(MotionTokens.selection, value: currentSet)
-            }
+                // On a feast with its own set, the feast paragraph takes the subtitle's place.
+                // Advent and Lent Sundays use the same paragraph.
+                if showsFeastLine {
+                    feastOffer()
+                        .padding(.top, AppTheme.Space.md)
+                } else {
+                    Text(currentSet.themeSummary)
+                        .guideThemeSummaryStyle()
+                        .padding(.top, AppTheme.Space.md)
+                        .contentTransition(reduceMotion ? .identity : .opacity)
+                        .guideAnimation(MotionTokens.selection, value: currentSet)
+                }
 
-            setPicker
-                .padding(.top, AppTheme.Space.xl)
+                setPicker
+                    .padding(.top, AppTheme.Space.xl)
 
-            primaryTodayCTA
-                .guideTourTarget(.today)
-                .padding(.top, AppTheme.Space.lg)
-                .background {
-                    GeometryReader { geometry in
-                        Color.clear.preference(
-                            key: HomeCTABottomPreferenceKey.self,
-                            value: geometry.frame(in: .global).maxY
-                        )
+                primaryTodayCTA
+                    .guideTourTarget(.today)
+                    .padding(.top, AppTheme.Space.lg)
+                    .background {
+                        GeometryReader { geometry in
+                            Color.clear.preference(
+                                key: HomeCTABottomPreferenceKey.self,
+                                value: geometry.frame(in: .global).maxY
+                            )
+                        }
                     }
+
+                // No section boundary: heading and carousel sit directly on the page.
+                mysteryRail(gutter: gutter)
+                    .padding(.top, AppTheme.Space.xxl)
+                    .id("home-mysteries")
+
+                if Self.showDailyScriptureOnHome {
+                    liturgicalVerseSection
+                        .padding(.top, AppTheme.sectionGap)
                 }
             }
+            .padding(.horizontal, gutter)
+            .guideReadableColumn(preferred: AppTheme.Layout.articlePreferredWidth)
 
-            // No section boundary: heading and carousel sit directly on the page.
-            mysteryRail(gutter: gutter)
-                .padding(.top, AppTheme.Space.xxl)
-                .id("home-mysteries")
+            // Outside the readable column so the line spans the Home sheet on iPhone and iPad.
+            GuideSectionDivider()
+                .padding(.vertical, AppTheme.Space.lg)
 
-            if Self.showDailyScriptureOnHome {
-                liturgicalVerseSection
-                    .padding(.top, AppTheme.sectionGap)
+            VStack(alignment: .leading, spacing: AppTheme.sectionTitleGap) {
+                GuideSectionLabel(text: "Upcoming feast days", prominence: .strong)
+                comingUpSection
             }
+            .id("home-feasts")
+            // Tighten the gap below the last feast row before This week.
+            .padding(.bottom, -AppTheme.Space.md)
+            .padding(.horizontal, gutter)
+            .guideReadableColumn(preferred: AppTheme.Layout.articlePreferredWidth)
 
-            Group {
-                GuideSectionBoundary(gutter: gutter)
+            GuideSectionDivider()
+                .padding(.vertical, AppTheme.Space.lg)
 
-                VStack(alignment: .leading, spacing: AppTheme.sectionTitleGap) {
-                    GuideSectionLabel(text: "Upcoming feast days", prominence: .strong)
-                    comingUpSection
-                }
-                .id("home-feasts")
-                // Tighten the gap below the last feast row before This week.
-                .padding(.bottom, -AppTheme.Space.md)
+            VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+                GuideSectionLabel(text: "This week", prominence: .strong)
+                weekGlance
             }
-
-            Group {
-                GuideSectionBoundary(gutter: gutter)
-
-                VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-                    GuideSectionLabel(text: "This week", prominence: .strong)
-                    weekGlance
-                }
-                .id("home-week")
-            }
+            .id("home-week")
+            .padding(.horizontal, gutter)
+            .guideReadableColumn(preferred: AppTheme.Layout.articlePreferredWidth)
         }
-        .padding(.horizontal, gutter)
         .padding(.top, AppTheme.Space.sm)
         .padding(.bottom, AppTheme.Space.xxl)
-        .guideReadableColumn(preferred: AppTheme.Layout.articlePreferredWidth)
     }
 
     private func syncCurrentIntentionIfNeeded() {

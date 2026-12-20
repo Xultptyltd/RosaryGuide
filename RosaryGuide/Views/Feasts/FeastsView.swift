@@ -157,7 +157,7 @@ struct FeastsView: View {
                     calendarHandle
                     GuideSectionDivider()
                         .allowsHitTesting(false)
-                        .guideScreenMargins(multiplier: -1)
+                        .guideFullBleed()
                         .padding(.top, AppTheme.Component.calendarHandleDividerGap)
                         .padding(.bottom, AppTheme.Space.md)
 

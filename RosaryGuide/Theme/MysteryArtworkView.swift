@@ -316,7 +316,7 @@ struct GuideSectionBoundary: View {
     var verticalSpacing: CGFloat = AppTheme.Space.lg
     var body: some View {
         GuideSectionDivider()
-            .padding(.horizontal, -gutter)
+            .guideFullBleed(fallbackGutter: gutter)
             .padding(.vertical, verticalSpacing)
     }
 }

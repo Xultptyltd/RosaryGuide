@@ -169,7 +169,7 @@ private struct StreaksDetailSheet: View {
                     // The large curved section divider used between sections on Profile and Home,
                     // full-bleed to the sheet edges like there.
                     GuideSectionDivider()
-                        .guideScreenMargins(multiplier: -1)
+                        .guideFullBleed()
 
                     stats
                 }

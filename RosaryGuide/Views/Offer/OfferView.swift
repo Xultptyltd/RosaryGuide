@@ -439,7 +439,7 @@ struct OfferView: View {
 
                     VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                         GuideSectionDivider()
-                            .guideScreenMargins(multiplier: -1)
+                            .guideFullBleed()
                         milestonesSection
                     }
                 }

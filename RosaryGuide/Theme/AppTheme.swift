@@ -531,11 +531,26 @@ private struct GuideLayoutKey: EnvironmentKey {
     static let defaultValue = AppTheme.Layout.compact
 }
 
+private struct GuideContainerWidthKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+enum GuidePageCoordinateSpace {
+    static let name = "guidePage"
+}
+
 extension EnvironmentValues {
     /// Screen-template spacing for the current size class and container width.
     var guideLayout: AppTheme.Layout.Metrics {
         get { self[GuideLayoutKey.self] }
         set { self[GuideLayoutKey.self] = newValue }
+    }
+
+    /// Width of the nearest `guideLayoutScope` container. Zero until that
+    /// scope has measured itself.
+    var guideContainerWidth: CGFloat {
+        get { self[GuideContainerWidthKey.self] }
+        set { self[GuideContainerWidthKey.self] = newValue }
     }
 }
 
@@ -861,6 +876,8 @@ private struct GuideLayoutScopeModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.guideLayout, AppTheme.Layout.metrics(sizeClass: sizeClass, width: width, isPad: AppTheme.Layout.isPadIdiom))
+            .environment(\.guideContainerWidth, width)
+            .coordinateSpace(.named(GuidePageCoordinateSpace.name))
             .background {
                 GeometryReader { geo in
                     Color.clear
@@ -915,6 +932,47 @@ private struct GuideReadableColumnModifier: ViewModifier {
         content
             .frame(maxWidth: layout.readableWidth(preferred: preferred), alignment: alignment)
             .frame(maxWidth: .infinity)
+    }
+}
+
+private struct GuideFullBleedMinXKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
+/// Draws `content` from the page's leading edge across `guideContainerWidth`.
+/// Layout size stays the size the parent proposed, so neighbouring text does
+/// not shift. Until the page width is known, falls back to cancelling the gutter.
+private struct GuideFullBleedModifier: ViewModifier {
+    @Environment(\.guideContainerWidth) private var containerWidth
+    @Environment(\.guideLayout) private var layout
+    var fallbackGutter: CGFloat?
+    @State private var leadingInPage: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        if containerWidth > 1 {
+            content
+                .opacity(0)
+                .background {
+                    GeometryReader { geo in
+                        Color.clear.preference(
+                            key: GuideFullBleedMinXKey.self,
+                            value: geo.frame(in: .named(GuidePageCoordinateSpace.name)).minX
+                        )
+                    }
+                }
+                .onPreferenceChange(GuideFullBleedMinXKey.self) { leadingInPage = $0 }
+                .overlay(alignment: .topLeading) {
+                    content
+                        .frame(width: containerWidth, alignment: .center)
+                        .offset(x: -leadingInPage)
+                        .allowsHitTesting(false)
+                }
+        } else {
+            content.padding(.horizontal, -(fallbackGutter ?? layout.screenMargin))
+        }
     }
 }
 
@@ -2056,6 +2114,13 @@ extension View {
     /// wide regular widths the column is `Layout.regular.readableWidth`.
     func guideReadableColumn(preferred: CGFloat? = nil, alignment: Alignment = .leading) -> some View {
         modifier(GuideReadableColumnModifier(preferred: preferred, alignment: alignment))
+    }
+
+    /// Stretch a section divider to the page edges. Cancelling the page gutter
+    /// is enough on iPhone; on iPad the readable column is narrower than the
+    /// screen, so the line has to reach past that column.
+    func guideFullBleed(fallbackGutter: CGFloat? = nil) -> some View {
+        modifier(GuideFullBleedModifier(fallbackGutter: fallbackGutter))
     }
 
     /// Interior padding for cards and grouped surfaces.
