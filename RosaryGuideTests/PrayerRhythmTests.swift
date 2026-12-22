@@ -1703,7 +1703,7 @@ final class NotificationAndRosaryDefaultTests: XCTestCase {
     }
 }
 
-/// Intention picker and Offer list order: after pinned and same-set suggestions,
+/// Intention picker and Offer list order: after pinned intentions,
 /// sort by the most recent of last prayed and created, descending. A newly
 /// added intention therefore goes to the top without being pinned. Title is
 /// the final tie-break. Holy Father / month handling is unchanged.
@@ -1726,8 +1726,8 @@ final class IntentionListingTests: XCTestCase {
         )
     }
 
-    private func titles(_ items: [OfferIntention], on set: MysterySetKind = .joyful) -> [String] {
-        items.sorted { IntentionListing.precedes($0, $1, suggestedOn: set) }.map(\.title)
+    private func titles(_ items: [OfferIntention]) -> [String] {
+        items.sorted { IntentionListing.precedes($0, $1) }.map(\.title)
     }
 
     func testSortsByMostRecentOfLastPrayedAndCreated() {
@@ -1755,19 +1755,27 @@ final class IntentionListingTests: XCTestCase {
         XCTAssertEqual(titles([createdLastWeek, prayedYesterday]), ["Prayed yesterday", "Created last week"])
     }
 
-    func testPinnedAndSuggestedStayAheadOfRecency() {
-        let pinned = item("Pinned never", last: nil, created: t0, pinned: true)
-        let suggested = item("Suggested never", last: nil, created: t0, suggestOn: [.joyful])
-        let prayed = item("Recently prayed", last: t0, created: t0)
-        XCTAssertEqual(
-            titles([prayed, suggested, pinned], on: .joyful),
-            ["Pinned never", "Suggested never", "Recently prayed"]
-        )
-        // A suggestion for a different set does not jump the queue.
-        XCTAssertEqual(
-            titles([prayed, suggested], on: .sorrowful),
-            ["Recently prayed", "Suggested never"]
-        )
+    func testPinnedStaysFirstButMysterySuggestionsDoNotOverrideRecency() {
+        let pinned = item("Pinned never", last: nil, created: t0.addingTimeInterval(-200), pinned: true)
+        let suggested = item("Suggested never", last: nil, created: t0.addingTimeInterval(-100), suggestOn: [.joyful])
+        let prayed = item("Recently prayed", last: t0, created: t0.addingTimeInterval(-200))
+        XCTAssertEqual(titles([prayed, suggested, pinned]), ["Pinned never", "Recently prayed", "Suggested never"])
+    }
+
+    func testProfileOrderUsesRecencyWithoutMysteryPriority() {
+        let olderSuggested = item("Suggested", last: t0.addingTimeInterval(-100), created: t0.addingTimeInterval(-200), suggestOn: [.joyful])
+        let recent = item("Recent", last: t0, created: t0.addingTimeInterval(-200))
+        let saved = [olderSuggested, recent].sorted { IntentionListing.precedes($0, $1) }
+        XCTAssertEqual(saved.map(\.title), ["Recent", "Suggested"])
+        XCTAssertEqual(titles([recent, olderSuggested]), ["Recent", "Suggested"])
+    }
+
+    func testProfileOrderKeepsPinnedFirstAndNewIntentionsVisible() {
+        let pinned = item("Pinned", last: nil, created: t0.addingTimeInterval(-200), pinned: true)
+        let fresh = item("New", last: nil, created: t0)
+        let recent = item("Prayed", last: t0.addingTimeInterval(-10), created: t0.addingTimeInterval(-200))
+        let saved = [recent, fresh, pinned].sorted { IntentionListing.precedes($0, $1) }
+        XCTAssertEqual(saved.map(\.title), ["Pinned", "New", "Prayed"])
     }
 
     func testPapalPickerKeepsTheListingOrder() {
@@ -1779,7 +1787,7 @@ final class IntentionListingTests: XCTestCase {
             lastCarriedAt: t0.addingTimeInterval(-10),
             sourceId: "pope-2026-12"
         )
-        let saved = [never, papal, prayed].sorted { IntentionListing.precedes($0, $1, suggestedOn: .joyful) }
+        let saved = [never, papal, prayed].sorted { IntentionListing.precedes($0, $1) }
         XCTAssertEqual(PapalIntention.pickerIntentions(saved: saved).map(\.title), saved.map(\.title))
         XCTAssertEqual(saved.map(\.title), ["For Grandma", "For the Pope’s intention", "Peace"])
     }

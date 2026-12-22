@@ -317,7 +317,7 @@ struct HomeView: View {
         } label: {
             Label(colorScheme == .light ? "Light" : "Dark", systemImage: colorScheme == .light ? "sun.max.fill" : "moon.fill")
                 .labelStyle(.titleAndIcon)
-                .font(AppTheme.TypeRole.label(weight: .medium))
+                .guideFont(.label, weight: .medium)
                 .foregroundStyle(palette.ink)
                 .padding(.horizontal, 14)
                 .frame(minHeight: AppTheme.Accessibility.minHitTarget)
@@ -349,7 +349,7 @@ struct HomeView: View {
                 Image(systemName: "square.and.arrow.up")
                     .guideSymbol(size: 15, weight: .medium)
                 Text("Share Rosary Guide")
-                    .font(AppTheme.TypeRole.callout)
+                    .guideFont(.callout)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(palette.tertiaryButtonText)
@@ -369,7 +369,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
             Text(today.formatted(.dateTime.weekday(.wide).month(.wide).day()))
-                .font(AppTheme.TypeRole.label)
+                .guideFont(.label)
                 .foregroundStyle(palette.dim)
                 .padding(.bottom, AppTheme.Space.md)
 
@@ -493,7 +493,7 @@ struct HomeView: View {
                 GuideSectionLabel(text: "Daily Scripture", prominence: .strong)
 
                 Text(verse.homeDisplayExcerpt)
-                    .font(AppTheme.TypeRole.body)
+                    .guideFont(.body)
                     .foregroundStyle(palette.dim)
                     .lineSpacing(6)
                     .lineLimit(5)
@@ -502,11 +502,11 @@ struct HomeView: View {
                 HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.sm) {
                     VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                         Text(verse.reference)
-                            .font(AppTheme.TypeRole.label(weight: .semibold))
+                            .guideFont(.label, weight: .semibold)
                             .foregroundStyle(palette.ink)
                         if let secondaryCitation = verse.secondaryCitation {
                             Text(secondaryCitation)
-                                .font(AppTheme.TypeRole.caption)
+                                .guideFont(.caption)
                                 .foregroundStyle(palette.secondaryText)
                         }
                     }
@@ -528,18 +528,18 @@ struct HomeView: View {
                 GuideSectionLabel(text: "Daily Scripture", prominence: .strong)
 
                 Text(verse.reference)
-                    .font(AppTheme.TypeRole.sectionTitle)
+                    .guideFont(.sectionTitle)
                     .foregroundStyle(palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
 
                 if let secondaryCitation = verse.secondaryCitation {
                     Text(secondaryCitation)
-                        .font(AppTheme.TypeRole.caption)
+                        .guideFont(.caption)
                         .foregroundStyle(palette.secondaryText)
                 }
 
                 Text(verse.fullText)
-                    .font(AppTheme.TypeRole.bodySmall)
+                    .guideFont(.bodySmall)
                     .foregroundStyle(palette.textPrimary)
                     .lineSpacing(7)
                     .fixedSize(horizontal: false, vertical: true)
@@ -601,7 +601,7 @@ struct HomeView: View {
                             if isToday {
                                 // Same TODAY pill as the This week calendar (colors, font, padding, Capsule).
                                 Text("TODAY")
-                                    .font(AppTheme.TypeRole.caption(weight: .semibold))
+                                    .guideFont(.caption, weight: .semibold)
                                     .tracking(0.6)
                                     .foregroundStyle(palette.todayPillText)
                                     .padding(.horizontal, AppTheme.Space.sm)
@@ -615,7 +615,7 @@ struct HomeView: View {
                         // Today's badge sits in the card's top-left corner (overlay above).
                         if !isToday {
                             Text("Next · \(featured.date.formatted(.dateTime.day().month(.wide)))".uppercased())
-                                .font(AppTheme.TypeRole.caption(weight: .medium))
+                                .guideFont(.caption, weight: .medium)
                                 .tracking(AppTheme.Component.eyebrowTracking)
                                 .foregroundStyle(palette.faint)
                         }
@@ -630,7 +630,7 @@ struct HomeView: View {
                                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Image(systemName: "chevron.right")
-                                .font(AppTheme.TypeRole.caption(weight: .medium))
+                                .guideFont(.caption, weight: .medium)
                                 .foregroundStyle(palette.faint)
                                 .accessibilityHidden(true)
                         }
@@ -673,10 +673,10 @@ struct HomeView: View {
         HStack(alignment: .center, spacing: AppTheme.Space.md) {
             VStack(spacing: 2) {
                 Text(item.date.formatted(.dateTime.day(.twoDigits)))
-                    .font(AppTheme.TypeRole.headingSecondary)
+                    .guideFont(.headingSecondary)
                     .foregroundStyle(palette.ink)
                 Text(item.date.formatted(.dateTime.month(.abbreviated)).uppercased())
-                    .font(AppTheme.TypeRole.caption(weight: .medium))
+                    .guideFont(.caption, weight: .medium)
                     .tracking(AppTheme.Component.eyebrowTracking)
                     .foregroundStyle(palette.faint)
             }
@@ -685,12 +685,12 @@ struct HomeView: View {
             .accessibilityHidden(true)
             // Later rows show date and title only; the featured card keeps the tagline.
             Text(item.feast.shortTitle)
-                .font(AppTheme.TypeRole.body)
+                .guideFont(.body)
                 .foregroundStyle(palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: "chevron.right")
-                .font(AppTheme.TypeRole.caption(weight: .medium))
+                .guideFont(.caption, weight: .medium)
                 .foregroundStyle(palette.faint)
                 .accessibilityHidden(true)
         }
@@ -702,14 +702,14 @@ struct HomeView: View {
 
     private func feastDateText(_ date: Date) -> some View {
         Text(date.formatted(.dateTime.day().month(.abbreviated)))
-            .font(AppTheme.TypeRole.label(weight: .medium))
+            .guideFont(.label, weight: .medium)
             .tracking(AppTheme.Component.sectionLabelTracking)
             .textCase(.uppercase)
             .foregroundStyle(palette.dim)
     }
 
     private var weekGlance: some View {
-        let week = MysteryCalendar.week(containing: today)
+        let week = MysteryCalendar.week(containing: today, firstWeekday: 1)
         return VStack(spacing: 0) {
             ForEach(Array(week.enumerated()), id: \.element.0) { index, entry in
                 weekRow(day: entry.0, assignment: entry.1)
@@ -735,7 +735,7 @@ struct HomeView: View {
 
         return rowLayout {
             Text(day.formatted(.dateTime.weekday(.abbreviated)))
-                .font(AppTheme.TypeRole.body(weight: .medium))
+                .guideFont(.body, weight: .medium)
                 .foregroundStyle(palette.ink)
                 .lineLimit(1)
                 .frame(minWidth: 44, alignment: .leading)
@@ -743,11 +743,11 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 2) {
                 // Today's row is marked by its surface; VoiceOver says "today" via the row label.
                 Text(day.formatted(.dateTime.day().month(.abbreviated)))
-                    .font(AppTheme.TypeRole.supportingLabel)
+                    .guideFont(.supportingLabel)
                     .foregroundStyle(isToday ? palette.ink : palette.dim)
                 if let feast = assignment.feast {
                     Text(feast.feast.shortTitle)
-                        .font(AppTheme.TypeRole.caption)
+                        .guideFont(.caption)
                         .foregroundStyle(palette.faint)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -803,18 +803,18 @@ struct HomeView: View {
                             .guideSymbol(size: 12, weight: .regular)
                             .foregroundStyle(palette.feastIndicator)
                         Text("\(item.feast.rank.title) · \(item.date.formatted(.dateTime.day().month(.wide).year()))")
-                            .font(AppTheme.TypeRole.caption)
+                            .guideFont(.caption)
                             .foregroundStyle(palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Text(item.feast.shortTitle)
-                        .font(AppTheme.TypeRole.headingPrimary)
+                        .guideFont(.headingPrimary)
                         .foregroundStyle(palette.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Text(weekFeastDescription(for: item.feast))
-                    .font(AppTheme.TypeRole.body)
+                    .guideFont(.body)
                     .lineSpacing(5)
                     .foregroundStyle(palette.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -875,7 +875,7 @@ struct HomeView: View {
         if let line = assignment.feastLine, let suggested = assignment.feastSuggestion, showsFeastLine {
             let showingFeastSet = currentSet == suggested
             Text(feastLineText(line, showingFeastSet: showingFeastSet))
-                .font(AppTheme.TypeRole.themeSummary)
+                .guideFont(.bodySmall)
                 .foregroundStyle(palette.textSecondary)
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1085,7 +1085,7 @@ struct HomeView: View {
 
                 VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                     Text(mysteryEyebrow(mystery))
-                        .font(AppTheme.TypeRole.caption(weight: .medium))
+                        .guideFont(.caption, weight: .medium)
                         .tracking(AppTheme.Component.eyebrowTracking)
                         .foregroundStyle(palette.faint)
                     WordSafeText(mystery.title.primary(for: settings.language), font: AppTheme.TypeRole.headingCardUIFont, color: palette.ink)
@@ -1100,7 +1100,7 @@ struct HomeView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right")
-                            .font(AppTheme.TypeRole.caption(weight: .medium))
+                            .guideFont(.caption, weight: .medium)
                             .accessibilityHidden(true)
                     }
                     .foregroundStyle(palette.faint)
@@ -1212,22 +1212,22 @@ struct HomeView: View {
 
                 VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                     Text("\(OrdinalWord.english(mystery.number)) mystery · \(mystery.set.name.primary(for: settings.language))")
-                        .font(AppTheme.TypeRole.caption)
+                        .guideFont(.caption)
                         .foregroundStyle(palette.dim)
                     Text(mystery.title.primary(for: settings.language))
-                        .font(AppTheme.TypeRole.headingPrimary)
+                        .guideFont(.headingPrimary)
                         .foregroundStyle(palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
                 VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                     Text(MysteryScripture.display(for: mystery, translation: settings.rosaryConfig.translation, language: settings.language))
-                        .font(AppTheme.TypeRole.body)
+                        .guideFont(.body)
                         .lineSpacing(5)
                         .foregroundStyle(palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(mystery.scriptureReference)
-                        .font(AppTheme.TypeRole.caption)
+                        .guideFont(.caption)
                         .foregroundStyle(palette.dim)
                 }
 
@@ -1267,7 +1267,7 @@ struct HomeView: View {
     }
 
     private var weekDays: [(Date, MysteryAssignment)] {
-        MysteryCalendar.week(containing: today)
+        MysteryCalendar.week(containing: today, firstWeekday: 1)
     }
 
 
@@ -1291,7 +1291,7 @@ struct HomeView: View {
                                         .font(AppTheme.TypeRole.serifTitle)
                                         .foregroundStyle(palette.ink)
                                     Text(item.date.formatted(.dateTime.month(.abbreviated)))
-                                        .font(AppTheme.TypeRole.caption(weight: .medium))
+                                        .guideFont(.caption, weight: .medium)
                                         .tracking(1.2)
                                         .textCase(.uppercase)
                                         .foregroundStyle(palette.faint)
@@ -1306,7 +1306,7 @@ struct HomeView: View {
                                         .fixedSize(horizontal: false, vertical: true)
                                     if Calendar.current.isDateInToday(item.date) {
                                         Text("Today")
-                                            .font(AppTheme.TypeRole.caption(weight: .medium))
+                                            .guideFont(.caption, weight: .medium)
                                             .tracking(0.66)
                                             .textCase(.uppercase)
                                             .foregroundStyle(palette.todayPillText)
@@ -1368,7 +1368,7 @@ struct HomeView: View {
                                     .foregroundStyle(palette.ink)
                                 if Calendar.current.isDateInToday(day) {
                                     Text("Today")
-                                        .font(AppTheme.TypeRole.caption(weight: .medium))
+                                        .guideFont(.caption, weight: .medium)
                                         .tracking(0.66)
                                         .textCase(.uppercase)
                                         .foregroundStyle(palette.todayPillText)
@@ -1385,7 +1385,7 @@ struct HomeView: View {
                             }
                             Spacer(minLength: 8)
                             Text(dayAssignment.set.shortName)
-                                .font(AppTheme.TypeRole.themeSummary)
+                                .guideFont(.bodySmall)
                                 .foregroundStyle(Calendar.current.isDateInToday(day) ? palette.ink : palette.dim)
                             Group {
                                 if session.prayed(on: day) {

@@ -245,7 +245,7 @@ struct CompletionView: View {
     private func completionContent() -> some View {
         VStack(spacing: 0) {
             Text("ROSARY COMPLETE")
-                .font(AppTheme.TypeRole.caption(weight: .regular))
+                .guideFont(.caption, weight: .regular)
                 .tracking(1.4)
                 .foregroundStyle(palette.completionMeta)
                 .multilineTextAlignment(.center)
@@ -254,7 +254,7 @@ struct CompletionView: View {
 
             HStack(alignment: .center, spacing: AppTheme.Space.sm) {
                 Text(mysteryHeadline)
-                    .font(AppTheme.TypeRole.screenTitle)
+                    .guideFont(.screenTitle)
                     .foregroundStyle(palette.completionTitle)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -317,7 +317,7 @@ struct CompletionView: View {
         let peek: CGFloat = many ? 28 : 0
         return VStack(spacing: AppTheme.Space.sm) {
             Text(CompletionCopy.offeredLabel.uppercased())
-                .font(AppTheme.TypeRole.caption(weight: .regular))
+                .guideFont(.caption, weight: .regular)
                 .tracking(1.2)
                 .foregroundStyle(palette.completionMeta)
                 // Starts on the card's leading edge.
@@ -390,13 +390,13 @@ struct CompletionView: View {
     private func intentionText(_ title: String, category: String?, hidden: Bool, reserve: Bool) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(AppTheme.TypeRole.bodySmall(weight: .medium))
+                .guideFont(.bodySmall, weight: .medium)
                 .foregroundStyle(hidden ? palette.completionMeta : palette.completionMetaValue)
                 .multilineTextAlignment(.leading)
                 .lineLimit(CompletionCopy.titleLineLimit, reservesSpace: reserve)
             if let category {
                 Text(category)
-                    .font(AppTheme.TypeRole.caption(weight: .regular))
+                    .guideFont(.caption, weight: .regular)
                     .foregroundStyle(palette.completionMeta)
             }
         }

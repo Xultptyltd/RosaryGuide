@@ -179,7 +179,7 @@ struct SeasonBadge: View {
             Text(season.name.primary(for: language))
                 .font(AppTheme.TypeRole.label(weight: .medium))
             Text(season.liturgicalColorName)
-                .font(AppTheme.TypeRole.caption)
+                .guideFont(.caption)
                 .foregroundStyle(palette.dim)
         }
         .foregroundStyle(palette.ink)
@@ -475,7 +475,7 @@ struct GuideScrollActionButton: View {
                             .transition(.identity)
                     } else {
                         Text(title)
-                            .font(AppTheme.TypeRole.pillLabel())
+                            .guideFont(.callout)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(primary ? palette.primaryButtonText : palette.secondaryButtonText)
@@ -519,7 +519,7 @@ struct PillButton: View {
             action()
         } label: {
             Text(title)
-                .font(AppTheme.TypeRole.pillLabel())
+                .guideFont(.callout)
                 .foregroundStyle(labelColor)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -670,12 +670,12 @@ struct MysteryFruitLine: View {
             Hairline()
             HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.sm) {
                 Text("Fruit")
-                    .font(AppTheme.TypeRole.body(weight: .medium))
+                    .guideFont(.body, weight: .medium)
                     .tracking(isMystery ? AppTheme.RosaryFlow.fruitTracking : 0)
                     .foregroundStyle(palette.textSecondary)
                 // Normal body size (Dynamic Type), same as the "Fruit" label; ink keeps it primary.
                 Text(fruit)
-                    .font(AppTheme.TypeRole.body)
+                    .guideFont(.body)
                     .foregroundStyle(palette.ink)
             }
         }

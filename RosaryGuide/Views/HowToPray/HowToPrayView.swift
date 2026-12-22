@@ -342,7 +342,7 @@ struct HowToPrayView: View {
                             .font(AppTheme.TypeRole.serifBody)
                             .foregroundStyle(palette.ink)
                         Text(item.1)
-                            .font(AppTheme.TypeRole.themeSummary)
+                            .guideFont(.bodySmall)
                             .foregroundStyle(palette.dim)
                             .lineSpacing(3)
                     }
@@ -397,7 +397,7 @@ struct HowToPrayView: View {
             } label: {
                 HStack(alignment: .top, spacing: AppTheme.Space.lg) {
                     Text("\(step.id)")
-                        .font(AppTheme.TypeRole.label(weight: .medium))
+                        .guideFont(.label, weight: .medium)
                         .foregroundStyle(palette.faint)
                         .monospacedDigit()
                         .frame(width: 24, alignment: .leading)
@@ -450,7 +450,7 @@ struct HowToPrayView: View {
                             .foregroundStyle(palette.ink)
                             .frame(width: 96, alignment: .leading)
                         Text(pair.1)
-                            .font(AppTheme.TypeRole.label)
+                            .guideFont(.label)
                             .foregroundStyle(palette.dim)
                             .frame(maxWidth: .infinity, alignment: .trailing)
                             .multilineTextAlignment(.trailing)

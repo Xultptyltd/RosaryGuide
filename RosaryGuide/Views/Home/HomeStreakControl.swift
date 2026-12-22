@@ -13,9 +13,9 @@ struct HomeStreakControl: View {
     @State private var showingDetail = false
     /// Set by "See all history"; the Profile History push waits until this sheet has closed.
     @State private var openHistoryAfterDismiss = false
-    /// Opens at large so the cards, stats, week strip and history button all fit with room.
-    /// Medium stays available as a drag stop, where the content scrolls.
-    @State private var detent: PresentationDetent = .large
+    /// The opening stop fits the summary through View prayer history; drag up for stats.
+    @State private var previewDetent: PresentationDetent = .medium
+    @State private var detent: PresentationDetent = .medium
 
     private var prayer: StreakStats {
         #if DEBUG
@@ -26,15 +26,17 @@ struct HomeStreakControl: View {
 
     var body: some View {
         Button {
-            detent = .large
+            detent = previewDetent
             showingDetail = true
         } label: {
             HStack(spacing: 3) {
                 Image(systemName: "flame.fill")
                     .guideSymbol(size: 15, weight: .semibold, relativeTo: .subheadline)
-                Text("\(prayer.current)")
-                    .font(AppTheme.sans(17, weight: .semibold, relativeTo: .body))
-                    .monospacedDigit()
+                if prayer.current > 0 {
+                    Text("\(prayer.current)")
+                        .font(AppTheme.sans(17, weight: .semibold, relativeTo: .body))
+                        .monospacedDigit()
+                }
             }
             .foregroundStyle(palette.accentText)
             .guideHitTarget()
@@ -45,12 +47,20 @@ struct HomeStreakControl: View {
         .accessibilityHint("Shows your prayer and app streaks.")
         .accessibilityAddTraits(.isButton)
         .popover(isPresented: $showingDetail, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
-            StreaksDetailSheet {
+            StreaksDetailSheet(onSeeAllHistory: {
                 openHistoryAfterDismiss = true
                 showingDetail = false
-            }
+            }, onPreviewHeightChange: { height in
+                guard !AppTheme.Layout.usesUtilityPopover(sizeClass: hostSizeClass, isPad: AppTheme.Layout.isPadIdiom), height > 0 else { return }
+                let next = PresentationDetent.height(height)
+                guard next != previewDetent else { return }
+                let followsPreview = detent != .large
+                previewDetent = next
+                if followsPreview { detent = next }
+            })
             .modifier(StreaksPresentation(
                 detent: $detent,
+                previewDetent: previewDetent,
                 usesPopover: AppTheme.Layout.usesUtilityPopover(sizeClass: hostSizeClass, isPad: AppTheme.Layout.isPadIdiom)
             ))
             .presentationCompactAdaptation(.sheet)
@@ -90,6 +100,7 @@ struct HomeStreakControl: View {
 /// pinned Done button at the bottom.
 private struct StreaksDetailSheet: View {
     var onSeeAllHistory: () -> Void = {}
+    var onPreviewHeightChange: (CGFloat) -> Void = { _ in }
 
     @Environment(\.dismiss) private var dismiss
     @Environment(SessionStore.self) private var session
@@ -133,45 +144,48 @@ private struct StreaksDetailSheet: View {
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: AppTheme.Space.xl) {
-                Text("Prayer streaks")
-                    .font(AppTheme.TypeRole.headline(weight: .medium))
-                    .foregroundStyle(palette.ink)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .accessibilityAddTraits(.isHeader)
-
-                cards
-
-                // Heading style matches Home's "This week"; the row is the Profile "Your prayer"
-                // week row, reused so both places mark days the same way.
-                VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-                    GuideSectionLabel(text: "This week", prominence: .strong)
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: AppTheme.Space.xl) {
+                    Text("Prayer streaks")
+                        .font(AppTheme.TypeRole.headline(weight: .medium))
+                        .foregroundStyle(palette.ink)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
                         .accessibilityAddTraits(.isHeader)
-                    PrayerRhythmWeekStrip(rhythm: weeksRhythm)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("This week. " + zip(weeksRhythm.weekdayLabels, weeksRhythm.currentWeek).map { label, day in
-                    "\(label): \(day.prayed ? "prayed" : day.isToday ? "today" : day.isFuture ? "upcoming" : "no prayer recorded")"
-                }.joined(separator: ". "))
 
-                // From the history link down, the gaps around the curved divider match the
-                // 16pt clear space GuideSectionBoundary gives it on Profile, Home, Pray and Settings.
-                VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
-                    // Same underlined ink text button as "Back to today" on Home.
+                    cards
+
+                    // Heading style matches Home's "This week"; the row is the Profile "Your prayer"
+                    // week row, reused so both places mark days the same way.
+                    VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+                        GuideSectionLabel(text: "This week", prominence: .strong)
+                            .accessibilityAddTraits(.isHeader)
+                        PrayerRhythmWeekStrip(rhythm: weeksRhythm)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("This week. " + zip(weeksRhythm.weekdayLabels, weeksRhythm.currentWeek).map { label, day in
+                        "\(label): \(day.prayed ? "prayed" : day.isToday ? "today" : day.isFuture ? "upcoming" : "no prayer recorded")"
+                    }.joined(separator: ". "))
+
                     GuideTextButton(title: "View prayer history", alignment: .leading, action: onSeeAllHistory)
                         .accessibilityHint("Opens History in Profile.")
+                }
+                .guideSheetInsets()
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear.preference(key: StreaksPreviewHeightKey.self, value: proxy.size.height)
+                    }
+                }
 
-                    // The large curved section divider used between sections on Profile and Home,
-                    // full-bleed to the sheet edges like there.
+                VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
                     GuideSectionDivider()
                         .guideScreenMargins(multiplier: -1)
-
                     stats
                 }
+                .guideScreenMargins()
+                .padding(.bottom, AppTheme.Space.lg)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .guideSheetInsets()
             .guideReadableColumn()
             .guideSheetHeightMeasurement()
         }
@@ -179,6 +193,7 @@ private struct StreaksDetailSheet: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             streaksFooter
         }
+        .onPreferenceChange(StreaksPreviewHeightKey.self, perform: onPreviewHeightChange)
         .background(palette.bg)
         .guideLayoutScope()
     }
@@ -195,6 +210,11 @@ private struct StreaksDetailSheet: View {
             .guideReadableColumn()
             .guideSheetHeightMeasurement()
             .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(key: StreaksPreviewHeightKey.self, value: proxy.size.height)
+                }
+            }
+            .background {
                 palette.bg
                     .ignoresSafeArea(edges: .bottom)
             }
@@ -210,11 +230,11 @@ private struct StreaksDetailSheet: View {
                         .foregroundStyle(palette.ink)
                         .monospacedDigit()
                     Text(StreakStats.weeksInARowPhrase(weeksRhythm.weekRun))
-                        .font(AppTheme.TypeRole.body)
+                        .guideFont(.body)
                         .foregroundStyle(palette.ink)
                 }
                 Text("Prayed at least once each week")
-                    .font(AppTheme.TypeRole.caption)
+                    .guideFont(.caption)
                     .foregroundStyle(palette.dim)
             }
             .accessibilityElement(children: .ignore)
@@ -229,7 +249,7 @@ private struct StreaksDetailSheet: View {
                     .foregroundStyle(palette.ink)
                     .monospacedDigit()
                 Text(StreakStats.daysPrayedThisYearPhrase(daysThisYear))
-                    .font(AppTheme.TypeRole.body)
+                    .guideFont(.body)
                     .foregroundStyle(palette.ink)
             }
             .accessibilityElement(children: .ignore)
@@ -266,7 +286,7 @@ private struct StreaksDetailSheet: View {
                 .accessibilityHidden(true)
 
             Text(title)
-                .font(AppTheme.TypeRole.supportingLabel)
+                .guideFont(.supportingLabel)
                 .foregroundStyle(palette.dim)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -278,7 +298,7 @@ private struct StreaksDetailSheet: View {
                 .lineLimit(1)
 
             Text(StreakStats.bestDaysLabel(stats.best))
-                .font(AppTheme.TypeRole.caption)
+                .guideFont(.caption)
                 .foregroundStyle(palette.dim)
                 .monospacedDigit()
         }
@@ -297,6 +317,7 @@ private struct StreaksDetailSheet: View {
 /// Utility sheets use the shared content-sizing policy; iPhone keeps its detents.
 private struct StreaksPresentation: ViewModifier {
     @Binding var detent: PresentationDetent
+    var previewDetent: PresentationDetent
     var usesPopover: Bool
 
     @ViewBuilder
@@ -305,9 +326,16 @@ private struct StreaksPresentation: ViewModifier {
             content.guideContentSizedSheet()
         } else {
             content
-                .presentationDetents([.medium, .large], selection: $detent)
+                .presentationDetents([previewDetent, .large], selection: $detent)
+                .presentationContentInteraction(.resizes)
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(AppTheme.containerRadius)
         }
     }
+}
+
+/// Natural summary plus pinned footer; independent of the sheet's current viewport.
+private struct StreaksPreviewHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value += nextValue() }
 }

@@ -350,11 +350,11 @@ struct OfferView: View {
                 .background(palette.mysteryIconFill, in: Circle())
                 .accessibilityHidden(true)
             Text("What’s on your heart?")
-                .font(AppTheme.TypeRole.cardTitle)
+                .guideFont(.cardTitle)
                 .foregroundStyle(palette.ink)
                 .padding(.top, AppTheme.Space.md)
             Text("Keep your intentions close as you pray.")
-                .font(AppTheme.TypeRole.bodySmall)
+                .guideFont(.bodySmall)
                 .foregroundStyle(palette.textSecondary)
                 .padding(.top, AppTheme.Space.xs)
             PillButton(title: "Add intention", action: startAddingIntention)
@@ -393,8 +393,8 @@ struct OfferView: View {
 
     private func profileTotal(_ count: Int, caption: String) -> some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-            Text("\(count)").font(AppTheme.TypeRole.headingPrimary).foregroundStyle(palette.ink)
-            Text(caption).font(AppTheme.TypeRole.caption).foregroundStyle(palette.dim)
+            Text("\(count)").guideFont(.headingPrimary).foregroundStyle(palette.ink)
+            Text(caption).guideFont(.caption).foregroundStyle(palette.dim)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -410,7 +410,7 @@ struct OfferView: View {
                     syncWarning
 
                     Text("Keep the people, needs and hopes you want to remember in your Rosary.")
-                        .font(AppTheme.TypeRole.bodySmall)
+                        .guideFont(.bodySmall)
                         .foregroundStyle(palette.dim)
                         .multilineTextAlignment(.center)
                         .lineSpacing(4)
@@ -503,7 +503,7 @@ struct OfferView: View {
         HStack(spacing: AppTheme.Space.md) {
             Hairline()
             Text("or")
-                .font(AppTheme.TypeRole.caption)
+                .guideFont(.caption)
                 .foregroundStyle(palette.faint)
             Hairline()
         }
@@ -589,7 +589,7 @@ struct OfferView: View {
     private var intentionsSectionHeader: some View {
         HStack(alignment: .center, spacing: AppTheme.Space.sm) {
             Text("Your intentions")
-                .font(AppTheme.TypeRole.sectionHeading)
+                .guideFont(.body)
                 .foregroundStyle(palette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -871,19 +871,19 @@ private struct MyPrayerJourneySummaryCard: View {
             VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                 HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.md) {
                     Text(rhythmHeadline)
-                        .font(AppTheme.TypeRole.body(weight: .medium))
+                        .guideFont(.body, weight: .medium)
                         .foregroundStyle(palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
                 Text(rosaryCaption)
-                    .font(AppTheme.TypeRole.caption)
+                    .guideFont(.caption)
                     .foregroundStyle(palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(AppTheme.Space.lg)
+        .guideCardPadding()
         .frame(maxWidth: .infinity, alignment: .leading)
         .guideSurface(in: RoundedRectangle(cornerRadius: AppTheme.containerRadius, style: .continuous))
         .accessibilityElement(children: .combine)
@@ -900,7 +900,7 @@ private struct MyPrayerJourneySummaryCard: View {
                 let prayed = prayedDayStarts.contains(calendar.startOfDay(for: day).timeIntervalSince1970)
                 VStack(spacing: AppTheme.Space.sm) {
                     Text(calendar.veryShortStandaloneWeekdaySymbols[calendar.component(.weekday, from: day) - 1])
-                        .font(AppTheme.TypeRole.caption)
+                        .guideFont(.caption)
                         .foregroundStyle(calendar.isDateInToday(day) ? palette.ink : palette.dim)
                         // "Tu" / "Sa" stay on one line at accessibility sizes.
                         .fixedSize(horizontal: false, vertical: true)
@@ -955,7 +955,7 @@ private struct NextRosaryIntentionCard: View {
             VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                 Text("Featured intention")
                     .textCase(.uppercase)
-                    .font(AppTheme.TypeRole.caption(weight: .medium))
+                    .guideFont(.caption, weight: .medium)
                     .tracking(AppTheme.Component.eyebrowTracking)
                     .foregroundStyle(palette.dim)
                     .accessibilityAddTraits(.isHeader)
@@ -992,7 +992,7 @@ private struct NextRosaryIntentionCard: View {
                     .frame(minHeight: AppTheme.Component.compactPillHeight)
                     .accessibilityHidden(true)
             }
-            .padding(AppTheme.Space.lg)
+            .guideCardPadding()
             .guideSurface(in: RoundedRectangle(cornerRadius: AppTheme.containerRadius, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: AppTheme.containerRadius, style: .continuous))
         }
@@ -1165,7 +1165,7 @@ private struct MyPrayerIntentionRowLabel: View {
                 }
                 if let month = intention.papalMonthLabel {
                     Text(month)
-                        .font(AppTheme.TypeRole.caption)
+                        .guideFont(.caption)
                         .foregroundStyle(palette.dim)
                         .lineLimit(1)
                 }
@@ -1245,7 +1245,7 @@ private struct CurrentIntentionHero: View {
                     .frame(minHeight: AppTheme.Component.compactPillHeight)
                     .accessibilityHidden(true)
             }
-            .padding(AppTheme.Space.lg)
+            .guideCardPadding()
             // Flat surface like every card on My prayer (no border or shadow).
             .guideRowGroup()
             .contentShape(RoundedRectangle(cornerRadius: AppTheme.containerRadius, style: .continuous))
@@ -1304,13 +1304,13 @@ private struct EmptyPapalIntentionCard: View {
 
                 VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                     Text("Holy Father’s intention")
-                        .font(AppTheme.TypeRole.caption(weight: .semibold))
+                        .guideFont(.caption, weight: .semibold)
                         .foregroundStyle(palette.ink)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(monthLine)
-                        .font(AppTheme.TypeRole.caption)
+                        .guideFont(.caption)
                         .foregroundStyle(palette.textSecondary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1357,7 +1357,7 @@ private struct PapalMonthCard: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
 
                     Text(monthLabel)
-                        .font(AppTheme.TypeRole.caption)
+                        .guideFont(.caption)
                         .foregroundStyle(palette.textSecondary)
                         .lineLimit(dynamicTypeSize >= .xxLarge ? nil : 2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1415,7 +1415,7 @@ private struct PapalIntentionDetailView: View {
                 if let note = item.note {
                     VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                         Text(note)
-                            .font(AppTheme.TypeRole.body(weight: .regular))
+                            .guideFont(.body, weight: .regular)
                             .foregroundStyle(palette.ink)
                             .multilineTextAlignment(.leading)
                             .lineSpacing(7)
@@ -1485,7 +1485,7 @@ private struct PapalIntentionDetailView: View {
     private var heroCopy: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
             Text(monthLabel)
-                .font(AppTheme.TypeRole.caption(weight: .medium))
+                .guideFont(.caption, weight: .medium)
                 .tracking(AppTheme.Component.sectionLabelTracking)
                 .textCase(.uppercase)
                 .foregroundStyle(palette.dim)
@@ -1493,7 +1493,7 @@ private struct PapalIntentionDetailView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             Text(item.title)
-                .font(AppTheme.TypeRole.screenTitle)
+                .guideFont(.screenTitle)
                 .foregroundStyle(palette.ink)
                 .multilineTextAlignment(.leading)
                 .lineLimit(3)
@@ -1698,7 +1698,7 @@ private struct IntentionListRow: View {
                 }
                 if let month = intention.papalMonthLabel {
                     Text(month)
-                        .font(AppTheme.TypeRole.caption)
+                        .guideFont(.caption)
                         .foregroundStyle(palette.dim)
                         .lineLimit(1)
                 }
@@ -1805,7 +1805,7 @@ private struct IntentionDetailView: View {
             if !intention.isPapal {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Edit", action: onEdit)
-                        .font(AppTheme.TypeRole.bodySmall(weight: .medium))
+                        .guideFont(.bodySmall, weight: .medium)
                         .foregroundStyle(palette.accentText)
                 }
             }
@@ -1869,11 +1869,11 @@ private struct IntentionDetailView: View {
     private func stat(_ value: String, _ label: String) -> some View {
         VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .center, spacing: AppTheme.Space.xs) {
             Text(value)
-                .font(AppTheme.TypeRole.body(weight: .semibold))
+                .guideFont(.body, weight: .semibold)
                 .foregroundStyle(palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text(label)
-                .font(AppTheme.TypeRole.caption)
+                .guideFont(.caption)
                 .foregroundStyle(palette.dim)
                 .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1930,7 +1930,7 @@ private struct IntentionDetailView: View {
     private var notesField: some View {
         if hasDisplayNote {
             Text(detailDisplayNoteText)
-                .font(AppTheme.TypeRole.themeSummary)
+                .guideFont(.bodySmall)
                 .foregroundStyle(privacyHidesText ? palette.dim : palette.ink)
                 .lineSpacing(4)
                 .lineLimit(IntentionTextLimit.detailNoteLines)
@@ -1942,7 +1942,7 @@ private struct IntentionDetailView: View {
             Button(action: onEdit) {
                 HStack(alignment: .center, spacing: AppTheme.Space.md) {
                     Text(displayNoteText)
-                        .font(AppTheme.TypeRole.themeSummary)
+                        .guideFont(.bodySmall)
                         .foregroundStyle(palette.dim)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "plus")
@@ -2005,23 +2005,23 @@ private struct IntentionDetailView: View {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                     Text(title)
-                        .font(AppTheme.TypeRole.themeSummary)
+                        .guideFont(.bodySmall)
                         .foregroundStyle(palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(value)
-                        .font(AppTheme.TypeRole.label)
+                        .guideFont(.label)
                         .foregroundStyle(palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.md) {
                     Text(title)
-                        .font(AppTheme.TypeRole.themeSummary)
+                        .guideFont(.bodySmall)
                         .foregroundStyle(palette.ink)
                         .fixedSize(horizontal: true, vertical: true)
                     Spacer(minLength: AppTheme.Space.md)
                     Text(value)
-                        .font(AppTheme.TypeRole.label)
+                        .guideFont(.label)
                         .foregroundStyle(palette.dim)
                         .multilineTextAlignment(.trailing)
                         .lineLimit(2)
@@ -2053,14 +2053,14 @@ private struct PapalSuggestionCard: View {
 
                 VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                     Text(item.sourceLabel)
-                        .font(AppTheme.TypeRole.caption(weight: .medium))
+                        .guideFont(.caption, weight: .medium)
                         .foregroundStyle(palette.accentText)
                         .textCase(.uppercase)
                         .tracking(AppTheme.Component.eyebrowTracking)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(item.title)
-                        .font(AppTheme.TypeRole.body(weight: .semibold))
+                        .guideFont(.body, weight: .semibold)
                         .foregroundStyle(palette.ink)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -2070,7 +2070,7 @@ private struct PapalSuggestionCard: View {
 
             if let note = item.note, !note.isEmpty {
                 Text(note)
-                    .font(AppTheme.TypeRole.themeSummary)
+                    .guideFont(.bodySmall)
                     .foregroundStyle(palette.dim)
                     .multilineTextAlignment(.leading)
                     .lineSpacing(3)
@@ -2079,7 +2079,7 @@ private struct PapalSuggestionCard: View {
 
             HStack(spacing: AppTheme.Space.sm) {
                 Text("Tap to add")
-                    .font(AppTheme.TypeRole.caption(weight: .medium))
+                    .guideFont(.caption, weight: .medium)
             }
             .foregroundStyle(palette.accentText)
             .padding(.top, 2)
@@ -2113,7 +2113,7 @@ private struct IntentionRow: View {
                 VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                     HStack(spacing: AppTheme.Space.sm) {
                         Text(intention.title)
-                            .font(AppTheme.TypeRole.body(weight: .semibold))
+                            .guideFont(.body, weight: .semibold)
                             .foregroundStyle(palette.ink)
                             .multilineTextAlignment(.leading)
                         if intention.isPinned {
@@ -2126,7 +2126,7 @@ private struct IntentionRow: View {
 
                     if let note = intention.note, !note.isEmpty {
                         Text(note)
-                            .font(AppTheme.TypeRole.label)
+                            .guideFont(.label)
                             .foregroundStyle(palette.dim)
                             .lineLimit(2)
                     }
@@ -2149,14 +2149,14 @@ private struct IntentionRow: View {
                             Text(durationLabel)
                         }
                     }
-                    .font(AppTheme.TypeRole.caption)
+                    .guideFont(.caption)
                     .foregroundStyle(palette.dim)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 if intention.isNew {
                     Text("New")
-                        .font(AppTheme.TypeRole.caption(weight: .semibold))
+                        .guideFont(.caption, weight: .semibold)
                         .foregroundStyle(palette.textSecondary)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 5)
@@ -2179,7 +2179,7 @@ private struct IntentionRow: View {
 
             Button(action: onPray) {
                 Text("Pray for this intention")
-                    .font(AppTheme.TypeRole.bodySmall(weight: .semibold))
+                    .guideFont(.bodySmall, weight: .semibold)
                     .foregroundStyle(palette.ink)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, AppTheme.Space.md)
@@ -2454,7 +2454,7 @@ private struct SegmentedSelectedColors: UIViewRepresentable {
 #Preview("Intention kind selector") {
     @Previewable @State var kind = IntentionKindChoice.someone
     IntentionKindSelector(selection: $kind)
-        .padding(AppTheme.Space.lg)
+        .guideCardPadding()
 }
 
 private enum IntentionKindChoice: String, CaseIterable, Identifiable {
@@ -2631,7 +2631,7 @@ struct IntentionEditorSheet: View {
                     editorFieldSection(label: "Intention", text: title, limit: IntentionTextLimit.title) {
                         TextField("For my family", text: $title, axis: .vertical)
                             .tint(palette.accent)
-                            .font(AppTheme.TypeRole.body)
+                            .guideFont(.body)
                             .foregroundStyle(palette.ink)
                             .lineLimit(2...5)
                             .focused($titleFieldFocused)
@@ -2650,7 +2650,7 @@ struct IntentionEditorSheet: View {
                     editorFieldSection(label: "Notes", text: isPapalIntention ? nil : note, limit: IntentionTextLimit.note) {
                         if isPapalIntention {
                             Text(note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "No notes" : note)
-                                .font(AppTheme.TypeRole.themeSummary)
+                                .guideFont(.bodySmall)
                                 .foregroundStyle(
                                     note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                                         ? palette.dim
@@ -2661,7 +2661,7 @@ struct IntentionEditorSheet: View {
                         } else {
                             TextField("Optional", text: $note, axis: .vertical)
                                 .tint(palette.accent)
-                                .font(AppTheme.TypeRole.themeSummary)
+                                .guideFont(.bodySmall)
                                 .foregroundStyle(palette.ink)
                                 .lineLimit(3...6)
                                 .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
@@ -2670,7 +2670,7 @@ struct IntentionEditorSheet: View {
 
                     Toggle(isOn: $makeCurrent) {
                         Text("Set as primary intention")
-                            .font(AppTheme.TypeRole.bodySmall(weight: .medium))
+                            .guideFont(.bodySmall, weight: .medium)
                             .foregroundStyle(palette.ink)
                     }
                     .tint(palette.success)
@@ -2693,7 +2693,7 @@ struct IntentionEditorSheet: View {
                             showingDeleteAlert = true
                         } label: {
                             Text("Delete intention")
-                                .font(AppTheme.TypeRole.bodySmall(weight: .regular))
+                                .guideFont(.bodySmall, weight: .regular)
                                 .foregroundStyle(palette.destructive)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.horizontal, AppTheme.Space.lg)
@@ -2865,7 +2865,7 @@ struct IntentionEditorSheet: View {
         return VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
             GuideSectionLabel(text: label, color: palette.dim)
             content()
-                .padding(AppTheme.Space.lg)
+                .guideCardPadding()
                 .frame(maxWidth: .infinity, alignment: .topLeading)
                 .guideCard(
                     radius: AppTheme.containerRadius,
@@ -2891,7 +2891,7 @@ struct IntentionEditorSheet: View {
                         .foregroundStyle(over ? palette.destructive : palette.dim)
                         .accessibilityLabel("\(IntentionTextLimit.count(text)) of \(limit) characters")
                 }
-                .font(AppTheme.TypeRole.caption)
+                .guideFont(.caption)
                 .padding(.horizontal, AppTheme.Space.xs)
             }
         }
@@ -2920,11 +2920,11 @@ struct IntentionEditorSheet: View {
 
             VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                 Text("\"Carry one another's\nburdens, and in this\nway you will fulfil\nthe law of Christ.\"")
-                    .font(AppTheme.TypeRole.bodySmall)
+                    .guideFont(.bodySmall)
                     .foregroundStyle(palette.dim)
                     .lineSpacing(4)
                 Text("GALATIANS 6:2")
-                    .font(AppTheme.TypeRole.caption(weight: .medium))
+                    .guideFont(.caption, weight: .medium)
                     .tracking(1.8)
                     .foregroundStyle(palette.faint)
             }
@@ -2949,7 +2949,7 @@ struct IntentionEditorSheet: View {
                         VStack(spacing: AppTheme.Space.sm) {
                             IntentionGlyphImage(glyph: option.glyph, size: 24)
                             Text(option.title)
-                                .font(AppTheme.TypeRole.caption(weight: .medium))
+                                .guideFont(.caption, weight: .medium)
                                 .multilineTextAlignment(.center)
                                 .lineLimit(2)
                         }
@@ -3001,7 +3001,7 @@ struct IntentionEditorSheet: View {
                 )
             }
         }
-        .padding(AppTheme.Space.lg)
+        .guideCardPadding()
         .frame(maxWidth: .infinity, alignment: .leading)
         .guideSurface(in: RoundedRectangle(cornerRadius: AppTheme.nestedRadius, style: .continuous))
     }
@@ -3019,7 +3019,7 @@ struct IntentionEditorSheet: View {
                         if selected { suggestOn.removeAll() } else { suggestOn = [set] }
                     } label: {
                         Text(set.shortName)
-                            .font(AppTheme.TypeRole.label(weight: .semibold))
+                            .guideFont(.label, weight: .semibold)
                             .foregroundStyle(selected ? palette.secondaryButtonText : palette.ink)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 11)
@@ -3035,7 +3035,7 @@ struct IntentionEditorSheet: View {
                 }
             }
         }
-        .padding(AppTheme.Space.lg)
+        .guideCardPadding()
         .frame(maxWidth: .infinity, alignment: .leading)
         .guideSurface(in: RoundedRectangle(cornerRadius: AppTheme.nestedRadius, style: .continuous))
     }
@@ -3675,10 +3675,10 @@ private struct PrayerJourneyView: View {
 
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                 Text("Prayer history")
-                    .font(AppTheme.TypeRole.caption)
+                    .guideFont(.caption)
                     .foregroundStyle(palette.textSecondary)
                 Text(rhythmTitle)
-                    .font(AppTheme.TypeRole.body(weight: .regular))
+                    .guideFont(.body, weight: .regular)
                     .foregroundStyle(palette.ink)
                     .guideCountRoll(rhythm.bigNumber)
             }
@@ -3705,7 +3705,7 @@ private struct PrayerJourneyView: View {
                 Spacer(minLength: 0)
 
                 Text(month.title)
-                    .font(AppTheme.TypeRole.body)
+                    .guideFont(.body)
                     .foregroundStyle(palette.ink)
 
                 Spacer(minLength: 0)
@@ -3728,7 +3728,7 @@ private struct PrayerJourneyView: View {
                 HStack {
                     ForEach(month.weekdaySymbols, id: \.self) { day in
                         Text(day)
-                            .font(AppTheme.TypeRole.caption(weight: .medium))
+                            .guideFont(.caption, weight: .medium)
                             .foregroundStyle(palette.dim)
                             .frame(maxWidth: .infinity)
                     }
@@ -3772,7 +3772,7 @@ private struct PrayerJourneyView: View {
             }
             .padding(.top, AppTheme.Space.xs)
         }
-        .padding(AppTheme.Space.lg)
+        .guideCardPadding()
         .guideCard(fill: palette.surface)
     }
 
@@ -3791,18 +3791,18 @@ private struct PrayerJourneyView: View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xl) {
             if historyRows.isEmpty {
                 Text("Your completed Rosaries and decades will appear here.")
-                    .font(AppTheme.TypeRole.bodySmall)
+                    .guideFont(.bodySmall)
                     .foregroundStyle(palette.dim)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(AppTheme.Space.lg)
+                    .guideCardPadding()
                     .guideCard(fill: palette.surface)
             } else {
                 if groupedHistoryRows.isEmpty {
                     Text("No prayers in the last \(historyMonthsShown) months.")
-                        .font(AppTheme.TypeRole.bodySmall)
+                        .guideFont(.bodySmall)
                         .foregroundStyle(palette.dim)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(AppTheme.Space.lg)
+                        .guideCardPadding()
                         .guideCard(fill: palette.surface)
                 }
                 ForEach(groupedHistoryRows) { group in
@@ -4145,13 +4145,13 @@ private struct JourneyInlineStat: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
             Text(value)
-                .font(AppTheme.TypeRole.body(weight: .regular))
+                .guideFont(.body, weight: .regular)
                 .foregroundStyle(palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .guideCountRoll(count ?? 0)
 
             Text(label)
-                .font(AppTheme.TypeRole.caption)
+                .guideFont(.caption)
                 .foregroundStyle(palette.textSecondary)
                 .lineLimit(2)
         }
@@ -4193,11 +4193,11 @@ private struct JourneyMilestonesContent: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                     Text(stage.title)
-                        .font(AppTheme.TypeRole.cardTitle)
+                        .guideFont(.cardTitle)
                         .foregroundStyle(palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     Text("\(milestones.earnedCount) of \(milestones.items.count) milestones completed")
-                        .font(AppTheme.TypeRole.caption)
+                        .guideFont(.caption)
                         .foregroundStyle(palette.dim)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -4272,7 +4272,7 @@ private struct JourneyMilestoneCard: View {
             }
 
         }
-        .padding(AppTheme.Space.lg)
+        .guideCardPadding()
         .guideCard(fill: palette.surface)
         .accessibilityElement(children: .combine)
     }
@@ -4309,7 +4309,7 @@ private struct JourneyHistoryRow: View {
 
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                 Text(title)
-                    .font(AppTheme.TypeRole.body(weight: .regular))
+                    .guideFont(.body, weight: .regular)
                     .foregroundStyle(palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -4329,7 +4329,7 @@ private struct JourneyHistoryRow: View {
 
             statusMark
         }
-        .padding(AppTheme.Space.lg)
+        .guideCardPadding()
         .guideCard(fill: palette.surface)
         .accessibilityElement(children: .combine)
     }
@@ -4488,7 +4488,7 @@ private struct JourneyPrayerDetailSheet: View {
                                 .foregroundStyle(fact.value == "Not recorded" ? palette.dim : palette.ink)
                                 .multilineTextAlignment(.trailing)
                         }
-                        .font(AppTheme.TypeRole.bodySmall)
+                        .guideFont(.bodySmall)
                         .padding(.vertical, 12)
                         .accessibilityElement(children: .combine)
                         if index < facts.facts.count - 1 { Hairline() }
@@ -4502,7 +4502,7 @@ private struct JourneyPrayerDetailSheet: View {
                         .accessibilityAddTraits(.isHeader)
                     if intentions.isEmpty {
                         Text(row.mystery == nil ? "Not recorded" : "No specific intention")
-                            .font(AppTheme.TypeRole.bodySmall)
+                            .guideFont(.bodySmall)
                             .foregroundStyle(palette.dim)
                     } else {
                         ForEach(Array(intentions.enumerated()), id: \.offset) { _, item in
@@ -4535,10 +4535,10 @@ private struct JourneyDayDetailSheet: View {
 
                 if entries.isEmpty {
                     Text("No prayer recorded on this day.")
-                        .font(AppTheme.TypeRole.bodySmall)
+                        .guideFont(.bodySmall)
                         .foregroundStyle(palette.dim)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(AppTheme.Space.lg)
+                        .guideCardPadding()
                         .guideCard(fill: palette.surface)
                 } else {
                     VStack(spacing: AppTheme.Space.sm) {
@@ -4572,7 +4572,7 @@ private struct JourneyDayEntryRow: View {
 
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                 Text(title)
-                    .font(AppTheme.TypeRole.body(weight: .regular))
+                    .guideFont(.body, weight: .regular)
                     .foregroundStyle(palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(status)
@@ -4590,13 +4590,13 @@ private struct JourneyDayEntryRow: View {
 
             if let duration = entry.duration {
                 Text(JourneyDuration.text(duration))
-                    .font(AppTheme.TypeRole.caption(weight: .medium))
+                    .guideFont(.caption, weight: .medium)
                     .foregroundStyle(palette.ink)
                     .multilineTextAlignment(.trailing)
                     .fixedSize()
             }
         }
-        .padding(AppTheme.Space.lg)
+        .guideCardPadding()
         .guideCard(fill: palette.surface)
         .accessibilityElement(children: .combine)
     }
@@ -4668,10 +4668,10 @@ struct GuestBackupCard: View {
                 .accessibilityHidden(true)
             VStack(spacing: AppTheme.Space.xs) {
                 Text(signInHeadline)
-                    .font(AppTheme.TypeRole.body(weight: .semibold)).foregroundStyle(palette.ink)
+                    .guideFont(.body, weight: .semibold).foregroundStyle(palette.ink)
                     .accessibilityAddTraits(.isHeader)
                 Text(auth.errorMessage ?? "Sign in or create an account to keep your intentions and history safe across devices")
-                    .font(AppTheme.TypeRole.bodySmall).foregroundStyle(palette.dim)
+                    .guideFont(.bodySmall).foregroundStyle(palette.dim)
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -4793,10 +4793,10 @@ private struct ArchivedIntentionsView: View {
     private var emptyState: some View {
         VStack(spacing: AppTheme.Space.sm) {
             Text("No archived intentions")
-                .font(AppTheme.TypeRole.bodySmall(weight: .semibold))
+                .guideFont(.bodySmall, weight: .semibold)
                 .foregroundStyle(palette.ink)
             Text("Intentions you archive will rest here")
-                .font(AppTheme.TypeRole.caption)
+                .guideFont(.caption)
                 .foregroundStyle(palette.textSecondary)
         }
         .multilineTextAlignment(.center)

@@ -10,14 +10,14 @@ struct FifteenPromisesView: View {
                 VStack(alignment: .leading, spacing: AppTheme.sectionTitleGap) {
                     GuideSectionLabel(text: "The Rosary", prominence: .strong)
                     Text(RosaryPromises.heading)
-                        .font(AppTheme.TypeRole.screenTitle)
+                        .guideFont(.screenTitle)
                         .foregroundStyle(palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                 }
 
                 Text(RosaryPromises.provenance)
-                    .font(AppTheme.TypeRole.callout)
+                    .guideFont(.callout)
                     .lineSpacing(8)
                     .foregroundStyle(palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
@@ -31,7 +31,7 @@ struct FifteenPromisesView: View {
                                 .frame(width: 28, alignment: .leading)
                                 .accessibilityHidden(true)
                             Text(text)
-                                .font(AppTheme.TypeRole.callout)
+                                .guideFont(.callout)
                                 .lineSpacing(6)
                                 .foregroundStyle(palette.ink)
                                 .fixedSize(horizontal: false, vertical: true)

@@ -291,10 +291,8 @@ extension OfferIntention: Codable {
     }
 }
 
-/// Order of the intention picker and Offer lists. Pinned and same-set suggestions
-/// stay first (including a saved Holy Father intention). After that, sort by the
-/// most recent of last prayed and created, descending, so a new intention
-/// goes to the top without being pinned. Title is the final tie-break.
+/// Profile, All intentions and Rosary pickers share pinned-first prayer/creation
+/// recency. Mystery suggestions never override that ordering.
 enum IntentionListing {
     /// Most recent of last prayed and created, so a newly added intention
     /// rises to the top without being pinned.
@@ -305,11 +303,8 @@ enum IntentionListing {
         return item.createdAt
     }
 
-    static func precedes(_ a: OfferIntention, _ b: OfferIntention, suggestedOn set: MysterySetKind) -> Bool {
+    static func precedes(_ a: OfferIntention, _ b: OfferIntention) -> Bool {
         if a.isPinned != b.isPinned { return a.isPinned && !b.isPinned }
-        let aSuggested = a.isSuggested(on: set)
-        let bSuggested = b.isSuggested(on: set)
-        if aSuggested != bSuggested { return aSuggested && !bSuggested }
         let aRecency = recency(a)
         let bRecency = recency(b)
         if aRecency != bRecency { return aRecency > bRecency }

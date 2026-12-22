@@ -451,6 +451,21 @@ final class GuestIntentionTests: XCTestCase {
         XCTAssertEqual(relaunched.intentions.map(\.id), [added.id])
     }
 
+    func testEveryRosaryPickerUsesTheSameOrderAsProfileAndAllIntentions() {
+        let store = OfferStore(defaults: freshDefaults(), repository: FakeRepository())
+        store.configureSync(for: nil)
+        let date = Date()
+        let pinned = OfferIntention(title: "Pinned", isPinned: true, createdAt: date.addingTimeInterval(-300))
+        let recent = OfferIntention(title: "Recent", createdAt: date.addingTimeInterval(-300), lastCarriedAt: date)
+        let suggested = OfferIntention(title: "Suggested", createdAt: date.addingTimeInterval(-200), suggestOn: [.joyful, .sorrowful])
+        store.intentions = [suggested, recent, pinned]
+        let expected = [pinned.id, recent.id, suggested.id]
+        XCTAssertEqual(store.sortedIntentions.map(\.id), expected)
+        for set in MysterySetKind.allCases {
+            XCTAssertEqual(store.sortedIntentions(for: set).map(\.id), expected)
+        }
+    }
+
     func testArchiveHidesFromActiveListsAndUnarchiveRestores() {
         let defaults = freshDefaults()
         let repository = FakeRepository()

@@ -261,6 +261,7 @@ struct PrayerRhythm: Equatable {
 
 /// Compact weekly preview; its parent button opens the full prayer calendar.
 struct PrayerRhythmCard: View {
+    @Environment(\.guideLayout) private var layout
     @Environment(\.palette) private var palette
 
     var rhythm: PrayerRhythm
@@ -283,14 +284,14 @@ struct PrayerRhythmCard: View {
         VStack(alignment: .leading, spacing: AppTheme.Space.none) {
             HStack(spacing: AppTheme.Space.sm) {
                 Text("Your prayer")
-                    .font(AppTheme.TypeRole.supportingLabel)
+                    .guideFont(.supportingLabel)
                     .foregroundStyle(palette.textSecondary)
                 Spacer(minLength: AppTheme.PrayerPreview.headerGap)
                 calendarChevron
             }
 
             Text(weeklySummary)
-                .font(AppTheme.TypeRole.prayerPreviewSummary)
+                .guideFont(.cardTitle)
                 .foregroundStyle(palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, AppTheme.PrayerPreview.summaryGap)
@@ -298,7 +299,7 @@ struct PrayerRhythmCard: View {
             PrayerRhythmWeekStrip(rhythm: rhythm)
                 .padding(.top, AppTheme.PrayerPreview.weekGap)
         }
-        .padding(AppTheme.PrayerPreview.cardInset)
+        .padding(layout.readableWidth.isFinite ? layout.cardPadding : AppTheme.PrayerPreview.cardInset)
         .frame(maxWidth: .infinity, alignment: .leading)
         .guideSurface(in: RoundedRectangle(cornerRadius: AppTheme.containerRadius, style: .continuous))
         .accessibilityElement(children: .ignore)
@@ -323,7 +324,7 @@ struct PrayerRhythmWeekStrip: View {
                     Text(dynamicTypeSize.isAccessibilitySize
                          ? String(rhythm.weekdayLabels[index].prefix(1))
                          : rhythm.weekdayLabels[index])
-                        .font(AppTheme.TypeRole.calendarCaption)
+                        .guideFont(.caption)
                         .foregroundStyle(palette.textSecondary)
                         .lineLimit(1)
                     dayMarker(rhythm.currentWeek[index])

@@ -253,10 +253,10 @@ extension FeastAgendaTests {
 
 final class LearnScreenTests: XCTestCase {
     func testLearnTabTitleAndIcon() {
-        XCTAssertEqual(AppTab.pray.title, "Learn")
+        XCTAssertEqual(AppTab.pray.title, "Pray")
         XCTAssertEqual(AppTab.pray.iconAsset, "TabLearnOutline")
         XCTAssertEqual(AppTab.pray.selectedIconAsset, "TabLearnFilled")
-        XCTAssertEqual(AppTab.allCases.map(\.title), ["Today", "Learn", "Feasts", "Profile"])
+        XCTAssertEqual(AppTab.allCases.map(\.title), ["Today", "Pray", "Feasts", "Profile"])
     }
 
     func testMeditatingOnTheMysteriesIsACommonQuestion() {

@@ -155,7 +155,7 @@ struct PrayIntentionSheet: View {
                         .multilineTextAlignment(.leading)
                     if let subtitle, !subtitle.isEmpty {
                         Text(subtitle)
-                            .font(AppTheme.TypeRole.label)
+                            .guideFont(.label)
                             .foregroundStyle(palette.dim)
                             .multilineTextAlignment(.leading)
                             .lineLimit(2)
@@ -355,13 +355,13 @@ struct IntentionRadioRow: View {
                         .multilineTextAlignment(.leading)
                     if item.isPinned, !multiSelect {
                         Image(systemName: "pin.fill")
-                            .font(AppTheme.TypeRole.caption)
+                            .guideFont(.caption)
                             .foregroundStyle(palette.accentText)
                     }
                 }
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(AppTheme.TypeRole.label)
+                        .guideFont(.label)
                         .foregroundStyle(palette.dim)
                         .multilineTextAlignment(.leading)
                         .lineLimit(2)
@@ -487,7 +487,7 @@ struct IntentionNoteSheet: View {
 
                 if let noteText {
                     Text(noteText)
-                        .font(AppTheme.TypeRole.bodySmall)
+                        .guideFont(.bodySmall)
                         .foregroundStyle(palette.ink)
                         .lineSpacing(AppTheme.TypeRole.readingLineSpacing(for: AppTheme.TypeRole.calloutUIFont()))
                         .fixedSize(horizontal: false, vertical: true)
@@ -623,7 +623,7 @@ struct IntentionMultiSelectList: View {
                         .fixedSize(horizontal: false, vertical: true)
                     if let subtitle {
                         Text(subtitle)
-                            .font(AppTheme.TypeRole.label)
+                            .guideFont(.label)
                             .foregroundStyle(palette.dim)
                             .multilineTextAlignment(.leading)
                     }

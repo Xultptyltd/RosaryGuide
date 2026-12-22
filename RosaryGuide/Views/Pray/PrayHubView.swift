@@ -17,6 +17,7 @@ struct PrayHubView: View {
     @State private var pageGutter: CGFloat = AppTheme.gutter
     @Environment(DayClock.self) private var dayClock
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.guideLayout) private var layout
 
     private var assignment: MysteryAssignment {
         MysteryCalendar.assignment(on: dayClock.today)
@@ -33,22 +34,8 @@ struct PrayHubView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     InlinePrayerSearch(text: $searchText, prompt: "Search prayers, mysteries and feasts")
                     if searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        introCard
-                            .guideTourTarget(.learn)
+                        discoveryContent
                             .padding(.top, AppTheme.Space.xl)
-                        GuideSectionBoundary(gutter: pageGutter)
-                        mysteryTilesSection
-                        GuideSectionBoundary(gutter: pageGutter)
-                        prayersTilesSection.id("pray-prayers")
-                        if DevotionCatalog.isEnabled {
-                            GuideSectionBoundary(gutter: pageGutter, verticalSpacing: 0)
-                            devotionTilesSection
-                        }
-                        GuideSectionBoundary(gutter: pageGutter)
-
-                        questionsSection
-                        GuideSectionBoundary(gutter: pageGutter)
-                        prayTodayCard
                     } else {
                         searchResults
                             .padding(.top, AppTheme.Space.xl)
@@ -103,6 +90,12 @@ struct PrayHubView: View {
                 try? await Task.sleep(for: .seconds(2))
                 debugShowsPrayer = true
             }
+            .task {
+                let target = DebugHooks.has("-RGDebugPrayDevotions") ? "pray-devotions" : "pray-explore"
+                guard DebugHooks.has("-RGDebugPrayDevotions") || DebugHooks.has("-RGDebugPrayExplore") else { return }
+                try? await Task.sleep(for: .seconds(3))
+                scrollProxy.scrollTo(target, anchor: .top)
+            }
             // `-RGDebugPrayPrayers`: scrolls to the Prayers tiles for screenshots.
             .task {
                 guard DebugHooks.has("-RGDebugPrayPrayers") else { return }
@@ -125,6 +118,254 @@ struct PrayHubView: View {
                 })
             }
         }
+    }
+
+    // Discovery POC: native navigation and existing readers, with shared theme tokens.
+    private var discoveryContent: some View {
+        VStack(alignment: .leading, spacing: layout.sectionSpacing) {
+            Text("Draw closer to God through prayer.")
+                .guideFont(.bodySmall)
+                .foregroundStyle(palette.dim)
+            // Bound the runtime generic metadata at each discovery section. Without
+            // these boundaries the nested destination types overflow the main-thread
+            // stack on device when Swift instantiates PrayHubView's content type.
+            AnyView(discoveryRosaryCard)
+                .guideTourTarget(.learn)
+            AnyView(dailyPrayerSection).id("pray-prayers")
+            AnyView(discoveryDevotions).id("pray-devotions")
+            AnyView(discoveryNovenas)
+            AnyView(discoveryExplore).id("pray-explore")
+        }
+    }
+
+    private var discoveryRosaryCard: some View {
+        Button {
+            HapticService.play(.medium, enabled: settings.hapticsEnabled)
+            if let resumable = session.resumableSession { prayLaunch = .resume(resumable) }
+            else { prayLaunch = .fresh(todaysSet) }
+        } label: {
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+                    Text("The Holy Rosary")
+                        .guideFont(.caption).foregroundStyle(palette.dim)
+                        .tracking(AppTheme.Component.eyebrowTracking)
+                        .textCase(.uppercase)
+                    Text(session.resumableSession == nil ? "Pray the Rosary" : "Continue your Rosary")
+                        .guideFont(.headingPrimary).foregroundStyle(palette.ink)
+                    Text("Meditate on the life of Christ.")
+                        .guideFont(.bodySmall).foregroundStyle(palette.dim)
+                    GuideTextButtonLabel(title: session.resumableSession == nil ? "Begin prayer" : "Continue prayer")
+                        .padding(.top, AppTheme.Space.sm)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(layout.cardPadding)
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Color.clear
+                        .frame(width: AppTheme.Component.PrayerLibrary.rosaryArtworkWidth)
+                        .overlay {
+                            MysteryArtworkView(set: .joyful, kind: .heroTall, bottomFade: false)
+                        }
+                        .clipped()
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .guideCard(radius: AppTheme.containerRadius, fill: palette.surface)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.containerRadius, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).guidePressable()
+        .accessibilityElement(children: .combine)
+    }
+
+    private func discoveryHeading<Destination: View>(_ title: String, @ViewBuilder destination: () -> Destination) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.md) {
+            GuideSectionLabel(text: title, prominence: .strong)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            NavigationLink { AnyView(destination()) } label: {
+                GuideTextButtonLabel(title: "See all")
+                    .padding(GuideTextButton.hitSlop)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .guidePressable()
+            .padding(-GuideTextButton.hitSlop)
+            .accessibilityLabel("See all \(title.lowercased())")
+        }
+    }
+
+    private var dailyPrayers: [Prayer] {
+        [PrayerCatalog.morningOffering, PrayerCatalog.actOfContrition,
+         PrayerCatalog.guardianAngel, PrayerCatalog.graceBeforeMeals, PrayerCatalog.graceAfterMeals]
+    }
+
+    private var dailyPrayerSection: some View {
+        VStack(alignment: .leading, spacing: AppTheme.sectionTitleGap) {
+            discoveryHeading("Daily prayers") { prayerCollection("Daily prayers", prayers: dailyPrayers) }
+            let columns = [GridItem(.flexible(), spacing: AppTheme.Space.sm)]
+            LazyVGrid(columns: dynamicTypeSize.isAccessibilitySize ? columns : Array(repeating: columns[0], count: 3), spacing: AppTheme.Space.sm) {
+                dailyShortcut("Morning", symbol: "sunrise", prayers: [PrayerCatalog.morningOffering])
+                dailyShortcut("Evening", symbol: "moon", prayers: [PrayerCatalog.actOfContrition, PrayerCatalog.guardianAngel])
+                dailyShortcut("Before meals", symbol: "fork.knife", prayers: [PrayerCatalog.graceBeforeMeals])
+            }
+        }
+    }
+
+    private func dailyShortcut(_ title: String, symbol: String, prayers: [Prayer]) -> some View {
+        NavigationLink { AnyView(prayerCollection(title, prayers: prayers)) } label: {
+            VStack(spacing: AppTheme.Space.md) {
+                Image(systemName: symbol).guideSymbol(size: AppTheme.Component.PrayerLibrary.rowIconSize, weight: .regular)
+                    .accessibilityHidden(true)
+                Text(title).guideFont(.bodySmall).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(palette.ink)
+            .frame(maxWidth: .infinity, minHeight: AppTheme.Component.PrayerLibrary.dailyCardMinimumHeight)
+            .padding(AppTheme.Space.md)
+            .guideCard(radius: AppTheme.containerRadius, fill: palette.surface)
+        }.buttonStyle(.plain).guidePressable()
+    }
+
+    private var discoveryDevotions: some View {
+        VStack(alignment: .leading, spacing: AppTheme.sectionTitleGap) {
+            discoveryHeading("Devotions") { devotionCollection }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AppTheme.Space.md), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2), alignment: .leading, spacing: AppTheme.Space.xl) {
+                NavigationLink { DevotionDetailView(devotion: DevotionCatalog.divineMercyChaplet, prayLaunch: $prayLaunch) } label: {
+                    devotionCover("Divine Mercy", subtitle: "Chaplet", artwork: "feast-divine-mercy")
+                }
+                NavigationLink { DevotionDetailView(devotion: DevotionCatalog.sevenSorrowsChaplet, prayLaunch: $prayLaunch) } label: {
+                    devotionCover("Seven Sorrows", subtitle: "Chaplet of Our Lady", artwork: "feast-sorrows")
+                }
+                feastDevotion("Sacred Heart", id: "sacred-heart", artwork: "feast-sacred-heart")
+                feastDevotion("St Joseph", id: "joseph", artwork: "feast-joseph")
+            }
+            .buttonStyle(.plain)
+            .guidePressable()
+        }
+    }
+
+    private func feastDevotion(_ title: String, id: String, artwork: String) -> some View {
+        Group {
+            if let item = FeastCatalog.datedOccurrence(id: id, on: nil, from: dayClock.today) {
+                NavigationLink { FeastDetailView(prayLaunch: $prayLaunch, item: item) } label: {
+                    devotionCover(title, subtitle: "Prayers and reflection", artwork: artwork)
+                }
+                .buttonStyle(.plain)
+                .guidePressable()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func devotionArtwork(_ name: String) -> some View {
+        if let path = ArtCatalog.feastHeroPath(feastId: String(name.dropFirst("feast-".count)), scheme: colorScheme) {
+            FocusedRasterImage(directory: path.directory, name: path.name, ext: path.ext,
+                               coversSubject: true)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func devotionCover(_ title: String, subtitle: String, artwork: String) -> some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+            Color.clear.aspectRatio(AppTheme.Component.PrayerLibrary.devotionArtworkAspect, contentMode: .fit)
+                .overlay { devotionArtwork(artwork) }
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.containerRadius, style: .continuous))
+            Text(title).guideFont(.body, weight: .semibold).foregroundStyle(palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(subtitle).guideFont(.caption).foregroundStyle(palette.dim)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    private var devotionCollection: some View {
+        ScrollView {
+            VStack(spacing: AppTheme.Space.md) {
+                ForEach(DevotionCatalog.all.filter { $0.id != DevotionCatalog.novena.id }) { devotion in
+                    NavigationLink { DevotionDetailView(devotion: devotion, prayLaunch: $prayLaunch) } label: {
+                        hubRow(devotion.title, detail: devotion.eyebrow, symbol: "book.closed")
+                    }.buttonStyle(.plain)
+                }
+                feastDevotion("Sacred Heart", id: "sacred-heart", artwork: "feast-sacred-heart")
+                feastDevotion("St Joseph", id: "joseph", artwork: "feast-joseph")
+            }
+            .guideScreenMargins().guideReadableColumn().padding(.top, GuideDetailChrome.contentTop)
+        }
+        .guideTabBarPadding().guidePlainPageBackground().guideDetailChrome("Devotions")
+    }
+
+    private var discoveryNovenas: some View {
+        VStack(alignment: .leading, spacing: AppTheme.sectionTitleGap) {
+            GuideSectionLabel(text: "Novenas", prominence: .strong).accessibilityAddTraits(.isHeader)
+            NavigationLink { DevotionDetailView(devotion: DevotionCatalog.novena, prayLaunch: $prayLaunch) } label: {
+                HStack(spacing: AppTheme.Space.md) {
+                    MysteryArtworkView(set: .glorious, mysteryNumber: 3,
+                                       slug: MysteryCatalog.mysteries(for: .glorious).first { $0.number == 3 }?.artSlug,
+                                       kind: .plate, bottomFade: false)
+                        .frame(width: AppTheme.Component.PrayerLibrary.novenaThumbnailSize, height: AppTheme.Component.PrayerLibrary.novenaThumbnailSize)
+                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.nestedRadius, style: .continuous))
+                    VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                        Text("Praying a novena").guideFont(.body, weight: .semibold).foregroundStyle(palette.ink)
+                        Text("Nine days of prayer for one intention").guideFont(.caption).foregroundStyle(palette.dim)
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right").guideSymbol(size: AppTheme.Component.PrayerLibrary.chevronSize, weight: .regular)
+                        .foregroundStyle(palette.secondaryText).accessibilityHidden(true)
+                }.contentShape(Rectangle()).accessibilityElement(children: .combine)
+            }.buttonStyle(.plain).guidePressable()
+        }
+    }
+
+    private var discoveryExplore: some View {
+        VStack(alignment: .leading, spacing: AppTheme.sectionTitleGap) {
+            GuideSectionLabel(text: "Explore prayers", prominence: .strong).accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                exploreLink("Essential Catholic prayers", symbol: "book") { rosaryPrayersPage }
+                Hairline()
+                exploreLink("Prayers for every need", symbol: "heart") {
+                    prayerCollection("Prayers for every need", prayers: [PrayerCatalog.memorare, PrayerCatalog.saintMichael, PrayerCatalog.guardianAngel, PrayerCatalog.animaChristi])
+                }
+                Hairline()
+                exploreLink("Marian prayers", symbol: "sparkles") {
+                    prayerCollection("Marian prayers", prayers: [PrayerCatalog.hailMary, PrayerCatalog.hailHolyQueen, PrayerCatalog.memorare, PrayerCatalog.litanyOfLoreto])
+                }
+                Hairline()
+                exploreLink("Litanies", symbol: "list.bullet") { prayerCollection("Litanies", prayers: [PrayerCatalog.litanyOfLoreto]) }
+                Hairline()
+                exploreLink("All prayers", symbol: "books.vertical") { libraryPage }
+                Hairline()
+                exploreLink("Learn the Rosary", symbol: "questionmark.circle") {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: layout.sectionSpacing) {
+                            introCard
+                            mysteryTilesSection
+                            questionsSection
+                            NavigationLink { FifteenPromisesView() } label: {
+                                hubRow(RosaryPromises.title, detail: nil, symbol: "list.number")
+                            }
+                        }.guideScreenMargins().guideReadableColumn().padding(.top, GuideDetailChrome.contentTop)
+                    }.guideTabBarPadding().guidePlainPageBackground().guideDetailChrome("Learn the Rosary")
+                }
+            }
+        }
+    }
+
+    private func exploreLink<Destination: View>(_ title: String, symbol: String, @ViewBuilder destination: () -> Destination) -> some View {
+        NavigationLink { AnyView(destination()) } label: { hubRow(title, detail: nil, symbol: symbol) }
+            .buttonStyle(.plain).guidePressable()
+    }
+
+    private func prayerCollection(_ title: String, prayers: [Prayer]) -> some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                ForEach(prayers) { prayer in
+                    prayerNavRow(prayer: prayer)
+                    if prayer.id != prayers.last?.id { Hairline() }
+                }
+            }.guideScreenMargins().guideReadableColumn().padding(.top, GuideDetailChrome.contentTop)
+        }.guideTabBarPadding().guidePlainPageBackground().guideDetailChrome(title)
     }
 
     private var allPrayers: [Prayer] {
@@ -167,7 +408,7 @@ struct PrayHubView: View {
             GuideSectionLabel(text: title, prominence: .strong)
                 .accessibilityAddTraits(.isHeader)
             Text(detail)
-                .font(AppTheme.TypeRole.caption)
+                .guideFont(.caption)
                 .foregroundStyle(palette.dim)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 0) {
@@ -175,18 +416,18 @@ struct PrayHubView: View {
                     NavigationLink { LearnPrayerDetailView(prayer: row.0) } label: {
                         HStack(spacing: AppTheme.Space.sm) {
                             Text(row.0.title.primary(for: settings.language))
-                                .font(AppTheme.TypeRole.bodySmall)
+                                .guideFont(.bodySmall)
                                 .foregroundStyle(palette.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             if let count = row.1 {
                                 Text("×\(count)")
-                                    .font(AppTheme.TypeRole.bodySmall)
+                                    .guideFont(.bodySmall)
                                     .foregroundStyle(palette.dim)
                                     .accessibilityLabel("\(count) times")
                             }
                             Image(systemName: "chevron.right")
-                                .guideSymbol(size: 12, weight: .regular)
+                                .guideSymbol(size: AppTheme.Component.PrayerLibrary.chevronSize, weight: .regular)
                                 .foregroundStyle(palette.secondaryText)
                                 .accessibilityHidden(true)
                         }
@@ -244,21 +485,21 @@ struct PrayHubView: View {
 
     private func learnTile(caption: String, title: String, set: MysterySetKind, mysteryNumber: Int, outlineInDark: Bool = false) -> some View {
         return HStack(alignment: .center, spacing: AppTheme.Space.md) {
-            MysterySetIcon(set: set, size: 56)
+            MysterySetIcon(set: set, size: AppTheme.Component.PrayerLibrary.tileIconContainerSize)
 
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                 Text(title)
-                    .font(AppTheme.TypeRole.body(weight: .semibold))
+                    .guideFont(.body, weight: .semibold)
                     .foregroundStyle(palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(caption)
-                    .font(AppTheme.TypeRole.caption)
+                    .guideFont(.caption)
                     .foregroundStyle(palette.dim)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Image(systemName: "chevron.right")
-                .guideSymbol(size: 12, weight: .regular)
+                .guideSymbol(size: AppTheme.Component.PrayerLibrary.chevronSize, weight: .regular)
                 .foregroundStyle(palette.dim)
                 .accessibilityHidden(true)
         }
@@ -290,17 +531,17 @@ struct PrayHubView: View {
                 HStack(alignment: .center, spacing: AppTheme.Space.md) {
                     VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                         Text(RosaryPromises.title)
-                            .font(AppTheme.TypeRole.body(weight: .semibold))
+                            .guideFont(.body, weight: .semibold)
                             .foregroundStyle(palette.ink)
                             .fixedSize(horizontal: false, vertical: true)
                         Text("Traditionally attributed to Our Lady")
-                            .font(AppTheme.TypeRole.caption)
+                            .guideFont(.caption)
                             .foregroundStyle(palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.right")
-                        .guideSymbol(size: 12, weight: .regular)
+                        .guideSymbol(size: AppTheme.Component.PrayerLibrary.chevronSize, weight: .regular)
                         .foregroundStyle(palette.dim)
                         .accessibilityHidden(true)
                 }
@@ -322,25 +563,25 @@ struct PrayHubView: View {
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
-                .frame(width: 30, height: 30)
+                .frame(width: AppTheme.Component.PrayerLibrary.tileIconSize, height: AppTheme.Component.PrayerLibrary.tileIconSize)
                 // Same soft circle and blue as the Introduction to the Rosary icon.
                 .foregroundStyle(palette.accentText)
-                .frame(width: 56, height: 56)
+                .frame(width: AppTheme.Component.PrayerLibrary.tileIconContainerSize, height: AppTheme.Component.PrayerLibrary.tileIconContainerSize)
                 .background(palette.accentTint, in: Circle())
                 .accessibilityHidden(true)
             Spacer(minLength: AppTheme.Space.sm)
             Text(title)
-                .font(AppTheme.TypeRole.body(weight: .semibold))
+                .guideFont(.body, weight: .semibold)
                 .foregroundStyle(palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(alignment: .bottom, spacing: AppTheme.Space.sm) {
                 Text(subtitle)
-                    .font(AppTheme.TypeRole.caption)
+                    .guideFont(.caption)
                     .foregroundStyle(palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right")
-                    .guideSymbol(size: 12, weight: .regular)
+                    .guideSymbol(size: AppTheme.Component.PrayerLibrary.chevronSize, weight: .regular)
                     .foregroundStyle(palette.dim)
                     .accessibilityHidden(true)
             }
@@ -360,13 +601,13 @@ struct PrayHubView: View {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         let prayers = allPrayers.filter { PrayerCatalog.matchesSearch($0, query: query) }
         let sets = MysterySetKind.displayOrder.filter { "\($0.shortName) Mysteries".localizedCaseInsensitiveContains(query) }
-        let devotions = !DevotionCatalog.isEnabled ? [] : DevotionCatalog.all.filter { DevotionCatalog.matchesSearch($0, query: query) }
+        let devotions = DevotionCatalog.all.filter { DevotionCatalog.matchesSearch($0, query: query) }
         let feasts = FeastCatalog.searchResults(matching: query, from: dayClock.today)
         let showsPromises = RosaryPromises.matchesSearch(query)
         return VStack(alignment: .leading, spacing: AppTheme.Space.md) {
             if prayers.isEmpty && sets.isEmpty && devotions.isEmpty && feasts.isEmpty && !showsPromises {
                 Text("Nothing can be found. Try another search")
-                    .font(AppTheme.TypeRole.bodySmall).foregroundStyle(palette.dim)
+                    .guideFont(.bodySmall).foregroundStyle(palette.dim)
             }
             ForEach(prayers) { prayer in prayerNavRow(prayer: prayer); Hairline() }
             ForEach(sets, id: \.self) { set in
@@ -397,9 +638,9 @@ struct PrayHubView: View {
             HStack(alignment: .top, spacing: AppTheme.Space.md) {
                 VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                     Text(session.resumableSession == nil ? "The Rosary" : "Resume your Rosary")
-                        .font(AppTheme.TypeRole.headingPrimary).foregroundStyle(palette.ink)
+                        .guideFont(.headingPrimary).foregroundStyle(palette.ink)
                     Text("Meditate on the life of Jesus with Mary")
-                        .font(AppTheme.TypeRole.bodySmall).foregroundStyle(palette.dim)
+                        .guideFont(.bodySmall).foregroundStyle(palette.dim)
                 }
                 Spacer(minLength: 0)
                 MysterySetIcon(set: todaysSet)
@@ -418,20 +659,20 @@ struct PrayHubView: View {
         HStack(spacing: AppTheme.Space.md) {
             if showsIcon {
                 Image(systemName: symbol)
-                .guideSymbol(size: 24, weight: .regular)
+                .guideSymbol(size: AppTheme.Component.PrayerLibrary.rowIconSize, weight: .regular)
                 .foregroundStyle(palette.accentText)
-                .frame(width: 52, height: 52)
+                .frame(width: AppTheme.Component.PrayerLibrary.rowIconContainerSize, height: AppTheme.Component.PrayerLibrary.rowIconContainerSize)
                 .background(palette.accentTint, in: Circle())
                 .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-                Text(title).font(AppTheme.TypeRole.bodySmall).foregroundStyle(palette.ink)
-                if let detail { Text(detail).font(AppTheme.TypeRole.caption).foregroundStyle(palette.dim) }
+                Text(title).guideFont(.bodySmall).foregroundStyle(palette.ink)
+                if let detail { Text(detail).guideFont(.caption).foregroundStyle(palette.dim) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.right").guideSymbol(size: 12, weight: .regular).foregroundStyle(palette.dim)
+            Image(systemName: "chevron.right").guideSymbol(size: AppTheme.Component.PrayerLibrary.chevronSize, weight: .regular).foregroundStyle(palette.dim)
         }
-        .frame(minHeight: endsSection ? 0 : 52)
+        .frame(minHeight: endsSection ? 0 : AppTheme.Component.PrayerLibrary.rowMinimumHeight)
         .padding(.top, AppTheme.Space.lg)
         .padding(.bottom, endsSection ? 0 : AppTheme.Space.lg)
         .contentShape(Rectangle())
@@ -441,24 +682,24 @@ struct PrayHubView: View {
         VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
             HStack(alignment: .top, spacing: AppTheme.Space.md) {
                 Text("Introduction to the Rosary")
-                    .font(AppTheme.TypeRole.headingPrimary)
+                    .guideFont(.headingPrimary)
                     .foregroundStyle(palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 // Decorative; dropped at accessibility sizes so the title keeps whole words.
                 if !dynamicTypeSize.isAccessibilitySize {
                     Image(systemName: "book.closed")
-                        .guideSymbol(size: 30, weight: .medium)
+                        .guideSymbol(size: AppTheme.Component.PrayerLibrary.tileIconSize, weight: .medium)
                         .foregroundStyle(palette.accentText)
-                        .frame(width: 56, height: 56)
+                        .frame(width: AppTheme.Component.PrayerLibrary.tileIconContainerSize, height: AppTheme.Component.PrayerLibrary.tileIconContainerSize)
                         .background(palette.accentTint, in: Circle())
                         .accessibilityHidden(true)
                 }
             }
 
             Text("Prayers, mysteries and how to pray")
-                .font(AppTheme.TypeRole.callout)
-                .lineSpacing(5)
+                .guideFont(.callout)
+                .lineSpacing(AppTheme.TypeRole.readingLineSpacing(for: AppTheme.TypeRole.bodyUIFont()))
                 .foregroundStyle(palette.dim)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -563,12 +804,12 @@ struct PrayHubView: View {
 
         return VStack(alignment: .leading, spacing: AppTheme.Space.md) {
             Text(resumable == nil ? todaysSet.displayTitle : "Resume your Rosary")
-                .font(AppTheme.TypeRole.cardTitle)
+                .guideFont(.cardTitle)
                 .foregroundStyle(palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text(resumable == nil ? "Pray today’s mysteries" : "Pick up where you left off")
-                .font(AppTheme.TypeRole.themeSummary)
-                .lineSpacing(5)
+                .guideFont(.bodySmall)
+                .lineSpacing(AppTheme.TypeRole.readingLineSpacing(for: AppTheme.TypeRole.bodyUIFont()))
                 .foregroundStyle(palette.dim)
 
             Button {
@@ -613,7 +854,7 @@ struct PrayHubView: View {
                     .learnLastRowTrim(index == rows.count - 1)
 
                     if index < rows.count - 1 {
-                        Hairline().padding(.leading, 44 + AppTheme.Space.md)
+                        Hairline().padding(.leading, AppTheme.Accessibility.minHitTarget + AppTheme.Space.md)
                     }
                 }
             }
@@ -628,7 +869,7 @@ struct PrayHubView: View {
             HStack(alignment: .center, spacing: AppTheme.Space.md) {
                 VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                     Text(prayer.title.primary(for: settings.language))
-                        .font(AppTheme.TypeRole.bodySmall)
+                        .guideFont(.bodySmall)
                         .foregroundStyle(palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     // Experiment: captions hidden. Restore by rendering wherePrayerAppears(prayer)
@@ -639,13 +880,13 @@ struct PrayHubView: View {
 
                 // Same chevron as Settings navigation rows.
                 Image(systemName: "chevron.right")
-                    .guideSymbol(size: 12, weight: .regular)
+                    .guideSymbol(size: AppTheme.Component.PrayerLibrary.chevronSize, weight: .regular)
                     .foregroundStyle(palette.secondaryText)
                     .accessibilityHidden(true)
             }
             .padding(.top, AppTheme.Space.xl)
             .padding(.bottom, endsSection ? 0 : AppTheme.Space.xl)
-            .frame(minHeight: endsSection ? AppTheme.Accessibility.minHitTarget : 72)
+            .frame(minHeight: endsSection ? AppTheme.Accessibility.minHitTarget : AppTheme.Component.PrayerLibrary.readingRowMinimumHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -677,14 +918,14 @@ struct PrayHubView: View {
             } label: {
                 HStack(alignment: .center, spacing: AppTheme.Space.md) {
                     Text(article.title)
-                        .font(AppTheme.TypeRole.bodySmall(weight: .semibold))
+                        .guideFont(.bodySmall, weight: .semibold)
                         .foregroundStyle(palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Spacer(minLength: 8)
+                    Spacer(minLength: AppTheme.Space.sm)
 
                     Image(systemName: "chevron.down")
-                        .font(AppTheme.TypeRole.caption(weight: .semibold))
+                        .guideFont(.caption, weight: .semibold)
                         .foregroundStyle(palette.faint)
                         .rotationEffect(.degrees(isOpen ? 180 : 0))
                 }
@@ -700,8 +941,8 @@ struct PrayHubView: View {
                 VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                     ForEach(article.paragraphs, id: \.self) { paragraph in
                         Text(paragraph)
-                            .font(AppTheme.TypeRole.callout)
-                            .lineSpacing(5)
+                            .guideFont(.callout)
+                            .lineSpacing(AppTheme.TypeRole.readingLineSpacing(for: AppTheme.TypeRole.bodyUIFont()))
                             .foregroundStyle(palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -734,19 +975,19 @@ struct PrayHubView: View {
 
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                 Text(row.title)
-                    .font(AppTheme.TypeRole.bodySmall)
+                    .guideFont(.bodySmall)
                     .foregroundStyle(palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(row.detail)
-                    .font(AppTheme.TypeRole.label)
+                    .guideFont(.label)
                     .foregroundStyle(palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            Spacer(minLength: 8)
+            Spacer(minLength: AppTheme.Space.sm)
 
             Image(systemName: "chevron.right")
-                .guideSymbol(size: 12, weight: .regular)
+                .guideSymbol(size: AppTheme.Component.PrayerLibrary.chevronSize, weight: .regular)
                 .foregroundStyle(palette.secondaryText)
                 .accessibilityHidden(true)
         }
@@ -882,15 +1123,15 @@ private struct LearnArticleView: View {
             VStack(alignment: .leading, spacing: AppTheme.Space.xl) {
                 GuideSectionLabel(text: article.eyebrow, color: palette.dim)
                 Text(article.title)
-                    .font(AppTheme.TypeRole.screenTitle)
+                    .guideFont(.screenTitle)
                     .foregroundStyle(palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
 
                 VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
                     ForEach(article.paragraphs, id: \.self) { paragraph in
                         Text(paragraph)
-                            .font(AppTheme.TypeRole.callout)
-                            .lineSpacing(8)
+                            .guideFont(.callout)
+                            .lineSpacing(AppTheme.TypeRole.readingLineSpacing(for: AppTheme.TypeRole.bodyUIFont()))
                             .foregroundStyle(palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -931,23 +1172,23 @@ private struct AllPrayersView: View {
                         NavigationLink { LearnPrayerDetailView(prayer: prayer) } label: {
                             HStack(spacing: AppTheme.Space.md) {
                                 Text(prayer.title.primary(for: settings.language))
-                                    .font(AppTheme.TypeRole.bodySmall)
+                                    .guideFont(.bodySmall)
                                     .foregroundStyle(palette.ink)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 Image(systemName: "chevron.right")
-                                    .guideSymbol(size: 12, weight: .regular)
+                                    .guideSymbol(size: AppTheme.Component.PrayerLibrary.chevronSize, weight: .regular)
                                     .foregroundStyle(palette.dim)
                             }
                             .padding(.vertical, AppTheme.Space.xl)
-                            .frame(minHeight: 72)
+                            .frame(minHeight: AppTheme.Component.PrayerLibrary.readingRowMinimumHeight)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         if prayer.id != results.last?.id { Hairline() }
                     }
                     if results.isEmpty {
-                        Text("No prayers found. Try another search.")
-                            .font(AppTheme.TypeRole.bodySmall)
+                        Text("Nothing can be found. Try another search")
+                            .guideFont(.bodySmall)
                             .foregroundStyle(palette.dim)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.vertical, AppTheme.Space.lg)
@@ -971,6 +1212,7 @@ private struct AllPrayersView: View {
 /// The Prayers section and the Saint Michael page after the Rosary both use it,
 /// so the two read identically.
 struct PrayerReaderBlock: View {
+    @Environment(\.guideLayout) private var guideLayout
     @Environment(SettingsStore.self) private var settings
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -984,7 +1226,7 @@ struct PrayerReaderBlock: View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xl) {
             VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                 Text(prayer.title.english)
-                    .font(AppTheme.TypeRole.screenTitle)
+                    .guideFont(.screenTitle)
                     .foregroundStyle(palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
@@ -1032,7 +1274,7 @@ struct PrayerReaderBlock: View {
         return VStack(alignment: .leading, spacing: AppTheme.Space.xl) {
             ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
                 prayerParagraph(paragraph)
-                    .font(AppTheme.TypeRole.prayerText(scale: settings.textSize.scale))
+                    .font(AppTheme.TypeRole.prayerText(scale: settings.textSize.scale * (guideLayout.readableWidth.isFinite ? AppTheme.Layout.regularPrayerTextScale : 1)))
                     .lineSpacing(AppTheme.Space.sm)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1088,9 +1330,8 @@ private struct LearnPrayerDetailView: View {
                 aboutBlock
 
             }
-            .frame(maxWidth: AppTheme.Layout.learnPreferredWidth, alignment: .leading)
             .guideScreenMargins()
-            .frame(maxWidth: .infinity)
+            .guideReadableColumn(preferred: AppTheme.Layout.learnPreferredWidth + 2 * AppTheme.Layout.compact.screenMargin)
             .padding(.top, AppTheme.Space.lg)
             .padding(.bottom, AppTheme.Space.section)
         }
@@ -1129,10 +1370,10 @@ private struct LearnPrayerDetailView: View {
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                             Text(step.0)
-                                .font(AppTheme.TypeRole.bodySmall(weight: .semibold))
+                                .guideFont(.bodySmall, weight: .semibold)
                                 .foregroundStyle(palette.ink)
                             Text(step.1)
-                                .font(AppTheme.TypeRole.label)
+                                .guideFont(.label)
                                 .foregroundStyle(palette.dim)
                         }
                         Spacer(minLength: 0)
@@ -1146,7 +1387,7 @@ private struct LearnPrayerDetailView: View {
             }
 
             Text("The Latin Catholic tradition")
-                .font(AppTheme.TypeRole.label)
+                .guideFont(.label)
                 .foregroundStyle(palette.dim)
         }
     }
@@ -1156,11 +1397,11 @@ private struct LearnPrayerDetailView: View {
             Button { showingAbout.toggle() } label: {
                 HStack(spacing: AppTheme.Space.md) {
                     Text("About this prayer")
-                        .font(AppTheme.TypeRole.bodySmall)
+                        .guideFont(.bodySmall)
                         .foregroundStyle(palette.ink)
                     Spacer()
                     Image(systemName: "chevron.down")
-                        .guideSymbol(size: 12, weight: .regular)
+                        .guideSymbol(size: AppTheme.Component.PrayerLibrary.chevronSize, weight: .regular)
                         .foregroundStyle(palette.dim)
                         .rotationEffect(.degrees(showingAbout ? 180 : 0))
                 }
@@ -1175,7 +1416,7 @@ private struct LearnPrayerDetailView: View {
                     VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
                         ForEach(Array(information.components(separatedBy: "\n\n").enumerated()), id: \.offset) { _, paragraph in
                             Text(paragraph)
-                                .font(AppTheme.TypeRole.bodySmall)
+                                .guideFont(.bodySmall)
                                 .foregroundStyle(palette.dim)
                                 .lineSpacing(AppTheme.Space.xs)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -1187,8 +1428,8 @@ private struct LearnPrayerDetailView: View {
                             ForEach(notes.references, id: \.url) { reference in
                                 Link(destination: reference.url) {
                                     HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.sm) {
-                                        Text(reference.title).font(AppTheme.TypeRole.caption)
-                                        Image(systemName: "arrow.up.right").guideSymbol(size: 12, weight: .regular)
+                                        Text(reference.title).guideFont(.caption)
+                                        Image(systemName: "arrow.up.right").guideSymbol(size: AppTheme.Component.PrayerLibrary.chevronSize, weight: .regular)
                                     }
                                     .foregroundStyle(palette.ink)
                                     .padding(.vertical, AppTheme.Space.sm)
@@ -1275,19 +1516,19 @@ private struct DevotionDetailView: View {
                     slug: MysteryCatalog.mysteries(for: devotion.artSet).first { $0.number == devotion.artMystery }?.artSlug,
                     kind: .heroWide
                 )
-                .frame(height: 220)
+                .frame(height: AppTheme.Component.PrayerLibrary.detailArtworkHeight)
                 .clipShape(RoundedRectangle(cornerRadius: AppTheme.containerRadius, style: .continuous))
                 .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                     Text(devotion.title)
-                        .font(AppTheme.TypeRole.screenTitle)
+                        .guideFont(.screenTitle)
                         .foregroundStyle(palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     Text(devotion.summary)
-                        .font(AppTheme.TypeRole.body)
-                        .lineSpacing(8)
+                        .guideFont(.body)
+                        .lineSpacing(AppTheme.TypeRole.readingLineSpacing(for: AppTheme.TypeRole.bodyUIFont()))
                         .foregroundStyle(palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1312,9 +1553,8 @@ private struct DevotionDetailView: View {
 
                 aboutSection
             }
-            .frame(maxWidth: AppTheme.Layout.learnPreferredWidth, alignment: .leading)
             .guideScreenMargins()
-            .frame(maxWidth: .infinity)
+            .guideReadableColumn(preferred: AppTheme.Layout.learnPreferredWidth + 2 * AppTheme.Layout.compact.screenMargin)
             .padding(.top, AppTheme.Space.xl)
         }
         .guideTabBarPadding()
@@ -1368,11 +1608,11 @@ private struct DevotionDetailView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                 Text(title)
-                    .font(AppTheme.TypeRole.bodySmall(weight: .semibold))
+                    .guideFont(.bodySmall, weight: .semibold)
                     .foregroundStyle(palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(detail)
-                    .font(AppTheme.TypeRole.label)
+                    .guideFont(.label)
                     .foregroundStyle(palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -1390,7 +1630,7 @@ private struct DevotionDetailView: View {
                     VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                         GuideSectionLabel(text: passage.heading, color: palette.secondaryText)
                         Text(passage.body)
-                            .font(AppTheme.TypeRole.bodySmall)
+                            .guideFont(.bodySmall)
                             .foregroundStyle(palette.ink)
                             .lineSpacing(AppTheme.Space.xs)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1443,12 +1683,12 @@ private struct DevotionDetailView: View {
     private func linkRow(_ title: String, detail: String?) -> some View {
         HStack(spacing: AppTheme.Space.md) {
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-                Text(title).font(AppTheme.TypeRole.bodySmall).foregroundStyle(palette.ink)
-                if let detail { Text(detail).font(AppTheme.TypeRole.caption).foregroundStyle(palette.dim) }
+                Text(title).guideFont(.bodySmall).foregroundStyle(palette.ink)
+                if let detail { Text(detail).guideFont(.caption).foregroundStyle(palette.dim) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: "chevron.right")
-                .guideSymbol(size: 12, weight: .regular)
+                .guideSymbol(size: AppTheme.Component.PrayerLibrary.chevronSize, weight: .regular)
                 .foregroundStyle(palette.dim)
                 .accessibilityHidden(true)
         }
@@ -1463,7 +1703,7 @@ private struct DevotionDetailView: View {
             VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
                 ForEach(Array(devotion.about.enumerated()), id: \.offset) { _, paragraph in
                     Text(paragraph)
-                        .font(AppTheme.TypeRole.bodySmall)
+                        .guideFont(.bodySmall)
                         .foregroundStyle(palette.dim)
                         .lineSpacing(AppTheme.Space.xs)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1474,9 +1714,9 @@ private struct DevotionDetailView: View {
                 ForEach(devotion.references, id: \.url) { reference in
                     Link(destination: reference.url) {
                         HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.sm) {
-                            Text(reference.title).font(AppTheme.TypeRole.caption)
+                            Text(reference.title).guideFont(.caption)
                                 .multilineTextAlignment(.leading)
-                            Image(systemName: "arrow.up.right").guideSymbol(size: 12, weight: .regular)
+                            Image(systemName: "arrow.up.right").guideSymbol(size: AppTheme.Component.PrayerLibrary.chevronSize, weight: .regular)
                         }
                         .foregroundStyle(palette.ink)
                         .padding(.vertical, AppTheme.Space.sm)
@@ -1509,17 +1749,17 @@ struct LearnMysteryDetailView: View {
                     slug: MysteryCatalog.mysteries(for: set).first?.artSlug,
                     kind: .heroWide
                 )
-                .frame(height: 220)
+                .frame(height: AppTheme.Component.PrayerLibrary.detailArtworkHeight)
                 .clipShape(RoundedRectangle(cornerRadius: AppTheme.containerRadius, style: .continuous))
 
                 VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                     Text(set.displayTitle)
-                        .font(AppTheme.TypeRole.screenTitle)
+                        .guideFont(.screenTitle)
                         .foregroundStyle(palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(set.learnDescription)
-                        .font(AppTheme.TypeRole.body)
-                        .lineSpacing(8)
+                        .guideFont(.body)
+                        .lineSpacing(AppTheme.TypeRole.readingLineSpacing(for: AppTheme.TypeRole.bodyUIFont()))
                         .foregroundStyle(palette.dim)
                 }
 
@@ -1578,23 +1818,23 @@ struct LearnMysteryDetailView: View {
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.md) {
                     Text("\(index + 1)")
-                        .font(AppTheme.TypeRole.label(weight: .semibold))
+                        .guideFont(.label, weight: .semibold)
                         .foregroundStyle(palette.dim)
-                        .frame(width: 28, height: 28)
+                        .frame(width: AppTheme.Component.PrayerLibrary.mysteryNumberSize, height: AppTheme.Component.PrayerLibrary.mysteryNumberSize)
                         .background(palette.surface, in: Circle())
 
                     VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                         Text(mystery.title.primary(for: settings.language))
-                            .font(AppTheme.TypeRole.bodySmall(weight: .semibold))
+                            .guideFont(.bodySmall, weight: .semibold)
                             .foregroundStyle(palette.ink)
                         Text(mystery.fruit.primary(for: settings.language))
-                            .font(AppTheme.TypeRole.label)
+                            .guideFont(.label)
                             .foregroundStyle(palette.dim)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                     Image(systemName: "chevron.down")
-                        .guideSymbol(size: 12, weight: .semibold)
+                        .guideSymbol(size: AppTheme.Component.PrayerLibrary.chevronSize, weight: .semibold)
                         .foregroundStyle(palette.faint)
                         .rotationEffect(.degrees(isExpanded ? 180 : 0))
                         .accessibilityHidden(true)
@@ -1609,9 +1849,9 @@ struct LearnMysteryDetailView: View {
             if isExpanded {
                 VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                     Text(MysteryScripture.display(for: mystery, translation: settings.rosaryConfig.translation, language: settings.language))
-                        .font(AppTheme.TypeRole.themeSummary)
+                        .guideFont(.bodySmall)
                         .foregroundStyle(palette.dim)
-                        .lineSpacing(5)
+                        .lineSpacing(AppTheme.TypeRole.readingLineSpacing(for: AppTheme.TypeRole.bodyUIFont()))
                         .fixedSize(horizontal: false, vertical: true)
                     GuideSectionLabel(text: mystery.scriptureReference, color: palette.secondaryText)
                 }
@@ -1667,7 +1907,7 @@ private struct InlinePrayerSearch: View {
                 .accessibilityHidden(true)
             TextField(prompt, text: $text,
                       prompt: Text(dynamicTypeSize.isAccessibilitySize ? "Search" : prompt))
-                .font(AppTheme.TypeRole.bodySmall)
+                .guideFont(.bodySmall)
                 .foregroundStyle(palette.ink)
                 .autocorrectionDisabled()
                 .submitLabel(.search)

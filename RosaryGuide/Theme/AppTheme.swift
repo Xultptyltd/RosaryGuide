@@ -130,6 +130,23 @@ enum AppTheme {
             return max(0, (width - metrics.readableWidth) / 2) + metrics.screenMargin
         }
 
+        /// The system large-title slot already supplies a 20pt inset on each side.
+        /// Account for its narrower proposal before aligning it with the page column.
+        static func largeTitlePadding(width: CGFloat, metrics: Metrics) -> CGFloat {
+            let nativeInset: CGFloat = 20
+            let slotWidth = max(0, width - 2 * nativeInset)
+            let columnInset = max(0, (slotWidth - metrics.readableWidth) / 2)
+            return max(0, navigationColumnInset(width: width, metrics: metrics) - nativeInset - columnInset)
+        }
+
+        static let regularPrayerTextScale: CGFloat = 1.15
+        static let regularBodyTextScale: CGFloat = 1.125
+
+        /// Modest iPad type increase; Dynamic Type still follows the user's setting.
+        static func textSize(_ base: CGFloat, regular: Bool) -> CGFloat {
+            regular ? (base < 16 ? base + 2 : base * regularBodyTextScale) : base
+        }
+
         static func showsSectionDividers(isPad: Bool) -> Bool { !isPad }
         static func usesUtilityPopover(sizeClass: UserInterfaceSizeClass?, isPad: Bool) -> Bool {
             isPad && sizeClass == .regular
@@ -203,9 +220,9 @@ enum AppTheme {
 
         static let regular = Metrics(
             screenMargin: 24,
-            sectionSpacing: 48,
-            stackSpacing: 16,
-            cardPadding: 20,
+            sectionSpacing: 40,
+            stackSpacing: 20,
+            cardPadding: 24,
             readableWidth: 720,
             sheetPadding: 24,
             sheetPaddingTop: 32,
@@ -941,12 +958,13 @@ private struct GuideScreenMarginsModifier: ViewModifier {
 /// Large-title toolbar rows must share the column and inset of their page content.
 private struct GuideRootTitleColumnModifier: ViewModifier {
     @Environment(\.guideLayout) private var layout
+    @Environment(\.guideContainerSize) private var container
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if layout.readableWidth.isFinite {
             content
-                .padding(.horizontal, layout.screenMargin)
+                .padding(.horizontal, AppTheme.Layout.largeTitlePadding(width: container.width, metrics: layout))
                 .guideReadableColumn()
         } else {
             content
@@ -1565,6 +1583,8 @@ extension View {
 
 
 struct GuideDisplayTitle: View {
+    @Environment(\.guideLayout) private var layout
+    private var resolvedSize: CGFloat { AppTheme.Layout.textSize(size, regular: layout.readableWidth.isFinite) }
     var text: String
     var size: CGFloat
     var color: Color
@@ -1574,7 +1594,7 @@ struct GuideDisplayTitle: View {
         uiKitTitle
         #else
         Text(text)
-            .font(AppTheme.TypeRole.h1(size))
+            .font(AppTheme.TypeRole.h1(resolvedSize))
             .foregroundStyle(color)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(text)
@@ -1584,8 +1604,8 @@ struct GuideDisplayTitle: View {
 
     #if canImport(UIKit)
     private var uiKitTitle: some View {
-        let ui = AppTheme.TypeRole.h1UIFont(size)
-        let extra = (size * AppTheme.titleLineHeight) - ui.lineHeight
+        let ui = AppTheme.TypeRole.h1UIFont(resolvedSize)
+        let extra = (resolvedSize * AppTheme.titleLineHeight) - ui.lineHeight
         return Text(text)
             .font(Font(ui))
             .lineSpacing(extra)
@@ -1605,6 +1625,7 @@ struct GuideSectionLabel: View {
     }
 
     @Environment(\.palette) private var palette
+    @Environment(\.guideLayout) private var layout
     var text: String
     var color: Color?
     var prominence: Prominence = .quiet
@@ -1634,9 +1655,9 @@ struct GuideSectionLabel: View {
     private var font: Font {
         switch prominence {
         case .quiet:
-            AppTheme.TypeRole.sectionLabel
+            AppTheme.sans(AppTheme.Layout.textSize(12, regular: layout.readableWidth.isFinite), relativeTo: .caption)
         case .strong:
-            AppTheme.TypeRole.sectionHeading
+            AppTheme.sans(AppTheme.Layout.textSize(16, regular: layout.readableWidth.isFinite), relativeTo: .body)
         }
     }
 
@@ -1656,7 +1677,7 @@ struct GuideThemeSummaryStyle: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .font(AppTheme.TypeRole.themeSummary)
+            .guideFont(.bodySmall)
             .foregroundStyle(palette.dim)
             .lineSpacing(5)
     }
@@ -2384,6 +2405,23 @@ extension AppTheme {
 
     /// Shared chrome measurements.
     enum Component {
+        /// Shared discovery/library geometry. Typography, spacing and surfaces
+        /// continue to use the existing semantic roles and layout metrics.
+        enum PrayerLibrary {
+            static let rosaryArtworkWidth: CGFloat = 96
+            static let dailyCardMinimumHeight: CGFloat = 96
+            static let devotionArtworkAspect: CGFloat = 1.6
+            static let novenaThumbnailSize: CGFloat = 64
+            static let detailArtworkHeight: CGFloat = 220
+            static let rowMinimumHeight: CGFloat = 52
+            static let readingRowMinimumHeight: CGFloat = 72
+            static let rowIconSize: CGFloat = 24
+            static let rowIconContainerSize: CGFloat = 52
+            static let tileIconSize: CGFloat = 30
+            static let tileIconContainerSize: CGFloat = 56
+            static let mysteryNumberSize: CGFloat = 28
+            static let chevronSize: CGFloat = 12
+        }
         /// Border on a text field whose input is invalid.
         static let fieldErrorStrokeWidth: CGFloat = 1.5
         /// Reading content clearance above the expanded floating action.
@@ -2803,6 +2841,10 @@ struct GuideWrappingText: UIViewRepresentable {
 
 
 struct WordSafeText: View {
+    @Environment(\.guideLayout) private var layout
+    private var resolvedFont: UIFont {
+        layout.readableWidth.isFinite ? font.withSize(font.pointSize * AppTheme.Layout.regularBodyTextScale) : font
+    }
     let text: String
     let font: UIFont
     var color: Color
@@ -2824,14 +2866,14 @@ struct WordSafeText: View {
                 // ViewThatFits takes the first size whose longest word fits the width.
                 ViewThatFits(in: .horizontal) {
                     ForEach(Self.scales(down: minimumScale), id: \.self) { scale in
-                        let sized = scale == 1 ? font : font.withSize(font.pointSize * scale)
+                        let sized = scale == 1 ? resolvedFont : resolvedFont.withSize(resolvedFont.pointSize * scale)
                         LongestWordWidth(width: Self.longestWordWidth(text, font: sized)) {
                             GuideWrappingText(text: text, font: sized, color: color, numberOfLines: lineLimit ?? 0, alignment: textAlignment)
                         }
                     }
                 }
             } else {
-                GuideWrappingText(text: text, font: font, color: color, numberOfLines: lineLimit ?? 0, alignment: textAlignment)
+                GuideWrappingText(text: text, font: resolvedFont, color: color, numberOfLines: lineLimit ?? 0, alignment: textAlignment)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -3205,7 +3247,7 @@ struct GuideAppCommands: Commands {
     var body: some Commands {
         CommandMenu("Navigate") {
             Button("Today") { tab = .today }.keyboardShortcut("1").disabled(tab == nil)
-            Button("Learn") { tab = .pray }.keyboardShortcut("2").disabled(tab == nil)
+            Button("Pray") { tab = .pray }.keyboardShortcut("2").disabled(tab == nil)
             Button("Feasts") { tab = .calendar }.keyboardShortcut("3").disabled(tab == nil)
             Button("Profile") { tab = .intentions }.keyboardShortcut("4").disabled(tab == nil)
         }
@@ -3300,3 +3342,43 @@ private struct GuideNavigationMarginBridge: UIViewControllerRepresentable {
     }
 }
 #endif
+
+/// Window-aware semantic typography, retaining the established phone scale and Dynamic Type.
+enum GuideAdaptiveTypeRole {
+    case body, bodySmall, callout, caption, label, supportingLabel, cardTitle, headingSecondary, headingPrimary, screenTitle, sectionTitle
+    var size: CGFloat {
+        switch self {
+        case .caption, .label: 12
+        case .supportingLabel: 15
+        case .body, .bodySmall, .callout: 16
+        case .cardTitle, .headingSecondary, .sectionTitle: 22
+        case .headingPrimary, .screenTitle: 32
+        }
+    }
+    var textStyle: Font.TextStyle {
+        switch self {
+        case .caption, .label: .caption
+        case .supportingLabel: .subheadline
+        case .cardTitle, .headingSecondary, .sectionTitle: .title2
+        case .headingPrimary, .screenTitle: .largeTitle
+        default: .body
+        }
+    }
+}
+private struct GuideAdaptiveFont: ViewModifier {
+    @Environment(\.guideLayout) private var layout
+    var role: GuideAdaptiveTypeRole
+    var weight: Font.Weight = .regular
+    private var resolvedWeight: Font.Weight {
+        [.semibold, .bold, .heavy, .black].contains(weight) ? .regular : weight
+    }
+    func body(content: Content) -> some View {
+        content.font(AppTheme.sans(AppTheme.Layout.textSize(role.size,
+            regular: layout.readableWidth.isFinite), weight: resolvedWeight, relativeTo: role.textStyle))
+    }
+}
+extension View {
+    func guideFont(_ role: GuideAdaptiveTypeRole, weight: Font.Weight = .regular) -> some View {
+        modifier(GuideAdaptiveFont(role: role, weight: weight))
+    }
+}

@@ -979,7 +979,7 @@ private struct AppIconHomePreview: View {
         VStack(spacing: AppTheme.Space.xs) {
             icon()
             Text(title)
-                .font(AppTheme.TypeRole.caption)
+                .guideFont(.caption)
                 .foregroundStyle(palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }

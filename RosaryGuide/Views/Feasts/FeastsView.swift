@@ -164,7 +164,7 @@ struct FeastsView: View {
                     let sections = agenda.sections
                     if sections.isEmpty {
                         Text("No upcoming feasts for this selection.")
-                            .font(AppTheme.TypeRole.bodySmall)
+                            .guideFont(.bodySmall)
                             .foregroundStyle(palette.dim)
                     } else {
                         ForEach(Array(sections.enumerated()), id: \.element.id) { index, section in
@@ -328,7 +328,7 @@ struct FeastsView: View {
         return HStack(spacing: AppTheme.Space.xs) {
             ForEach(0..<7, id: \.self) { index in
                 Text(weekdays[index])
-                    .font(AppTheme.TypeRole.caption)
+                    .guideFont(.caption)
                     .foregroundStyle(palette.dim)
                     .frame(maxWidth: .infinity)
             }
@@ -549,13 +549,13 @@ struct FeastDetailView: View {
                     .padding(.top, 18)
 
                 Text(feast.shortTitle)
-                    .font(AppTheme.TypeRole.screenTitle)
+                    .guideFont(.screenTitle)
                     .foregroundStyle(palette.ink)
                     .lineLimit(3)
                     .padding(.top, AppTheme.Space.sm)
 
                 Text(feast.summary)
-                    .font(AppTheme.TypeRole.body)
+                    .guideFont(.body)
                     .foregroundStyle(palette.dim)
                     .lineSpacing(7)
                     .fixedSize(horizontal: false, vertical: true)
@@ -679,7 +679,7 @@ struct FeastDetailView: View {
                 .foregroundStyle(palette.dim)
                 .frame(width: 88, alignment: .leading)
             Text(value)
-                .font(AppTheme.TypeRole.bodySmall)
+                .guideFont(.bodySmall)
                 .foregroundStyle(palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -702,7 +702,7 @@ struct FeastDetailView: View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xl) {
             ForEach(meaningParagraphs(from: body), id: \.self) { paragraph in
                 Text(paragraph)
-                    .font(AppTheme.TypeRole.bodySmall)
+                    .guideFont(.bodySmall)
                     .foregroundStyle(palette.ink)
                     .multilineTextAlignment(.leading)
                     .lineSpacing(7)
@@ -742,10 +742,10 @@ struct FeastDetailView: View {
                 ForEach(Array(dayPractices.enumerated()), id: \.offset) { index, practice in
                     VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                         Text(practice.title)
-                            .font(AppTheme.TypeRole.sectionHeading)
+                            .guideFont(.body)
                             .foregroundStyle(palette.ink)
                         Text(practice.body)
-                            .font(AppTheme.TypeRole.themeSummary)
+                            .guideFont(.bodySmall)
                             .foregroundStyle(palette.dim)
                             .lineSpacing(5)
                             .fixedSize(horizontal: false, vertical: true)
@@ -791,10 +791,10 @@ struct FeastDetailView: View {
                         VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                             GuideSectionLabel(text: passage.reference, color: palette.dim)
                             Text(passage.title)
-                                .font(AppTheme.TypeRole.sectionHeading)
+                                .guideFont(.body)
                                 .foregroundStyle(palette.ink)
                             Text(passage.excerpt)
-                                .font(AppTheme.TypeRole.themeSummary)
+                                .guideFont(.bodySmall)
                                 .foregroundStyle(palette.dim)
                                 .lineSpacing(5)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -821,7 +821,7 @@ struct FeastDetailView: View {
                 .foregroundStyle(palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text(body)
-                .font(AppTheme.TypeRole.bodySmall)
+                .guideFont(.bodySmall)
                 .foregroundStyle(palette.dim)
                 .lineSpacing(8)
                 .fixedSize(horizontal: false, vertical: true)
@@ -921,7 +921,7 @@ struct FeastDetailView: View {
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                 GuideSectionLabel(text: "Mystery set", prominence: .strong)
                 Text(set.name.english)
-                    .font(AppTheme.TypeRole.body(weight: .semibold))
+                    .guideFont(.body, weight: .semibold)
                     .foregroundStyle(palette.ink)
             }
 
@@ -967,7 +967,7 @@ struct FeastDetailView: View {
                     Image(systemName: "hands.sparkles.fill")
                         .guideSymbol(size: 20, weight: .medium)
                     Text("Pray")
-                        .font(AppTheme.TypeRole.caption(weight: .medium))
+                        .guideFont(.caption, weight: .medium)
                 }
                 .foregroundStyle(palette.ink)
                 .frame(maxWidth: .infinity)
@@ -989,7 +989,7 @@ struct FeastDetailView: View {
                 .guideSymbol(size: 20, weight: .medium)
                 .foregroundStyle(palette.accentText)
             Text(title)
-                .font(AppTheme.TypeRole.caption(weight: .medium))
+                .guideFont(.caption, weight: .medium)
                 .foregroundStyle(palette.ink)
         }
         .frame(maxWidth: .infinity)
@@ -1031,7 +1031,7 @@ struct FeastDetailView: View {
             } label: {
                 HStack(alignment: .center, spacing: AppTheme.Space.md) {
                     Text(prayer.title)
-                        .font(AppTheme.TypeRole.sectionHeading)
+                        .guideFont(.body)
                         .foregroundStyle(palette.ink)
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1053,14 +1053,14 @@ struct FeastDetailView: View {
             if isExpanded {
                 VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                     Text(prayerText(prayer))
-                        .font(AppTheme.TypeRole.bodySmall)
+                        .guideFont(.bodySmall)
                         .foregroundStyle(palette.dim)
                         .lineSpacing(8)
                         .fixedSize(horizontal: false, vertical: true)
 
                     if settings.language == .bilingual, let latin = prayer.latin, !latin.isEmpty {
                         Text(latin)
-                            .font(AppTheme.TypeRole.themeSummary)
+                            .guideFont(.bodySmall)
                             .foregroundStyle(palette.faint)
                             .lineSpacing(6)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1068,7 +1068,7 @@ struct FeastDetailView: View {
 
                     if let note = prayer.note {
                         Text(note)
-                            .font(AppTheme.TypeRole.caption)
+                            .guideFont(.caption)
                             .foregroundStyle(palette.faint)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -1105,7 +1105,7 @@ struct FeastDetailView: View {
                 .foregroundStyle(palette.dim)
 
             Text("The weekday set stays the default. You can pray the \(set.shortName) Mysteries for this feast if you wish.")
-                .font(AppTheme.TypeRole.label)
+                .guideFont(.label)
                 .foregroundStyle(palette.dim)
                 .lineSpacing(3)
                 .padding(.top, 2)
@@ -1190,7 +1190,7 @@ private struct FeastRelatedPrayersView: View {
             } label: {
                 HStack(alignment: .center, spacing: AppTheme.Space.md) {
                     Text(prayer.title)
-                        .font(AppTheme.TypeRole.sectionHeading)
+                        .guideFont(.body)
                         .foregroundStyle(palette.ink)
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1211,14 +1211,14 @@ private struct FeastRelatedPrayersView: View {
             if isExpanded {
                 VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                     Text(prayerText(prayer))
-                        .font(AppTheme.TypeRole.bodySmall)
+                        .guideFont(.bodySmall)
                         .foregroundStyle(palette.dim)
                         .lineSpacing(8)
                         .fixedSize(horizontal: false, vertical: true)
 
                     if settings.language == .bilingual, let latin = prayer.latin, !latin.isEmpty {
                         Text(latin)
-                            .font(AppTheme.TypeRole.themeSummary)
+                            .guideFont(.bodySmall)
                             .foregroundStyle(palette.faint)
                             .lineSpacing(6)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1226,7 +1226,7 @@ private struct FeastRelatedPrayersView: View {
 
                     if let note = prayer.note {
                         Text(note)
-                            .font(AppTheme.TypeRole.caption)
+                            .guideFont(.caption)
                             .foregroundStyle(palette.faint)
                             .fixedSize(horizontal: false, vertical: true)
                         }

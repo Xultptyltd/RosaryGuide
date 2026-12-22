@@ -163,13 +163,12 @@ final class OfferStore {
         persistIntentions()
     }
 
-    /// Active intentions only. Pinned first, then ones suggested for today's mystery,
-    /// then by the most recent of last prayed and created, descending.
+    /// Profile and All intentions: pinned first, then most recent prayer/creation.
+    /// The Rosary picker uses this same order.
     var sortedIntentions: [OfferIntention] {
-        let todaySet = MysteryCalendar.assignment(on: Date()).set
         return (intentions + Self.debugSampleIntentions)
             .filter { !$0.isExpired && !$0.isArchived }
-            .sorted { IntentionListing.precedes($0, $1, suggestedOn: todaySet) }
+            .sorted { IntentionListing.precedes($0, $1) }
     }
 
     init(defaults: UserDefaults = .standard, repository: IntentionRepository = IntentionRepositoryFactory.make()) {
@@ -390,11 +389,9 @@ final class OfferStore {
     }
 
 
-    /// Prefer intentions tagged for this mystery set (e.g. the Rosary just started).
-    func sortedIntentions(for set: MysterySetKind) -> [OfferIntention] {
-        intentions
-            .filter { !$0.isExpired && !$0.isArchived }
-            .sorted { IntentionListing.precedes($0, $1, suggestedOn: set) }
+    /// All mystery pickers share Profile's pinned-first, recency-based order.
+    func sortedIntentions(for _: MysterySetKind) -> [OfferIntention] {
+        sortedIntentions
     }
 
     func pruneExpired() {

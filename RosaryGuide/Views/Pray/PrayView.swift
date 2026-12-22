@@ -36,7 +36,7 @@ private struct PrayChromeButton: View {
                 .guideSymbol(size: 13, weight: .semibold)
         } else if let label {
             Text(label)
-                .font(AppTheme.TypeRole.label(weight: .medium))
+                .guideFont(.label, weight: .medium)
         }
     }
 }
@@ -50,6 +50,11 @@ private struct LanguageChipsAnchorKey: PreferenceKey {
 }
 
 struct PrayView: View {
+    @Environment(\.guideLayout) private var guideLayout
+    private var prayerTextScale: CGFloat {
+        settings.textSize.scale * (guideLayout.readableWidth.isFinite ? AppTheme.Layout.regularPrayerTextScale : 1)
+    }
+
     @Environment(SettingsStore.self) private var settings
     @Environment(SessionStore.self) private var sessionStore
     @Environment(OfferStore.self) private var offer
@@ -678,8 +683,8 @@ struct PrayView: View {
                             BilingualStack(
                                 text: step.body,
                                 language: language,
-                                font: AppTheme.TypeRole.prayerText(scale: settings.textSize.scale),
-                                pointSize: AppTheme.TypeRole.prayerLineHeightReference(scale: settings.textSize.scale)
+                                font: AppTheme.TypeRole.prayerText(scale: prayerTextScale),
+                                pointSize: AppTheme.TypeRole.prayerLineHeightReference(scale: prayerTextScale)
                             )
                             // English / Latin / Both cross-fade in place; Reduce Motion swaps at once.
                             .id(language)
@@ -911,10 +916,10 @@ struct PrayView: View {
                 if step.isPlate, let mystery = step.mystery {
                     HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.md) {
                         Text(OrdinalWord.roman(mystery.number))
-                            .font(AppTheme.TypeRole.body(weight: .medium))
+                            .guideFont(.body, weight: .medium)
                             .foregroundStyle(palette.textSecondary)
                         Text(mystery.set.shortName)
-                            .font(AppTheme.TypeRole.caption(weight: .medium))
+                            .guideFont(.caption, weight: .medium)
                             .tracking(AppTheme.RosaryFlow.eyebrowTracking)
                             .textCase(.uppercase)
                             .foregroundStyle(palette.faint)
@@ -927,7 +932,7 @@ struct PrayView: View {
                    step.decadeNumber != nil,
                    let n = step.hailMaryNumber {
                     Text("\(n) of 10")
-                        .font(AppTheme.TypeRole.label(weight: .medium))
+                        .guideFont(.label, weight: .medium)
                         .foregroundStyle(palette.faint)
                         // VStack spacing is 6; +4 → 10pt under "1 of 10".
                         .padding(.bottom, AppTheme.Space.xs)
@@ -944,7 +949,7 @@ struct PrayView: View {
             .accessibilityAction(named: "Previous prayer") { retreat() }
             if !step.isPlate, language == .bilingual {
                 Text(step.title.latin)
-                    .font(AppTheme.TypeRole.bodySmall)
+                    .guideFont(.bodySmall)
                     .foregroundStyle(palette.dim)
             }
             if let intention = step.intention, step.kind != .signOfTheCross {
@@ -1160,8 +1165,8 @@ struct PrayView: View {
             BilingualStack(
                 text: step.body,
                 language: .english,
-                font: AppTheme.TypeRole.prayerText(scale: settings.textSize.scale),
-                pointSize: AppTheme.TypeRole.prayerLineHeightReference(scale: settings.textSize.scale)
+                font: AppTheme.TypeRole.prayerText(scale: prayerTextScale),
+                pointSize: AppTheme.TypeRole.prayerLineHeightReference(scale: prayerTextScale)
             )
             }
             if let ref = step.scriptureReference {

@@ -106,7 +106,7 @@ final class ThemeTokenTests: XCTestCase {
         XCTAssertEqual(AppTheme.gutter(for: 390), 16)
         XCTAssertEqual(AppTheme.gutter(for: 430), 16)
         // iPhone 17 Pro Max landscape is regular width but under the iPad threshold.
-        XCTAssertEqual(AppTheme.gutter(for: 956), 16)
+        XCTAssertEqual(AppTheme.Layout.metrics(width: 956, isPad: false).screenMargin, 16)
     }
 
     func testLayoutTokensResolveFromSizeClassAndWidth() {
@@ -122,9 +122,9 @@ final class ThemeTokenTests: XCTestCase {
 
         let regular = AppTheme.Layout.regular
         XCTAssertEqual(regular.screenMargin, 24)
-        XCTAssertEqual(regular.sectionSpacing, 48)
-        XCTAssertEqual(regular.stackSpacing, 16)
-        XCTAssertEqual(regular.cardPadding, 20)
+        XCTAssertEqual(regular.sectionSpacing, 40)
+        XCTAssertEqual(regular.stackSpacing, 20)
+        XCTAssertEqual(regular.cardPadding, 24)
         XCTAssertEqual(regular.readableWidth, 720)
         XCTAssertEqual(regular.sheetPadding, 24)
         XCTAssertEqual(regular.sheetPaddingTop, 32)
